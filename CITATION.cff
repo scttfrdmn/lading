@@ -1,0 +1,22 @@
+cff-version: 1.2.0
+message: "If you use this software, please cite it as below."
+title: "lading: research storage cost explorer for Amazon S3"
+type: software
+authors:
+  - family-names: Friedman
+    given-names: Scott
+version: 0.1.0
+license: Apache-2.0
+repository-code: "https://github.com/scttfrdmn/lading"
+url: "https://scttfrdmn.github.io/lading/"
+abstract: >-
+  A static, progressive-disclosure explorer of what research data costs to
+  keep in Amazon S3. It simulates storage month by month from research-domain
+  presets, expresses the variable bill as fixed-cost equivalents with a
+  confidence band, and exports estimates to the AWS Pricing Calculator. Every
+  rate is taken from the AWS Price List with its publication date.
+keywords:
+  - research data
+  - Amazon S3
+  - storage cost
+  - cloud economics
