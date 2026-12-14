@@ -1,0 +1,14 @@
+node_modules/
+dist/
+coverage/
+*.tsbuildinfo
+.vite/
+test-results/
+playwright-report/
+blob-report/
+playwright/.cache/
+.env
+.env.*
+.DS_Store
+.claude/worktrees/
+.claude/settings.local.json
