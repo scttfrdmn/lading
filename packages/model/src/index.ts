@@ -78,3 +78,16 @@ export {
   type SeriesBand,
 } from './montecarlo.ts';
 export { directionNumbers, sobolPoints, SOBOL_MAX_DIMS } from './sobol.ts';
+export {
+  envelope,
+  inputsAt,
+  oneAtATime,
+  tornado,
+  UNCERTAIN_INPUTS,
+  type End,
+  type Envelope,
+  type EnvelopeValue,
+  type OneAtATime,
+  type Swing,
+  type UncertainInput,
+} from './sensitivity.ts';

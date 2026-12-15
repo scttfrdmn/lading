@@ -47,6 +47,10 @@ All notable changes to this project are documented here. The format follows
   every approach and fixed equivalent, the cumulative band at each year end,
   and the draw at the upper total with its inputs. Runs in a module Web
   Worker on the site (#14).
+- Envelope and tornado: `oneAtATime()` runs each uncertain input at its lax
+  and conservative ends; `envelope()` puts every input at the end that raises
+  each approach and fixed equivalent, a labelled worst case; `tornado()`
+  sorts the one-at-a-time swings, largest first (#15).
 - `simLab` takes `{ priceChange }`: S3 lines move by (1 + g) per year, the
   campus rate does not (#14).
 
