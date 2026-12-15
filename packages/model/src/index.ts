@@ -10,7 +10,7 @@
 export const MODEL_ID = 'storage' as const;
 
 export * from './types.ts';
-export { lineItems, rewarm, simLab, stdCost, stdTierQuantities } from './storage.ts';
+export { lineItems, rewarm, simLab, stdCost, stdTierQuantities, type SimOptions } from './storage.ts';
 export { breakeven, cum, keepYears, recompute, yearCost } from './recompute.ts';
 export {
   EXTRA_LAB_KEYS,

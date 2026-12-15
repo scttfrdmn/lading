@@ -40,3 +40,10 @@ All notable changes to this project are documented here. The format follows
   value at an optional discount rate), $/TB-yr stored and $/TB-yr of
   capacity at peak for every approach, with cumulative spend, the
   fixed-purchase crossing and the three-case decision helper (#13).
+
+### Changed
+
+- `simLab` computes each month's cohort sums from prefix sums by arrival
+  month (O(M) instead of O(M²)), writes tier quantities in place, and takes
+  `{ panels: false }` to skip the display series; about 2x faster, golden
+  suite unchanged (#20).
