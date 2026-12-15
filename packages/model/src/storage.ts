@@ -23,57 +23,60 @@ import {
 
 const GB = GB_PER_TB;
 
+/** GB in Standard volume tier i for `gb` stored; enterprise puts everything in the top tier. */
+function tierQuantity(t: S3Rates['stdTiers'], i: number, gb: number, enterprise: boolean): number {
+  if (enterprise) return i === t.length - 1 ? gb : 0;
+  const next = t[i + 1];
+  return Math.max(0, Math.min(gb, next ? next[0] : Infinity) - (t[i] as readonly [number, number])[0]);
+}
+
 /** GB in each Standard volume tier for `gb` stored; enterprise puts everything in the top tier. */
 export function stdTierQuantities(gb: number, rates: S3Rates, enterprise: boolean): number[] {
   const t = rates.stdTiers;
   if (t.length === 0) throw new Error('stdTiers is empty');
-  if (enterprise) return t.map((_, i) => (i === t.length - 1 ? gb : 0));
-  return t.map(([lo], i) => {
-    const next = t[i + 1];
-    return Math.max(0, Math.min(gb, next ? next[0] : Infinity) - lo);
-  });
+  return t.map((_, i) => tierQuantity(t, i, gb, enterprise));
 }
 
 /** Standard volume tiers; an enterprise payer account bills at the top tier from the first byte. */
 export function stdCost(gb: number, rates: S3Rates, enterprise: boolean): number {
-  const q = stdTierQuantities(gb, rates, enterprise);
+  const t = rates.stdTiers;
+  if (t.length === 0) throw new Error('stdTiers is empty');
   let c = 0;
-  rates.stdTiers.forEach(([, rate], i) => {
-    c += (q[i] as number) * rate;
-  });
+  for (let i = 0; i < t.length; i++) c += tierQuantity(t, i, gb, enterprise) * (t[i] as readonly [number, number])[1];
   return c;
 }
+
+export type SimOptions = {
+  /**
+   * Compute the "where the bytes sit" display series (itTiers, csTiers, itCost, csCost).
+   * Default true. Monte Carlo draws skip them; nothing else depends on them.
+   */
+  panels?: boolean;
+};
 
 /** Re-warming a cold IT object: back to Frequent for a month, then two months in Infrequent. */
 export function rewarm(rates: S3Rates): number {
   return rates.std - rates.aia + 2 * (rates.ia - rates.aia);
 }
 
-type Cohort = { gb: number; m0: number; cold: boolean; derived: boolean; expires: boolean };
-
 /** Collects one quantity per line per month; costs and sums are taken once at the end. */
 class LineBook {
   readonly lines: LineSeries[] = [];
-  private byId = new Map<string, LineSeries>();
   constructor(private readonly months: number) {}
 
-  def(line: string, approach: Approach, component: Component, unit: string, rate: number, discount: number): void {
+  def(line: string, approach: Approach, component: Component, unit: string, rate: number, discount: number): LineSeries {
     const s: LineSeries = { line, approach, component, unit, rate, discount, quantity: new Array<number>(this.months).fill(0), cost: [] };
     this.lines.push(s);
-    this.byId.set(line, s);
-  }
-
-  set(line: string, m: number, quantity: number): void {
-    (this.byId.get(line) as LineSeries).quantity[m - 1] = quantity;
+    return s;
   }
 }
 
 /** Month-by-month cohort simulation of one lab under each approach. */
-export function simLab(p: LabParams, rates: S3Rates): LabResult {
+export function simLab(p: LabParams, rates: S3Rates, opts: SimOptions = {}): LabResult {
+  const panels = opts.panels ?? true;
   const R = rates;
   const REWARM = rewarm(R);
   const enterprise = p.enterprise;
-  const tierQ = (gb: number) => stdTierQuantities(gb, R, enterprise);
 
   const N = p.years * 12,
     T = p.hold * 12,
@@ -94,37 +97,42 @@ export function simLab(p: LabParams, rates: S3Rates): LabResult {
 
   // Line definitions, in the order they are summed.
   const book = new LineBook(M);
+  const def = book.def.bind(book);
   const tiers = (prefix: string, approach: Approach, discount: number) =>
-    R.stdTiers.forEach(([, rate], i) => book.def(`${prefix}.t${i + 1}`, approach, 'storage', 'GB-Mo', rate, discount));
+    R.stdTiers.map(([, rate], i) => def(`${prefix}.t${i + 1}`, approach, 'storage', 'GB-Mo', rate, discount).quantity);
   // naive: final size × Standard list price × whole horizon
-  tiers('naive.storage', 'naive', disc);
-  book.def('naive.replica.storage', 'naive', 'storage', 'GB-Mo', R.da, disc);
+  const naiveT = tiers('naive.storage', 'naive', disc);
+  const naiveRep = def('naive.replica.storage', 'naive', 'storage', 'GB-Mo', R.da, disc).quantity;
   // std: S3 Standard on what is stored
-  tiers('std.storage', 'std', disc);
-  book.def('std.replica.storage', 'std', 'storage', 'GB-Mo', R.da, disc);
-  book.def('std.replica.transfer', 'std', 'storage', 'GB', R.xfer, disc);
-  book.def('std.put', 'std', 'put', 'Requests', R.putStd, disc);
+  const stdT = tiers('std.storage', 'std', disc);
+  const stdRep = def('std.replica.storage', 'std', 'storage', 'GB-Mo', R.da, disc).quantity;
+  const stdXfer = def('std.replica.transfer', 'std', 'storage', 'GB', R.xfer, disc).quantity;
+  const stdPut = def('std.put', 'std', 'put', 'Requests', R.putStd, disc).quantity;
   // it: Intelligent-Tiering; objects under 128 KB stay in Frequent (Standard rates), unmonitored
-  tiers('it.fa.storage', 'it', disc);
-  book.def('it.ia.storage', 'it', 'storage', 'GB-Mo', R.ia, disc);
-  book.def('it.aia.storage', 'it', 'storage', 'GB-Mo', R.aia, disc);
-  book.def('it.replica.storage', 'it', 'storage', 'GB-Mo', R.da, disc);
-  book.def('it.replica.transfer', 'it', 'storage', 'GB', R.xfer, disc);
-  book.def('it.monitoring', 'it', 'monitoring', 'Objects', R.mon, disc);
-  book.def('it.rewarm', 'it', 'reread', 'GB', REWARM, disc);
-  book.def('it.ws.rewarm', 'it', 'reread', 'GB-Mo', itWsPerGB, disc);
-  book.def('it.put', 'it', 'put', 'Requests', R.putStd, disc);
+  const itT = tiers('it.fa.storage', 'it', disc);
+  const itIa = def('it.ia.storage', 'it', 'storage', 'GB-Mo', R.ia, disc).quantity;
+  const itAia = def('it.aia.storage', 'it', 'storage', 'GB-Mo', R.aia, disc).quantity;
+  const itRep = def('it.replica.storage', 'it', 'storage', 'GB-Mo', R.da, disc).quantity;
+  const itXfer = def('it.replica.transfer', 'it', 'storage', 'GB', R.xfer, disc).quantity;
+  const itMon = def('it.monitoring', 'it', 'monitoring', 'Objects', R.mon, disc).quantity;
+  const itRewarm = def('it.rewarm', 'it', 'reread', 'GB', REWARM, disc).quantity;
+  const itWs = def('it.ws.rewarm', 'it', 'reread', 'GB-Mo', itWsPerGB, disc).quantity;
+  const itPut = def('it.put', 'it', 'put', 'Requests', R.putStd, disc).quantity;
   // cs: CargoShip archives in GIR, cold share and lifecycle to Deep Archive
-  book.def('cs.gir.storage', 'cs', 'storage', 'GB-Mo', R.gir, disc);
-  book.def('cs.da.storage', 'cs', 'storage', 'GB-Mo', R.da, disc);
-  book.def('cs.replica.storage', 'cs', 'storage', 'GB-Mo', R.da, disc);
-  book.def('cs.replica.transfer', 'cs', 'storage', 'GB', R.xfer, disc);
-  book.def('cs.gir.retrieval', 'cs', 'reread', 'GB', R.girRet, disc);
-  book.def('cs.da.retrieval', 'cs', 'reread', 'GB', R.daRet, disc);
-  book.def('cs.ws.retrieval', 'cs', 'reread', 'GB', R.girRet, disc);
-  book.def('cs.put', 'cs', 'put', 'Requests', R.putGir, disc);
+  const csGir = def('cs.gir.storage', 'cs', 'storage', 'GB-Mo', R.gir, disc).quantity;
+  const csDa = def('cs.da.storage', 'cs', 'storage', 'GB-Mo', R.da, disc).quantity;
+  const csRep = def('cs.replica.storage', 'cs', 'storage', 'GB-Mo', R.da, disc).quantity;
+  const csXfer = def('cs.replica.transfer', 'cs', 'storage', 'GB', R.xfer, disc).quantity;
+  const csGirRet = def('cs.gir.retrieval', 'cs', 'reread', 'GB', R.girRet, disc).quantity;
+  const csDaRet = def('cs.da.retrieval', 'cs', 'reread', 'GB', R.daRet, disc).quantity;
+  const csWsRet = def('cs.ws.retrieval', 'cs', 'reread', 'GB', R.girRet, disc).quantity;
+  const csPut = def('cs.put', 'cs', 'put', 'Requests', R.putGir, disc).quantity;
   // campus rate on the stored volume; S3 discounts do not apply
-  book.def('campus.storage', 'campus', 'storage', 'TB-Mo', p.campus / 12, 1);
+  const campus = def('campus.storage', 'campus', 'storage', 'TB-Mo', p.campus / 12, 1).quantity;
+  const tierRates = R.stdTiers;
+  const setTiers = (q: number[][], m: number, gb: number) => {
+    for (let i = 0; i < q.length; i++) (q[i] as number[])[m - 1] = tierQuantity(tierRates, i, gb, enterprise);
+  };
 
   const itTiers: [number, number, number][] = [],
     csTiers: [number, number][] = [],
@@ -132,89 +140,100 @@ export function simLab(p: LabParams, rates: S3Rates): LabResult {
     csCost: [number, number][] = [],
     storedTB: number[] = [];
 
-  const cohorts: Cohort[] = [];
-  if (p.backlog > 0) {
-    const bg = p.backlog * GB;
-    if (p.cold > 0) cohorts.push({ gb: bg * p.cold, m0: 1, cold: true, derived: false, expires: false });
-    if (p.cold < 1) cohorts.push({ gb: bg * (1 - p.cold), m0: 1, cold: false, derived: false, expires: false });
+  // Cohorts by arrival month 1..N: non-derived (ND), derived that expires (DE) and derived
+  // that is kept (DK); the backlog arrives in month 1, warm (bw) and cold (bc). A cohort's
+  // billing class depends only on its age, so prefix sums over arrival months give each
+  // month's quantities in O(1) instead of a pass over every cohort (#20).
+  const bg = p.backlog * GB;
+  const bc = p.backlog > 0 && p.cold > 0 ? bg * p.cold : 0;
+  const bw = p.backlog > 0 && p.cold < 1 ? bg * (1 - p.cold) : 0;
+  const ND = new Float64Array(M + 1),
+    PND = new Float64Array(M + 1),
+    PDE = new Float64Array(M + 1),
+    PDK = new Float64Array(M + 1);
+  for (let m = 1; m <= M; m++) {
+    let nd = 0,
+      de = 0,
+      dk = 0;
+    if (m <= N) {
+      const add = add0 * Math.pow(1 + p.growth, Math.floor((m - 1) / 12));
+      if (p.derived < 1) nd = add * (1 - p.derived);
+      if (p.derived > 0) {
+        // The reference expires all derived data (expiredShare = 1).
+        if (p.expiredShare >= 1) de = add * p.derived;
+        else {
+          const dgb = add * p.derived;
+          if (p.expiredShare > 0) de = dgb * p.expiredShare;
+          dk = dgb * (1 - p.expiredShare);
+        }
+      }
+    }
+    ND[m] = nd;
+    PND[m] = (PND[m - 1] as number) + nd;
+    PDE[m] = (PDE[m - 1] as number) + de;
+    PDK[m] = (PDK[m - 1] as number) + dk;
   }
+  /** Σ over arrival months lo..hi of a prefix-summed series. */
+  const rs = (P: Float64Array, lo: number, hi: number) => {
+    const a = Math.max(1, lo);
+    return hi < a ? 0 : (P[hi] as number) - (P[a - 1] as number);
+  };
+
   let peak = p.backlog * GB;
   for (let yy = 0; yy < p.years; yy++) peak += p.tbYr * GB * Math.pow(1 + p.growth, yy);
 
   for (let m = 1; m <= M; m++) {
-    if (m <= N) {
-      const add = add0 * Math.pow(1 + p.growth, Math.floor((m - 1) / 12));
-      if (p.derived < 1) cohorts.push({ gb: add * (1 - p.derived), m0: m, cold: false, derived: false, expires: false });
-      if (p.derived > 0) {
-        // The reference expires all derived data (expiredShare = 1: one cohort, as there).
-        if (p.expiredShare >= 1) cohorts.push({ gb: add * p.derived, m0: m, cold: false, derived: true, expires: true });
-        else {
-          const dgb = add * p.derived;
-          if (p.expiredShare > 0) cohorts.push({ gb: dgb * p.expiredShare, m0: m, cold: false, derived: true, expires: true });
-          cohorts.push({ gb: dgb * (1 - p.expiredShare), m0: m, cold: false, derived: true, expires: false });
-        }
-      }
-    }
-    let stored = 0,
-      fa = 0,
-      ia = 0,
-      aia = 0,
-      gir = 0,
-      girOld = 0,
-      da = 0,
-      newGB = 0,
-      raw = 0,
-      newRaw = 0;
-    for (const k of cohorts) {
-      const a = m - k.m0;
-      if (k.expires && a >= E) continue;
-      stored += k.gb;
-      if (!k.derived) {
-        raw += k.gb;
-        if (a === 0) newRaw += k.gb;
-      }
-      if (a === 0) newGB += k.gb;
-      if (a === 0) fa += k.gb;
-      else if (a < 3) ia += k.gb;
-      else aia += k.gb;
-      const sb = k.gb * cs;
-      if (k.cold || a >= S) da += sb;
-      else {
-        gir += sb;
-        if (a >= 3) girOld += sb;
-      }
-    }
-    const setTiers = (prefix: string, gb: number) => tierQ(gb).forEach((q, i) => book.set(`${prefix}.t${i + 1}`, m, q));
-    /* loose-file paths carry duplicates and versions; packed archives are deduplicated */
-    setTiers('naive.storage', peak * dupf);
-    setTiers('std.storage', stored * dupf);
-    setTiers('it.fa.storage', (tiny ? stored : fa) * dupf);
-    book.set('std.put', m, newGB * objPerGB);
-    book.set('it.put', m, newGB * objPerGB);
-    if (!tiny) {
-      book.set('it.ia.storage', m, ia * dupf);
-      book.set('it.aia.storage', m, aia * dupf);
-      book.set('it.monitoring', m, stored * dupf * objPerGB);
-      book.set('it.rewarm', m, aia * dupf * rr);
-      book.set('it.ws.rewarm', m, stored * p.ws);
-    }
-    book.set('cs.gir.storage', m, gir);
-    book.set('cs.da.storage', m, da);
-    book.set('cs.gir.retrieval', m, girOld * rr);
-    book.set('cs.da.retrieval', m, da * rr);
-    book.set('cs.ws.retrieval', m, gir * wsr);
-    book.set('cs.put', m, newGB * cs * chunkPerGB);
-    if (p.replica) {
-      book.set('naive.replica.storage', m, raw);
-      book.set('std.replica.storage', m, raw);
-      book.set('std.replica.transfer', m, newRaw);
-      book.set('it.replica.storage', m, raw);
-      book.set('it.replica.transfer', m, newRaw);
-      book.set('cs.replica.storage', m, raw * cs);
-      book.set('cs.replica.transfer', m, newRaw * cs);
-    }
-    book.set('campus.storage', m, stored / GB);
+    // Derived data that arrived in month k has expired once m - k >= E.
+    const ke = Math.floor(m - E);
+    /** Warm data alive this month that arrived in months lo..hi. */
+    const alive = (lo: number, hi: number) =>
+      rs(PND, lo, hi) + rs(PDK, lo, hi) + (lo <= 1 && 1 <= hi ? bw : 0) + rs(PDE, Math.max(lo, ke + 1), hi);
+    const stored = alive(1, m) + bc;
+    const raw = rs(PND, 1, m) + bw + bc;
+    const newRaw = (ND[m] as number) + (m === 1 ? bw + bc : 0);
+    const newGB = alive(m, m) + (m === 1 ? bc : 0);
+    const fa = newGB;
+    const ia = alive(m - 2, m - 1) + (m === 2 || m === 3 ? bc : 0);
+    const aia = alive(1, m - 3) + (m >= 4 ? bc : 0);
+    // CargoShip: the cold backlog goes straight to Deep Archive; the rest after S months.
+    const kS = Number.isFinite(S) ? Math.floor(m - S) : 0;
+    const da = (bc + alive(1, kS)) * cs,
+      gir = alive(kS + 1, m) * cs,
+      girOld = alive(kS + 1, m - 3) * cs;
 
+    const i = m - 1;
+    /* loose-file paths carry duplicates and versions; packed archives are deduplicated */
+    setTiers(naiveT, m, peak * dupf);
+    setTiers(stdT, m, stored * dupf);
+    setTiers(itT, m, (tiny ? stored : fa) * dupf);
+    stdPut[i] = newGB * objPerGB;
+    itPut[i] = newGB * objPerGB;
+    if (!tiny) {
+      itIa[i] = ia * dupf;
+      itAia[i] = aia * dupf;
+      itMon[i] = stored * dupf * objPerGB;
+      itRewarm[i] = aia * dupf * rr;
+      itWs[i] = stored * p.ws;
+    }
+    csGir[i] = gir;
+    csDa[i] = da;
+    csGirRet[i] = girOld * rr;
+    csDaRet[i] = da * rr;
+    csWsRet[i] = gir * wsr;
+    csPut[i] = newGB * cs * chunkPerGB;
+    if (p.replica) {
+      naiveRep[i] = raw;
+      stdRep[i] = raw;
+      stdXfer[i] = newRaw;
+      itRep[i] = raw;
+      itXfer[i] = newRaw;
+      csRep[i] = raw * cs;
+      csXfer[i] = newRaw * cs;
+    }
+    campus[i] = stored / GB;
+
+    storedTB.push(stored / GB);
+    if (!panels) continue;
     // "Where the bytes sit" panels, as in the reference (storage cost before duplicates and discounts).
     itTiers.push(tiny ? [stored / GB, 0, 0] : [fa / GB, ia / GB, aia / GB]);
     csTiers.push([gir / GB, da / GB]);
@@ -227,7 +246,6 @@ export function simLab(p: LabParams, rates: S3Rates): LabResult {
     }
     itCost.push(tiny ? [tinyStd, 0, 0] : [stdCost(fa, R, enterprise), ia * R.ia, aia * R.aia]);
     csCost.push([gir * R.gir, da * R.da]);
-    storedTB.push(stored / GB);
   }
 
   // Costs, then every sum from them.

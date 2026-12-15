@@ -104,7 +104,8 @@ describe('expiredShare (derived data actually deleted at its expiry age)', () =>
     expect(last(half)).toBeGreaterThan(last(all));
     expect(last(none)).toBeGreaterThan(last(half));
     expect(half.std.total).toBeGreaterThan(all.std.total);
-    // nothing derived expires at 0: stored equals the no-expiry run
-    expect(none.stored).toEqual(simLab({ ...p, expire: 10_000 }, rates).stored);
+    // nothing derived expires at 0: stored equals the no-expiry run (summed through different series, so to 1e-12)
+    const never = simLab({ ...p, expire: 10_000 }, rates).stored;
+    none.stored.forEach((v, i) => expect(Math.abs(v - (never[i] as number))).toBeLessThanOrEqual(1e-12 * Math.abs(v)));
   });
 });
