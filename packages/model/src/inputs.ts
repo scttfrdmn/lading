@@ -104,3 +104,23 @@ export function rcParamsFromVector(
     H: reuse.horizon,
   };
 }
+
+/** Recompute inputs in page units: reuse and decay as percentages, horizon in years. */
+export type RcPageValues = {
+  res: string;
+  count: number;
+  hours: number;
+  gb: number;
+  p1: number;
+  decay: number;
+  horizon: number;
+  spot: boolean;
+};
+
+/** The reference page's starting horizon (years) and pricing for the recompute workbench. */
+export const RC_PAGE_DEFAULTS = { horizon: 5, spot: false } as const;
+
+/** Page values → RcParams, through the same floors as rcParamsFromVector. */
+export function rcParamsFromPage(v: RcPageValues): RcParams {
+  return rcParamsFromVector([v.res, v.count, v.hours, v.gb], { p1: v.p1, decay: v.decay, horizon: v.horizon, spot: v.spot });
+}

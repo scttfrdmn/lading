@@ -51,6 +51,11 @@ All notable changes to this project are documented here. The format follows
   and conservative ends; `envelope()` puts every input at the end that raises
   each approach and fixed equivalent, a labelled worst case; `tornado()`
   sorts the one-at-a-time swings, largest first (#15).
+- Keep-or-recompute bands: `rcMonteCarlo()` draws reuse probability, decay,
+  rerun hours and the Spot / on-demand choice (`rcRanges()`, default rules
+  recorded on #16, overridable per preset as `recomputeRanges`) and gives
+  "storing it costs as much as N (L–C) recomputes" and keep years (L–C) per
+  storage class, through the same worker (#16).
 - `simLab` takes `{ priceChange }`: S3 lines move by (1 + g) per year, the
   campus rate does not (#14).
 

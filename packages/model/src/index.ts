@@ -21,27 +21,38 @@ export {
   labPageValuesFromVector,
   labParamsFromPage,
   labParamsFromVector,
+  rcParamsFromPage,
   rcParamsFromVector,
+  RC_PAGE_DEFAULTS,
   type LabKey,
   type LabPageValues,
   type PageKey,
+  type RcPageValues,
 } from './inputs.ts';
-export type { Examples, Preset, PresetIndex, RecomputeDefaults } from './presets.ts';
+export { rcPageValues, type Examples, type Preset, type PresetIndex, type RecomputeDefaults } from './presets.ts';
 export {
   DA_YEARS_OPTIONS,
   DEFAULT_RULES_SOURCE,
   DISCRETE,
   FILE_SIZE_STEPS_KB,
   NO_RANGE_SOURCE,
+  DISCRETE_RC,
+  RC_RULES_SOURCE,
   UNCERTAIN_LAB,
+  UNCERTAIN_RC,
   defaultRange,
+  defaultRcRange,
   labRanges,
+  rcRanges,
+  rcValue,
   type PriceChange,
   type Range,
   type RangeOverride,
   type RangeOverrides,
+  type RcRangeOverrides,
   type Triple,
   type UncertainLabKey,
+  type UncertainRcKey,
 } from './ranges.ts';
 export {
   compareFixed,
@@ -91,3 +102,4 @@ export {
   type Swing,
   type UncertainInput,
 } from './sensitivity.ts';
+export { drawRc, rcMonteCarlo, type RcBands, type RcScenario } from './rcbands.ts';

@@ -100,16 +100,25 @@ function select(a: Float64Array, left: number, right: number, k: number): void {
 }
 
 /**
- * Type-7 quantiles at qs (ascending) of values without NaN, by selection rather than a
- * full sort. Reorders `values` in place; the results equal `quantile` on the sorted array.
+ * Quantiles at qs (ascending) of values without NaN, by selection rather than a full
+ * sort; reorders `values` in place. Type 7 (default) equals `quantile` on the sorted
+ * array. Type 1 is the inverse of the empirical CDF, always one of the values: for
+ * whole-number outputs such as keep years.
  */
-export function quantilesInPlace(values: Float64Array, qs: readonly number[]): number[] {
+export function quantilesInPlace(values: Float64Array, qs: readonly number[], type: 1 | 7 = 7): number[] {
   const n = values.length;
   const out: number[] = [];
   let from = 0;
   for (const q of qs) {
     if (n === 0) {
       out.push(NaN);
+      continue;
+    }
+    if (type === 1) {
+      const k = Math.min(n - 1, Math.max(0, Math.ceil(n * q) - 1));
+      select(values, from, n - 1, k);
+      out.push(values[k] as number);
+      from = k;
       continue;
     }
     const h = (n - 1) * q,

@@ -71,6 +71,12 @@
           "source": { "type": "string", "minLength": 1 }
         }
       }
+    },
+    "recomputeRanges": {
+      "type": "object",
+      "description": "Explicit {lax, conservative} for the keep-or-recompute inputs; spot is 1 (Spot) or 0 (on-demand). Inputs left out take lading's default recompute ranges (#16).",
+      "propertyNames": { "enum": ["p1", "decay", "hours", "spot"] },
+      "additionalProperties": { "$ref": "#/properties/ranges/additionalProperties" }
     }
   }
 }
