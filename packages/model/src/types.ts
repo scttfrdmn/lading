@@ -1,0 +1,145 @@
+// Copyright 2026 Scott Friedman. Licensed under the Apache License, Version 2.0.
+
+/** 1 TB = 1,024 GB, as S3 bills. */
+export const GB_PER_TB = 1024;
+
+/**
+ * S3 and Glacier rates the storage and recompute models read, in USD.
+ * Key names follow the reference artifact's RATE table so golden tests can pass it
+ * straight in; from 0.4.0 these values come from rates/us-east-1.json (#24).
+ * Nothing in the model package holds a price of its own.
+ */
+export type S3Rates = {
+  /** S3 Standard (and IT Frequent) $/GB-month, first tier. */
+  std: number;
+  /** Standard volume tiers: [lower bound in GB, $/GB-month], ascending. */
+  stdTiers: readonly (readonly [number, number])[];
+  /** IT Infrequent Access $/GB-month (after 30 days). */
+  ia: number;
+  /** IT Archive Instant Access $/GB-month (after 90 days). */
+  aia: number;
+  /** Glacier Instant Retrieval $/GB-month. */
+  gir: number;
+  /** Glacier Deep Archive $/GB-month. */
+  da: number;
+  /** GIR retrieval $/GB. */
+  girRet: number;
+  /** Deep Archive standard retrieval $/GB. */
+  daRet: number;
+  /** IT monitoring $/object-month. */
+  mon: number;
+  /** PUT to Standard / IT, $/request. */
+  putStd: number;
+  /** PUT to GIR, $/request. */
+  putGir: number;
+  /** Inter-Region transfer $/GB (replica). */
+  xfer: number;
+  /** CargoShip archive chunk size, MB. */
+  chunkMB: number;
+};
+
+/** Lab inputs, as the reference's readLab() returns them (percentages already as fractions). */
+export type LabParams = {
+  backlog: number; // TB already stored
+  cold: number; // share of backlog that is cold, 0..1
+  tbYr: number; // new TB per year
+  years: number; // active years
+  objKB: number; // typical file size, KB
+  ratio: number; // compression ratio for packed archives
+  reread: number; // share of older data restored per year
+  derived: number; // share of new data that is derived and expires
+  expire: number; // derived-data expiry age, months
+  daYears: number; // CargoShip lifecycle to Deep Archive after N years (0 = never)
+  hold: number; // years held after the active period
+  campus: number; // campus $/TB-year
+  ws: number; // working-set share read by compute
+  wsReads: number; // working-set reads per year
+  edp: number; // EDP discount, 0..1
+  ppa: number; // PPA discount, 0..1
+  growth: number; // growth in new data per year
+  dup: number; // duplicates and versions on loose-file paths
+  enterprise: boolean; // payer account already in the top Standard tier
+  replica: boolean; // second copy in another Region (Deep Archive)
+};
+
+export const APPROACHES = ['naive', 'std', 'it', 'cs', 'campus'] as const;
+export type Approach = (typeof APPROACHES)[number];
+
+export type ApproachResult = {
+  storage: number;
+  monitoring: number;
+  reread: number;
+  put: number;
+  total: number;
+  /** Cost during the hold period (months after the active period). */
+  tail: number;
+  /** Total per month, 1..M. */
+  monthly: number[];
+};
+
+export type LabResult = Record<Approach, ApproachResult> & {
+  /** Per month: [Frequent, Infrequent, Archive Instant] TB (all in the first slot for files < 128 KB). */
+  itTiers: [number, number, number][];
+  /** Per month: [GIR, Deep Archive] TB. */
+  csTiers: [number, number][];
+  /** Per month: IT storage cost by tier, before duplicates and discounts. */
+  itCost: [number, number, number][];
+  /** Per month: CargoShip storage cost by class, before discounts. */
+  csCost: [number, number][];
+  /** Stored TB per month. */
+  stored: number[];
+  peakTB: number;
+  /** Files under 128 KB: IT bills them at Standard with no monitoring fee. */
+  tiny: boolean;
+  /** Active months. */
+  N: number;
+  /** Active plus hold months. */
+  M: number;
+};
+
+/** Compute resource for the recompute model; prices per unit-hour. */
+export type Resource = {
+  id: string;
+  name: string;
+  unit: 'vCPU' | 'GPU';
+  od: number;
+  spot: number | null;
+};
+
+export const STORAGE_CLASSES = ['std', 'it', 'gir', 'da'] as const;
+export type StorageClass = (typeof STORAGE_CLASSES)[number];
+
+/** Recompute inputs, as the reference's readRc() returns them. */
+export type RcParams = {
+  res: string;
+  count: number;
+  hours: number;
+  /** Size of the result, GB. */
+  gb: number;
+  spot: boolean;
+  /** Probability of reuse in the first year. */
+  p1: number;
+  /** Year-on-year decay of the reuse probability. */
+  d: number;
+  /** Horizon, years. */
+  H: number;
+};
+
+export type RcResult = {
+  useSpot: boolean;
+  /** Price per unit-hour used. */
+  price: number;
+  /** Cost of one recompute. */
+  R: number;
+  perTB: number;
+  /** Resource-hours per TB, weighted to the first resource. */
+  units: number;
+  keep: Record<StorageClass, number>;
+  breakeven: Record<StorageClass, number>;
+  /** Recomputes equal to storing the result for H years. */
+  times: Record<StorageClass, number>;
+  y1: Record<StorageClass, number>;
+  y2: Record<StorageClass, number>;
+  /** Cumulative storage cost by month, 1..120. */
+  series: Record<StorageClass, number[]>;
+};

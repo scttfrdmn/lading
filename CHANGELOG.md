@@ -20,3 +20,9 @@ All notable changes to this project are documented here. The format follows
   generated from it by `tools/make-golden.ts`: 8 presets, 8 lab and 4
   recompute example chips, 200 seeded random input sets, and `stdCost` at
   every tier edge. CI checks that they regenerate byte-identically (#9).
+- `@lading/model`: `simLab`, `stdCost`, `cum`, `breakeven`, `yearCost`,
+  `keepYears` and the recompute workbench figures, ported from the reference
+  with behaviour unchanged. The model holds no prices; every function takes
+  the rates it uses. Reproduces all 525,576 golden numbers exactly (#10).
+- `presets/*.json` and `presets/examples.json`: the reference's eight domain
+  presets and its example chips, in page units with named inputs (#10).

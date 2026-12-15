@@ -1,0 +1,30 @@
+{
+  "id": "imaging",
+  "name": "Light microscopy, one file per tile",
+  "note": "Millions of image tiles of about 1 MB, half of them stitched or deconvolved products that expire after a year. Result modeled: a stitched volume from a day on one GPU.",
+  "source": "illustrative",
+  "lab": {
+    "backlog": 50,
+    "cold": 70,
+    "tbYr": 50,
+    "years": 5,
+    "objKB": 1024,
+    "ratio": 1.5,
+    "reread": 10,
+    "derived": 50,
+    "expire": 12,
+    "daYears": 2,
+    "hold": 3,
+    "campus": 0
+  },
+  "recompute": {
+    "resource": "l4",
+    "count": 1,
+    "hours": 24,
+    "gb": 1000
+  },
+  "reuse": {
+    "p1": 50,
+    "decay": 50
+  }
+}

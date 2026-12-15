@@ -1,0 +1,32 @@
+{
+  "id": "genomics",
+  "name": "Genomics: short-read sequencing",
+  "note": "100 TB of existing FASTQ and BAM files, mostly untouched, plus 40 TB a year in files of a gigabyte or more. Alignments (40% of new data) expire after a year; archives move to Deep Archive after two; everything is held five years past the project. Result modeled: aligned reads for a batch of samples.",
+  "source": "illustrative",
+  "lab": {
+    "backlog": 100,
+    "cold": 80,
+    "tbYr": 40,
+    "years": 5,
+    "objKB": 1048576,
+    "ratio": 1.1,
+    "reread": 10,
+    "derived": 40,
+    "expire": 12,
+    "daYears": 2,
+    "hold": 5,
+    "campus": 0,
+    "ws": 10,
+    "wsReads": 3
+  },
+  "recompute": {
+    "resource": "c8g",
+    "count": 64,
+    "hours": 4,
+    "gb": 200
+  },
+  "reuse": {
+    "p1": 50,
+    "decay": 50
+  }
+}

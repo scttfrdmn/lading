@@ -1,0 +1,32 @@
+{
+  "id": "ml",
+  "name": "Machine learning: datasets and checkpoints",
+  "note": "Training sets stored as one small file per sample and read often; checkpoints (50%) expire at six months. Result modeled: checkpoints from a day on eight H100s.",
+  "source": "illustrative",
+  "lab": {
+    "backlog": 20,
+    "cold": 50,
+    "tbYr": 30,
+    "years": 5,
+    "objKB": 64,
+    "ratio": 1,
+    "reread": 50,
+    "derived": 50,
+    "expire": 6,
+    "daYears": 0,
+    "hold": 2,
+    "campus": 0,
+    "ws": 40,
+    "wsReads": 20
+  },
+  "recompute": {
+    "resource": "h100",
+    "count": 8,
+    "hours": 24,
+    "gb": 100
+  },
+  "reuse": {
+    "p1": 80,
+    "decay": 50
+  }
+}

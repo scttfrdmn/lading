@@ -1,0 +1,30 @@
+{
+  "id": "md",
+  "name": "Molecular dynamics",
+  "note": "Trajectory files of about 100 MB; analysis products (20%) expire after two years. Result modeled: a trajectory from three days on one GPU.",
+  "source": "illustrative",
+  "lab": {
+    "backlog": 30,
+    "cold": 80,
+    "tbYr": 15,
+    "years": 5,
+    "objKB": 102400,
+    "ratio": 1.3,
+    "reread": 5,
+    "derived": 20,
+    "expire": 24,
+    "daYears": 2,
+    "hold": 5,
+    "campus": 0
+  },
+  "recompute": {
+    "resource": "l40s",
+    "count": 1,
+    "hours": 72,
+    "gb": 50
+  },
+  "reuse": {
+    "p1": 60,
+    "decay": 50
+  }
+}

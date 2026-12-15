@@ -1,0 +1,30 @@
+{
+  "id": "general",
+  "name": "General lab",
+  "note": "Mixed files of about 100 MB, no backlog, nothing expired. Result modeled: read alignments from a 64-vCPU, 4-hour job.",
+  "source": "illustrative",
+  "lab": {
+    "backlog": 0,
+    "cold": 80,
+    "tbYr": 20,
+    "years": 5,
+    "objKB": 102400,
+    "ratio": 1,
+    "reread": 5,
+    "derived": 0,
+    "expire": 12,
+    "daYears": 0,
+    "hold": 0,
+    "campus": 0
+  },
+  "recompute": {
+    "resource": "c8g",
+    "count": 64,
+    "hours": 4,
+    "gb": 200
+  },
+  "reuse": {
+    "p1": 50,
+    "decay": 50
+  }
+}
