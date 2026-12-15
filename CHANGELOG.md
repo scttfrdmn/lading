@@ -36,3 +36,7 @@ All notable changes to this project are documented here. The format follows
   run-wide price change per year in `presets/index.json` (#17).
 - New input `expiredShare` (share of derived data actually deleted at its
   expiry age, default 100 %, which reproduces the reference) (#17).
+- Fixed-cost equivalents: flat annual budget, upfront equivalent (present
+  value at an optional discount rate), $/TB-yr stored and $/TB-yr of
+  capacity at peak for every approach, with cumulative spend, the
+  fixed-purchase crossing and the three-case decision helper (#13).
