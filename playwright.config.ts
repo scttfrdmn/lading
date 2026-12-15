@@ -6,6 +6,8 @@ const PORT = 4173;
 export default defineConfig({
   testDir: 'site/e2e',
   forbidOnly: !!process.env.CI,
+  // One test at a time: the worker benchmark (#20) times the CPU, and the Monte Carlo specs use every core.
+  workers: 1,
   reporter: process.env.CI ? 'github' : 'list',
   use: {
     baseURL: `http://localhost:${PORT}/lading/`,
