@@ -1,9 +1,10 @@
 // Copyright 2026 Scott Friedman. Licensed under the Apache License, Version 2.0.
 /**
  * SPEC §8 "Performance" (#20): one scenario in < 1 s and an 8-domain portfolio in < 5 s,
- * in the worker. Timed at SPEC's 2,000 draws and at the default 8,192. Each figure is the
- * page's wall time for one request (post, compute, structured-clone back), after a warm-up
- * request so worker start-up is reported on its own line.
+ * in the worker, asserted at SPEC's 2,000 draws and, with the portfolio split across the
+ * worker pool, at the default 8,192. Each figure is the page's wall time for one request
+ * (post, compute, transfer back, merge), after warm-up requests so worker start-up is
+ * reported on its own line.
  */
 import { expect, test } from '@playwright/test';
 import { readFileSync } from 'node:fs';
@@ -50,6 +51,7 @@ test('worker benchmark (SPEC §8 "Performance")', async ({ page }) => {
   // Warm every worker in the pool before timing the portfolio.
   await wallPortfolio(64);
 
+  // SPEC §8 states the gate at 2,000 draws; with the pool (#20) the default count meets it too.
   for (const draws of [2000, DEFAULT_DRAWS]) {
     let worst = { id: '', wall: 0 };
     for (const { id, scenario } of scenarios) {
