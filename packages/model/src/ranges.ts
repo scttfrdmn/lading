@@ -5,7 +5,7 @@
  * conservative the high-cost end. A preset may set a range explicitly, with a source.
  * Otherwise the default rules below fill it, labelled illustrative.
  */
-import type { LabPageValues, PageKey } from './inputs.ts';
+import type { LabPageValues, PageKey, RcPageValues } from './inputs.ts';
 import { PAGE_DEFAULTS } from './inputs.ts';
 
 /** Lab inputs that carry a range. Contract terms, horizon and campus rate do not. */
@@ -102,3 +102,48 @@ export function labRanges(lab: LabPageValues, overrides: RangeOverrides = {}): R
 
 /** Price change per year for S3 list prices, drawn once per run and shared by every lab. */
 export type PriceChange = Range;
+
+/**
+ * Keep-or-recompute inputs that carry a range (SPEC §4.5). Lax is the end where
+ * recomputing costs less or is needed less (lower reuse, faster decay, shorter rerun,
+ * Spot); conservative the other. Spot is 1 and on-demand 0.
+ */
+export const UNCERTAIN_RC = ['p1', 'decay', 'hours', 'spot'] as const;
+export type UncertainRcKey = (typeof UNCERTAIN_RC)[number];
+/** Drawn from three points (¼, ½, ¼): Spot, the preset's choice, on-demand. */
+export const DISCRETE_RC: ReadonlySet<UncertainRcKey> = new Set(['spot']);
+export type RcRangeOverrides = Partial<Record<UncertainRcKey, RangeOverride>>;
+
+export const RC_RULES_SOURCE = 'illustrative: default recompute ranges (#16)';
+
+/**
+ * Default {lax, conservative} for a recompute input (page units). SPEC §4.5 names the
+ * inputs but gives no table for them; these rules are lading's, recorded on #16.
+ */
+export function defaultRcRange(k: UncertainRcKey, base: number): { lax: number; conservative: number } {
+  switch (k) {
+    case 'p1':
+    case 'decay':
+      return { lax: Math.max(0, tidy(base - 20)), conservative: Math.min(100, tidy(base + 20)) };
+    case 'hours':
+      return { lax: tidy(base * 0.5), conservative: tidy(base * 2) };
+    case 'spot':
+      return { lax: 1, conservative: 0 };
+  }
+}
+
+/** Page value of a recompute input as a number (Spot 1, on-demand 0). */
+export function rcValue(v: RcPageValues, k: UncertainRcKey): number {
+  return k === 'spot' ? (v.spot ? 1 : 0) : v[k];
+}
+
+/** Every recompute input's range: explicit overrides first, then the default rules. */
+export function rcRanges(v: RcPageValues, overrides: RcRangeOverrides = {}): Record<UncertainRcKey, Range> {
+  const out = {} as Record<UncertainRcKey, Range>;
+  for (const k of UNCERTAIN_RC) {
+    const base = rcValue(v, k);
+    const o = overrides[k];
+    out[k] = o ? { lax: o.lax, base, conservative: o.conservative, source: o.source } : { ...defaultRcRange(k, base), base, source: RC_RULES_SOURCE };
+  }
+  return out;
+}

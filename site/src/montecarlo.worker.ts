@@ -1,6 +1,6 @@
 // Copyright 2026 Scott Friedman. Licensed under the Apache License, Version 2.0.
-/** Web Worker that runs a lab's Monte Carlo off the main thread (SPEC §4.5, #14). */
-import { labMonteCarlo } from '@lading/model';
+/** Web Worker that runs the Monte Carlo off the main thread: lab bands (#14) and recompute bands (#16). */
+import { labMonteCarlo, rcMonteCarlo } from '@lading/model';
 import type { McRequest, McResponse } from './montecarlo.ts';
 
 type WorkerScope = {
@@ -10,12 +10,12 @@ type WorkerScope = {
 const scope = globalThis as unknown as WorkerScope;
 
 scope.addEventListener('message', (e) => {
-  const { id, scenario, rates, opts } = e.data;
+  const req = e.data;
   const t0 = performance.now();
   try {
-    const result = labMonteCarlo(scenario, rates, opts);
-    scope.postMessage({ id, result, ms: performance.now() - t0 });
+    if (req.kind === 'lab') scope.postMessage({ id: req.id, kind: 'lab', result: labMonteCarlo(req.scenario, req.rates, req.opts), ms: performance.now() - t0 });
+    else scope.postMessage({ id: req.id, kind: 'rc', result: rcMonteCarlo(req.scenario, req.resources, req.rates, req.opts), ms: performance.now() - t0 });
   } catch (err) {
-    scope.postMessage({ id, error: err instanceof Error ? err.message : String(err) });
+    scope.postMessage({ id: req.id, error: err instanceof Error ? err.message : String(err) });
   }
 });
