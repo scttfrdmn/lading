@@ -61,6 +61,12 @@ All notable changes to this project are documented here. The format follows
   per row and for the institution with S3 Standard tiers on the aggregate GB
   (shared pro rata), the institution total with tiers per lab, and the
   pooling measure (#18).
+- On-prem build-up: `onPrem()` buys raw capacity for each refresh cycle's
+  peak plus headroom (after the usable share, doubled for a second copy), and
+  adds support, staff, and power and space; gives the monthly bill by
+  component, the purchases, the cumulative step line and the four fixed
+  equivalents. No defaults; optional ranges per input, banded beside the S3
+  approaches on the same draws (#19).
 - `simLab` takes `{ priceChange }`: S3 lines move by (1 + g) per year, the
   campus rate does not (#14).
 

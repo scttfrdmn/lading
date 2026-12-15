@@ -17,6 +17,7 @@
 import { labEquivalents, type Equivalents } from './equivalents.ts';
 import { labParamsFromPage, type LabPageValues } from './inputs.ts';
 import { DISCRETE, UNCERTAIN_LAB, type Range, type Triple, type UncertainLabKey } from './ranges.ts';
+import { DISCRETE_ONPREM, ONPREM_KEYS, onPrem, type OnPremScenario, type OnPremValues } from './onprem.ts';
 import { sobolPoints } from './sobol.ts';
 import { simLab } from './storage.ts';
 import { APPROACHES, type Approach, type LabParams, type S3Rates } from './types.ts';
@@ -156,6 +157,8 @@ export type LabScenario = {
   replica?: boolean;
   ranges: Record<UncertainLabKey, Range>;
   priceChange: Triple;
+  /** The on-prem build-up to band beside the S3 approaches, on the same draws (#19). */
+  onPrem?: OnPremScenario;
 };
 
 export type Sampling = 'sobol' | 'random';
@@ -178,7 +181,12 @@ export type McResult = {
   confidence: Confidence;
   sampling: Sampling;
   bands: Record<Approach, ApproachBands>;
+  /** The on-prem build-up's bands, when the scenario has one. */
+  onPrem?: OnPremBands;
 };
+
+/** On-prem bands: the fixed equivalents and the cumulative step line's band. */
+export type OnPremBands = Record<EquivalentKey, Band | null> & { cumulative: SeriesBand };
 
 /** Number of uniforms one iteration consumes: one per uncertain input, then the price change. */
 export const UNIFORMS_PER_DRAW = UNCERTAIN_LAB.length + 1;
@@ -208,7 +216,86 @@ export function drawScenario(s: LabScenario, u: ArrayLike<number>, offset = 0): 
   return { lab, priceChange: drawTriple(u[offset + UNCERTAIN_LAB.length] as number, s.priceChange, false) };
 }
 
-/** Bands for every approach and fixed equivalent of one lab. */
+/** A seed for stream k derived from a parent seed (portfolio rows and labs, on-prem inputs). */
+export function childSeed(seed: number, k: number): number {
+  return Math.floor(mulberry32((seed + Math.imul(k + 1, 0x9e3779b9)) >>> 0)() * 4294967296) >>> 0;
+}
+
+/** A seeded random order of 0..n−1 (Fisher–Yates). */
+export function permutation(n: number, rnd: () => number): Int32Array {
+  const o = Int32Array.from({ length: n }, (_, i) => i);
+  for (let k = n - 1; k > 0; k--) {
+    const t = Math.floor(rnd() * (k + 1));
+    const x = o[k] as number;
+    o[k] = o[t] as number;
+    o[t] = x;
+  }
+  return o;
+}
+
+/** Stream for the on-prem inputs' points and their order, apart from the lab's. */
+const ONPREM_STREAM = 7001;
+
+/** One draw of the on-prem inputs from its uniforms, in ONPREM_KEYS order. */
+export function drawOnPrem(s: OnPremScenario, u: ArrayLike<number>, offset = 0): OnPremValues {
+  const v: OnPremValues = { ...s.values };
+  ONPREM_KEYS.forEach((k, i) => {
+    v[k] = drawTriple(u[offset + i] as number, s.ranges[k], DISCRETE_ONPREM.has(k));
+  });
+  return v;
+}
+
+/** Collects one cost stream's equivalents and year-end cumulative spend across draws. */
+function tracker(draws: number, months: readonly number[]) {
+  const values = Object.fromEntries(EQUIVALENT_KEYS.map((k) => [k, new Float64Array(draws)])) as Record<EquivalentKey, Float64Array>;
+  const nulls = new Set<EquivalentKey>();
+  const Y = months.length;
+  // [year][draw], so each year's draws are contiguous.
+  const cum = new Float64Array(draws * Y);
+  return {
+    values,
+    record(d: number, eq: Equivalents, monthly: ArrayLike<number>) {
+      for (const k of EQUIVALENT_KEYS) {
+        const v = eq[k];
+        if (v === null) nulls.add(k);
+        values[k][d] = v ?? NaN;
+      }
+      let acc = 0,
+        y = 0;
+      for (let i = 0; i < monthly.length; i++) {
+        acc += monthly[i] as number;
+        if (i + 1 === months[y]) cum[y++ * draws + d] = acc;
+      }
+    },
+    bands(baseEq: Equivalents, baseMonthly: ArrayLike<number>, qs: readonly number[]) {
+      const b = {} as Record<EquivalentKey, Band | null>;
+      for (const k of EQUIVALENT_KEYS) {
+        const base = baseEq[k];
+        if (base === null || nulls.has(k)) b[k] = null;
+        else {
+          const [lower, median, upper] = quantilesInPlace(Float64Array.from(values[k]), qs) as [number, number, number];
+          b[k] = { base, median, lower, upper };
+        }
+      }
+      const cumulative: SeriesBand = { months: [...months], base: [], median: [], lower: [], upper: [] };
+      let acc = 0,
+        y = 0;
+      for (let i = 0; i < baseMonthly.length; i++) {
+        acc += baseMonthly[i] as number;
+        if (i + 1 !== months[y]) continue;
+        const [lower, median, upper] = quantilesInPlace(cum.subarray(y * draws, (y + 1) * draws), qs) as [number, number, number];
+        cumulative.base.push(acc);
+        cumulative.median.push(median);
+        cumulative.lower.push(lower);
+        cumulative.upper.push(upper);
+        y++;
+      }
+      return { ...b, cumulative };
+    },
+  };
+}
+
+/** Bands for every approach and fixed equivalent of one lab, and of its on-prem build-up if given. */
 export function labMonteCarlo(s: LabScenario, rates: S3Rates, opts: McOptions): McResult {
   const draws = opts.draws ?? DEFAULT_DRAWS;
   const confidence = opts.confidence ?? 0.8;
@@ -221,18 +308,18 @@ export function labMonteCarlo(s: LabScenario, rates: S3Rates, opts: McOptions): 
   const baseEq = labEquivalents(baseRun, r);
   const M = baseRun.M;
 
-  // Per approach: each equivalent across draws, and cumulative spend by month across draws.
-  const values = Object.fromEntries(
-    APPROACHES.map((a) => [a, Object.fromEntries(EQUIVALENT_KEYS.map((k) => [k, new Float64Array(draws)]))]),
-  ) as Record<Approach, Record<EquivalentKey, Float64Array>>;
-  const nullSeen = Object.fromEntries(APPROACHES.map((a) => [a, new Set<EquivalentKey>()])) as Record<Approach, Set<EquivalentKey>>;
-  // Cumulative spend at each year end, laid out [year][draw] so each year's draws are contiguous.
   const months: number[] = [];
   for (let m = 12; m <= M; m += 12) months.push(m);
   if (months.at(-1) !== M) months.push(M);
-  const Y = months.length;
-  const cum = Object.fromEntries(APPROACHES.map((a) => [a, new Float64Array(draws * Y)])) as Record<Approach, Float64Array>;
+  const track = Object.fromEntries(APPROACHES.map((a) => [a, tracker(draws, months)])) as Record<Approach, ReturnType<typeof tracker>>;
   const inputs: { lab: LabPageValues; priceChange: number }[] = [];
+
+  // On-prem inputs: their own points, taken in their own order (Latin supercube padding).
+  const op = s.onPrem;
+  const K = ONPREM_KEYS.length;
+  const opU = op ? uniforms(draws, K, mulberry32(childSeed(opts.seed, ONPREM_STREAM)), sampling) : undefined;
+  const opOrder = op ? permutation(draws, mulberry32(childSeed(opts.seed, ONPREM_STREAM + 1))) : undefined;
+  const opTrack = op ? tracker(draws, months) : undefined;
 
   for (let d = 0; d < draws; d++) {
     const x = drawScenario(s, U, d * UNIFORMS_PER_DRAW);
@@ -240,59 +327,29 @@ export function labMonteCarlo(s: LabScenario, rates: S3Rates, opts: McOptions): 
     const run = simLab(scenarioParams(s, x.lab), rates, { panels: false, priceChange: x.priceChange / 100 });
     if (run.M !== M) throw new Error('horizon changed between draws');
     const eq = labEquivalents(run, r);
-    for (const a of APPROACHES) {
-      for (const k of EQUIVALENT_KEYS) {
-        const v = eq[a][k];
-        if (v === null) nullSeen[a].add(k);
-        (values[a][k] as Float64Array)[d] = v ?? NaN;
-      }
-      const monthly = run[a].monthly;
-      const c = cum[a];
-      let acc = 0,
-        y = 0;
-      for (let i = 0; i < M; i++) {
-        acc += monthly[i] as number;
-        if (i + 1 === months[y]) c[y++ * draws + d] = acc;
-      }
+    for (const a of APPROACHES) track[a].record(d, eq[a], run[a].monthly);
+    if (op && opU && opOrder && opTrack) {
+      const o = onPrem(drawOnPrem(op, opU, (opOrder[d] as number) * K), run.stored, r);
+      opTrack.record(d, o.equivalents, o.monthly);
     }
   }
 
   const qs = [alpha, 0.5, 1 - alpha];
-  const band = (base: number | null, v: Float64Array): Band | null => {
-    if (base === null) return null;
-    const [lower, median, upper] = quantilesInPlace(Float64Array.from(v), qs) as [number, number, number];
-    return { base, median, lower, upper };
-  };
-
   const bands = {} as Record<Approach, ApproachBands>;
   for (const a of APPROACHES) {
-    const e: Equivalents = baseEq[a];
-    const b = {} as Record<EquivalentKey, Band | null>;
-    for (const k of EQUIVALENT_KEYS) b[k] = nullSeen[a].has(k) ? null : band(e[k], values[a][k] as Float64Array);
-
-    // Cumulative band at each year end.
-    const series: SeriesBand = { months, base: [], median: [], lower: [], upper: [] };
-    let acc = 0,
-      y = 0;
-    for (let i = 0; i < M; i++) {
-      acc += baseRun[a].monthly[i] as number;
-      if (i + 1 !== months[y]) continue;
-      const [lower, median, upper] = quantilesInPlace(cum[a].subarray(y * draws, (y + 1) * draws), qs) as [number, number, number];
-      series.base.push(acc);
-      series.median.push(median);
-      series.lower.push(lower);
-      series.upper.push(upper);
-      y++;
-    }
-
+    const b = track[a].bands(baseEq[a], baseRun[a].monthly, qs);
     // The draw nearest the upper quantile of the total, with its inputs.
-    const totals = values[a].total;
+    const totals = track[a].values.total;
     const target = (b.total as Band).upper;
     let best = 0;
     for (let d = 1; d < draws; d++) if (Math.abs((totals[d] as number) - target) < Math.abs((totals[best] as number) - target)) best = d;
     const pick = inputs[best] as { lab: LabPageValues; priceChange: number };
-
-    bands[a] = { ...b, cumulative: series, conservativeDraw: { index: best, total: totals[best] as number, ...pick } };
+    bands[a] = { ...b, conservativeDraw: { index: best, total: totals[best] as number, ...pick } };
   }
-  return { seed: opts.seed, draws, confidence, sampling, bands };
+  const result: McResult = { seed: opts.seed, draws, confidence, sampling, bands };
+  if (op && opTrack) {
+    const o = onPrem(op.values, baseRun.stored, r);
+    result.onPrem = opTrack.bands(o.equivalents, o.monthly, qs);
+  }
+  return result;
 }
