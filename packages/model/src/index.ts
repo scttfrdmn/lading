@@ -103,3 +103,4 @@ export {
   type UncertainInput,
 } from './sensitivity.ts';
 export { drawRc, rcMonteCarlo, type RcBands, type RcScenario } from './rcbands.ts';
+export { portfolioMonteCarlo, type EquivalentBands, type Portfolio, type PortfolioBands, type PortfolioRow } from './portfolio.ts';

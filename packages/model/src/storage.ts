@@ -71,10 +71,11 @@ class LineBook {
   readonly lines: LineSeries[] = [];
   constructor(private readonly months: number) {}
 
-  def(line: string, approach: Approach, component: Component, unit: string, rate: number, discount: number): LineSeries {
+  def(line: string, approach: Approach, component: Component, unit: string, rate: number, discount: number, stdTier?: number): LineSeries {
     const quantity: number[] = [];
     for (let i = 0; i < this.months; i++) quantity.push(0);
     const s: LineSeries = { line, approach, component, unit, rate, discount, quantity, cost: [] };
+    if (stdTier !== undefined) s.stdTier = stdTier;
     this.lines.push(s);
     return s;
   }
@@ -108,7 +109,7 @@ export function simLab(p: LabParams, rates: S3Rates, opts: SimOptions = {}): Lab
   const book = new LineBook(M);
   const def = book.def.bind(book);
   const tiers = (prefix: string, approach: Approach, discount: number) =>
-    R.stdTiers.map(([, rate], i) => def(`${prefix}.t${i + 1}`, approach, 'storage', 'GB-Mo', rate, discount).quantity);
+    R.stdTiers.map(([, rate], i) => def(`${prefix}.t${i + 1}`, approach, 'storage', 'GB-Mo', rate, discount, i).quantity);
   // naive: final size × Standard list price × whole horizon
   const naiveT = tiers('naive.storage', 'naive', disc);
   const naiveRep = def('naive.replica.storage', 'naive', 'storage', 'GB-Mo', R.da, disc).quantity;

@@ -56,6 +56,11 @@ All notable changes to this project are documented here. The format follows
   recorded on #16, overridable per preset as `recomputeRanges`) and gives
   "storing it costs as much as N (L–C) recomputes" and keep years (L–C) per
   storage class, through the same worker (#16).
+- Portfolio: `portfolioMonteCarlo()` over rows of domain scenarios with lab
+  counts, each lab drawn independently and the price change shared; bands
+  per row and for the institution with S3 Standard tiers on the aggregate GB
+  (shared pro rata), the institution total with tiers per lab, and the
+  pooling measure (#18).
 - `simLab` takes `{ priceChange }`: S3 lines move by (1 + g) per year, the
   campus rate does not (#14).
 
