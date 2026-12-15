@@ -32,7 +32,7 @@ export type Equivalents = {
  * discounted at the annual rate r: Σₘ cₘ / (1+r)^(m/12). At r = 0 this is the plain
  * sum, in month order, so it equals the total exactly.
  */
-export function presentValue(monthly: readonly number[], r: number): number {
+export function presentValue(monthly: ArrayLike<number>, r: number): number {
   let pv = 0;
   for (let i = 0; i < monthly.length; i++) {
     const c = monthly[i] as number;
@@ -42,7 +42,7 @@ export function presentValue(monthly: readonly number[], r: number): number {
 }
 
 /** The four fixed equivalents of one monthly cost stream against the stored-TB series. */
-export function equivalents(monthly: readonly number[], storedTB: readonly number[], r = 0): Equivalents {
+export function equivalents(monthly: ArrayLike<number>, storedTB: ArrayLike<number>, r = 0): Equivalents {
   if (storedTB.length !== monthly.length) throw new Error('monthly and stored series differ in length');
   const H = monthly.length;
   let total = 0,

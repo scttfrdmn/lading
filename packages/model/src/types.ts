@@ -108,6 +108,11 @@ export type LineSeries = {
   rate: number;
   /** Combined EDP/PPA factor applied (1 = none). */
   discount: number;
+  /**
+   * For lines priced from the S3 Standard volume-tier table: which tier (0-based). A
+   * portfolio re-prices these on the aggregate GB under one payer account (#18).
+   */
+  stdTier?: number;
   quantity: number[];
   cost: number[];
 };

@@ -4,11 +4,13 @@ import { readFileSync } from 'node:fs';
 import {
   labMonteCarlo,
   labRanges,
+  portfolioMonteCarlo,
   rcMonteCarlo,
   rcPageValues,
   rcRanges,
   type LabScenario,
   type McOptions,
+  type Portfolio,
   type Preset,
   type PresetIndex,
   type RcScenario,
@@ -38,4 +40,19 @@ test('the worker gives the same recompute bands as the model in Node', async ({ 
   const run = await page.evaluate(([s, res, r, o]) => window.__lading.recomputeBands(s, res, r, o), [scenario, resources, rates, opts] as const);
   expect(run.result).toEqual(rcMonteCarlo(scenario, resources, rates, opts));
   test.info().annotations.push({ type: 'worker ms', description: `${preset.id} recompute: ${run.ms.toFixed(0)} ms for ${run.result.draws} draws` });
+});
+
+test('the worker gives the same portfolio bands as the model in Node', async ({ page }) => {
+  const portfolio: Portfolio = {
+    rows: index.order.map((id) => {
+      const p = read<Preset>(`presets/${id}.json`);
+      return { id, scenario: { lab: p.lab, ranges: labRanges(p.lab, p.ranges), priceChange: index.priceChangePerYear }, labs: 1 };
+    }),
+    priceChange: index.priceChangePerYear,
+  };
+  const o: McOptions = { seed: 20261214, draws: 2048 };
+  await page.goto('./');
+  const run = await page.evaluate(([pf, r, op]) => window.__lading.portfolio(pf, r, op), [portfolio, rates, o] as const);
+  expect(run.result).toEqual(portfolioMonteCarlo(portfolio, rates, o));
+  test.info().annotations.push({ type: 'worker ms', description: `8 domains × 1 lab: ${run.ms.toFixed(0)} ms for ${run.result.draws} draws` });
 });

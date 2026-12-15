@@ -1,18 +1,21 @@
 // Copyright 2026 Scott Friedman. Licensed under the Apache License, Version 2.0.
 /** Main-thread client for the Monte Carlo worker: one request in, one result out, matched by id. */
-import type { LabScenario, McOptions, McResult, RcBands, RcScenario, Resource, S3Rates } from '@lading/model';
+import type { LabScenario, McOptions, McResult, Portfolio, PortfolioBands, RcBands, RcScenario, Resource, S3Rates } from '@lading/model';
 
 export type McRequest =
   | { id: number; kind: 'lab'; scenario: LabScenario; rates: S3Rates; opts: McOptions }
-  | { id: number; kind: 'rc'; scenario: RcScenario; resources: Resource[]; rates: S3Rates; opts: McOptions };
+  | { id: number; kind: 'rc'; scenario: RcScenario; resources: Resource[]; rates: S3Rates; opts: McOptions }
+  | { id: number; kind: 'portfolio'; portfolio: Portfolio; rates: S3Rates; opts: McOptions };
 export type McResponse =
   | { id: number; kind: 'lab'; result: McResult; ms: number }
   | { id: number; kind: 'rc'; result: RcBands; ms: number }
+  | { id: number; kind: 'portfolio'; result: PortfolioBands; ms: number }
   | { id: number; error: string };
 /** The bands, and how long the worker spent computing them. */
 export type Timed<T> = { result: T; ms: number };
 
-type Pending = { resolve: (r: Timed<McResult | RcBands>) => void; reject: (e: Error) => void };
+type Result = McResult | RcBands | PortfolioBands;
+type Pending = { resolve: (r: Timed<Result>) => void; reject: (e: Error) => void };
 type Body = McRequest extends infer R ? (R extends McRequest ? Omit<R, 'id'> : never) : never;
 
 export class MonteCarloWorker {
@@ -34,7 +37,7 @@ export class MonteCarloWorker {
     });
   }
 
-  private send(body: Body): Promise<Timed<McResult | RcBands>> {
+  private send(body: Body): Promise<Timed<Result>> {
     const id = this.nextId++;
     return new Promise((resolve, reject) => {
       this.pending.set(id, { resolve, reject });
@@ -50,6 +53,11 @@ export class MonteCarloWorker {
   /** Keep-or-recompute bands. */
   recompute(scenario: RcScenario, resources: Resource[], rates: S3Rates, opts: McOptions): Promise<Timed<RcBands>> {
     return this.send({ kind: 'rc', scenario, resources, rates, opts }) as Promise<Timed<RcBands>>;
+  }
+
+  /** Portfolio bands across domains (#18). */
+  portfolio(portfolio: Portfolio, rates: S3Rates, opts: McOptions): Promise<Timed<PortfolioBands>> {
+    return this.send({ kind: 'portfolio', portfolio, rates, opts }) as Promise<Timed<PortfolioBands>>;
   }
 
   terminate(): void {
