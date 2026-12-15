@@ -1,0 +1,76 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/scttfrdmn/lading/presets/preset.schema.json",
+  "title": "lading domain preset",
+  "description": "Values are page units: percentages as 0..100. Inputs left out take the model defaults; uncertain inputs left out of ranges take the SPEC §4.5 default rules.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["id", "name", "note", "source", "lab", "recompute", "reuse"],
+  "properties": {
+    "id": { "type": "string", "pattern": "^[a-z][a-z0-9-]*$" },
+    "name": { "type": "string", "minLength": 1 },
+    "note": { "type": "string", "minLength": 1 },
+    "source": { "type": "string", "minLength": 1, "description": "\"illustrative\", or a citation once values are measured" },
+    "lab": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "backlog": { "type": "number", "minimum": 0 },
+        "cold": { "type": "number", "minimum": 0, "maximum": 100 },
+        "tbYr": { "type": "number", "minimum": 0 },
+        "years": { "type": "integer", "minimum": 1 },
+        "objKB": { "enum": [64, 1024, 10240, 102400, 1048576] },
+        "ratio": { "type": "number", "minimum": 1 },
+        "reread": { "type": "number", "minimum": 0 },
+        "derived": { "type": "number", "minimum": 0, "maximum": 100 },
+        "expire": { "type": "number", "minimum": 1 },
+        "daYears": { "enum": [0, 1, 2, 3, 5] },
+        "hold": { "type": "integer", "minimum": 0 },
+        "campus": { "type": "number", "minimum": 0 },
+        "ws": { "type": "number", "minimum": 0, "maximum": 100 },
+        "wsReads": { "type": "number", "minimum": 0 },
+        "edp": { "type": "number", "minimum": 0, "maximum": 100 },
+        "ppa": { "type": "number", "minimum": 0, "maximum": 100 },
+        "growth": { "type": "number", "minimum": 0 },
+        "dup": { "type": "number", "minimum": 0 },
+        "expiredShare": { "type": "number", "minimum": 0, "maximum": 100 }
+      }
+    },
+    "recompute": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["resource", "count", "hours", "gb"],
+      "properties": {
+        "resource": { "type": "string" },
+        "count": { "type": "number", "minimum": 1 },
+        "hours": { "type": "number", "exclusiveMinimum": 0 },
+        "gb": { "type": "number", "exclusiveMinimum": 0 }
+      }
+    },
+    "reuse": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["p1", "decay"],
+      "properties": {
+        "p1": { "type": "number", "minimum": 0, "maximum": 100 },
+        "decay": { "type": "number", "minimum": 0, "maximum": 100 }
+      }
+    },
+    "ranges": {
+      "type": "object",
+      "propertyNames": {
+        "enum": ["backlog", "tbYr", "growth", "cold", "reread", "wsReads", "ratio", "expiredShare", "expire", "dup", "objKB", "daYears"]
+      },
+      "additionalProperties": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["lax", "conservative", "source"],
+        "properties": {
+          "lax": { "type": "number" },
+          "conservative": { "type": "number" },
+          "source": { "type": "string", "minLength": 1 }
+        }
+      }
+    }
+  }
+}

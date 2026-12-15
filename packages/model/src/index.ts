@@ -13,12 +13,33 @@ export * from './types.ts';
 export { lineItems, rewarm, simLab, stdCost, stdTierQuantities } from './storage.ts';
 export { breakeven, cum, keepYears, recompute, yearCost } from './recompute.ts';
 export {
+  EXTRA_LAB_KEYS,
   LAB_KEYS,
+  PAGE_DEFAULTS,
+  PAGE_KEYS,
+  toModelUnits,
   labPageValuesFromVector,
   labParamsFromPage,
   labParamsFromVector,
   rcParamsFromVector,
   type LabKey,
   type LabPageValues,
+  type PageKey,
 } from './inputs.ts';
-export type { Preset, Examples } from './presets.ts';
+export type { Examples, Preset, PresetIndex, RecomputeDefaults } from './presets.ts';
+export {
+  DA_YEARS_OPTIONS,
+  DEFAULT_RULES_SOURCE,
+  DISCRETE,
+  FILE_SIZE_STEPS_KB,
+  NO_RANGE_SOURCE,
+  UNCERTAIN_LAB,
+  defaultRange,
+  labRanges,
+  type PriceChange,
+  type Range,
+  type RangeOverride,
+  type RangeOverrides,
+  type Triple,
+  type UncertainLabKey,
+} from './ranges.ts';

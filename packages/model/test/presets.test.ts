@@ -7,7 +7,7 @@ import { labParamsFromPage, rcParamsFromVector, type Examples, type LabParams, t
 const read = <T>(f: string): T => JSON.parse(readFileSync(new URL(`../../../${f}`, import.meta.url), 'utf8')) as T;
 type Domain = { id: string; name: string; note: string; rc: [string, number, number, number]; reuse: [number, number] };
 const tables = read<{ DOMAINS: Domain[] }>('fixtures/golden/tables.json');
-const lab = read<{ cases: { id: string; p: LabParams }[] }>('fixtures/golden/lab.json').cases;
+const lab = read<{ cases: { id: string; p: LabParams }[] }>('fixtures/golden/lab.json').cases.map((c) => ({ ...c, p: { ...c.p, expiredShare: 1 } }));
 const rc = read<{ cases: { id: string; p: RcParams }[] }>('fixtures/golden/rc.json').cases;
 const order = read<{ order: string[] }>('presets/index.json').order;
 const presets = order.map((id) => read<Preset>(`presets/${id}.json`));

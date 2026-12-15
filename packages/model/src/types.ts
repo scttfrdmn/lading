@@ -58,6 +58,12 @@ export type LabParams = {
   ppa: number; // PPA discount, 0..1
   growth: number; // growth in new data per year
   dup: number; // duplicates and versions on loose-file paths
+  /**
+   * Share of derived data actually deleted at its expiry age, 0..1 (#17). Not in the
+   * reference, which expires all of it; 1 reproduces the reference exactly. The rest
+   * of each derived cohort is kept (still derived, so not replicated).
+   */
+  expiredShare: number;
   enterprise: boolean; // payer account already in the top Standard tier
   replica: boolean; // second copy in another Region (Deep Archive)
 };

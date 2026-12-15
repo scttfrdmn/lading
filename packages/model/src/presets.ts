@@ -4,6 +4,7 @@
  * Values are in page units: percentages as 0..100, as a person would type them.
  */
 import type { LabPageValues } from './inputs.ts';
+import type { PriceChange, RangeOverrides } from './ranges.ts';
 
 export type RecomputeDefaults = { resource: string; count: number; hours: number; gb: number };
 
@@ -18,6 +19,17 @@ export type Preset = {
   recompute: RecomputeDefaults;
   /** Reuse probability in the first year and its yearly decay, percent. */
   reuse: { p1: number; decay: number };
+  /**
+   * Explicit {lax, conservative} for uncertain inputs, each with its own source. Inputs
+   * not listed take the default range rules (SPEC §4.5), labelled illustrative.
+   */
+  ranges?: RangeOverrides;
+};
+
+/** presets/index.json: preset order and the run-wide price change per year (percent). */
+export type PresetIndex = {
+  order: string[];
+  priceChangePerYear: PriceChange;
 };
 
 /** The reference's example chips: lab variations and recompute jobs, labelled as on the page. */
