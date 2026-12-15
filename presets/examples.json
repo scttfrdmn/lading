@@ -1,0 +1,180 @@
+{
+  "lab": [
+    {
+      "id": "general",
+      "label": "20 TB a year, 100 MB files",
+      "lab": {
+        "backlog": 0,
+        "cold": 80,
+        "tbYr": 20,
+        "years": 5,
+        "objKB": 102400,
+        "ratio": 1,
+        "reread": 5,
+        "derived": 0,
+        "expire": 12,
+        "daYears": 0,
+        "hold": 0,
+        "campus": 0
+      }
+    },
+    {
+      "id": "tiny",
+      "label": "Same lab, 64 KB files",
+      "lab": {
+        "backlog": 0,
+        "cold": 80,
+        "tbYr": 20,
+        "years": 5,
+        "objKB": 64,
+        "ratio": 1,
+        "reread": 5,
+        "derived": 0,
+        "expire": 12,
+        "daYears": 0,
+        "hold": 0,
+        "campus": 0
+      }
+    },
+    {
+      "id": "mb",
+      "label": "Same lab, 1 MB files",
+      "lab": {
+        "backlog": 0,
+        "cold": 80,
+        "tbYr": 20,
+        "years": 5,
+        "objKB": 1024,
+        "ratio": 1,
+        "reread": 5,
+        "derived": 0,
+        "expire": 12,
+        "daYears": 0,
+        "hold": 0,
+        "campus": 0
+      }
+    },
+    {
+      "id": "text",
+      "label": "Text-like data, 2:1",
+      "lab": {
+        "backlog": 0,
+        "cold": 80,
+        "tbYr": 20,
+        "years": 5,
+        "objKB": 102400,
+        "ratio": 2,
+        "reread": 5,
+        "derived": 0,
+        "expire": 12,
+        "daYears": 0,
+        "hold": 0,
+        "campus": 0
+      }
+    },
+    {
+      "id": "reuse",
+      "label": "Heavy reuse, 25% a year",
+      "lab": {
+        "backlog": 0,
+        "cold": 80,
+        "tbYr": 20,
+        "years": 5,
+        "objKB": 102400,
+        "ratio": 1,
+        "reread": 25,
+        "derived": 0,
+        "expire": 12,
+        "daYears": 0,
+        "hold": 0,
+        "campus": 0
+      }
+    },
+    {
+      "id": "backlog",
+      "label": "200 TB backlog, 90% cold",
+      "lab": {
+        "backlog": 200,
+        "cold": 90,
+        "tbYr": 20,
+        "years": 5,
+        "objKB": 102400,
+        "ratio": 1,
+        "reread": 5,
+        "derived": 0,
+        "expire": 12,
+        "daYears": 0,
+        "hold": 0,
+        "campus": 0
+      }
+    },
+    {
+      "id": "pb",
+      "label": "1 PB backlog, 90% cold",
+      "lab": {
+        "backlog": 1000,
+        "cold": 90,
+        "tbYr": 50,
+        "years": 5,
+        "objKB": 102400,
+        "ratio": 1,
+        "reread": 5,
+        "derived": 0,
+        "expire": 12,
+        "daYears": 2,
+        "hold": 5,
+        "campus": 0
+      }
+    },
+    {
+      "id": "ws",
+      "label": "Compute reads 30% of it 12× a year",
+      "lab": {
+        "backlog": 0,
+        "cold": 80,
+        "tbYr": 20,
+        "years": 5,
+        "objKB": 102400,
+        "ratio": 1,
+        "reread": 5,
+        "derived": 0,
+        "expire": 12,
+        "daYears": 0,
+        "hold": 0,
+        "campus": 0,
+        "ws": 30,
+        "wsReads": 12
+      }
+    }
+  ],
+  "recompute": [
+    {
+      "label": "Reformatted copy",
+      "resource": "c8g",
+      "count": 64,
+      "hours": 0.5,
+      "gb": 500
+    },
+    {
+      "label": "Read alignments",
+      "resource": "c8g",
+      "count": 64,
+      "hours": 4,
+      "gb": 200
+    },
+    {
+      "label": "Simulation trajectory",
+      "resource": "c8g",
+      "count": 512,
+      "hours": 24,
+      "gb": 500
+    },
+    {
+      "label": "GPU run, small output",
+      "resource": "l40s",
+      "count": 1,
+      "hours": 10,
+      "gb": 20
+    }
+  ]
+}

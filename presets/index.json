@@ -1,0 +1,12 @@
+{
+  "order": [
+    "general",
+    "genomics",
+    "cryoem",
+    "imaging",
+    "climate",
+    "md",
+    "ml",
+    "sensor"
+  ]
+}

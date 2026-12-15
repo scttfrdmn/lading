@@ -1,0 +1,32 @@
+{
+  "id": "climate",
+  "name": "Climate and atmospheric modeling",
+  "note": "NetCDF output in files of about 1 GB, revisited for comparisons; 60% is model output that can be rerun and expires after two years. Result modeled: output of a 1,024-core, two-day simulation.",
+  "source": "illustrative",
+  "lab": {
+    "backlog": 150,
+    "cold": 60,
+    "tbYr": 60,
+    "years": 5,
+    "objKB": 1048576,
+    "ratio": 1.2,
+    "reread": 20,
+    "derived": 60,
+    "expire": 24,
+    "daYears": 3,
+    "hold": 5,
+    "campus": 0,
+    "ws": 20,
+    "wsReads": 6
+  },
+  "recompute": {
+    "resource": "hpc7g",
+    "count": 1024,
+    "hours": 48,
+    "gb": 2000
+  },
+  "reuse": {
+    "p1": 70,
+    "decay": 60
+  }
+}

@@ -1,0 +1,30 @@
+{
+  "id": "cryoem",
+  "name": "Cryo-EM",
+  "note": "200 TB of old detector movies and 100 TB a year of new ones, read heavily for a few weeks and rarely after. Motion-corrected micrographs (30%) expire at six months; archives move to Deep Archive after a year. Result modeled: micrographs from a 4-GPU job.",
+  "source": "illustrative",
+  "lab": {
+    "backlog": 200,
+    "cold": 90,
+    "tbYr": 100,
+    "years": 5,
+    "objKB": 1048576,
+    "ratio": 1.5,
+    "reread": 5,
+    "derived": 30,
+    "expire": 6,
+    "daYears": 1,
+    "hold": 5,
+    "campus": 0
+  },
+  "recompute": {
+    "resource": "l40s",
+    "count": 4,
+    "hours": 12,
+    "gb": 500
+  },
+  "reuse": {
+    "p1": 60,
+    "decay": 40
+  }
+}

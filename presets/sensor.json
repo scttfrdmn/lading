@@ -1,0 +1,30 @@
+{
+  "id": "sensor",
+  "name": "Field sensors and instruments",
+  "note": "Many small time-series files that compress 3:1; raw readings cannot be regenerated and are held ten years after the project. Derived tables (30%) expire after a year. Result modeled: a derived table.",
+  "source": "illustrative",
+  "lab": {
+    "backlog": 20,
+    "cold": 90,
+    "tbYr": 5,
+    "years": 5,
+    "objKB": 64,
+    "ratio": 3,
+    "reread": 5,
+    "derived": 30,
+    "expire": 12,
+    "daYears": 1,
+    "hold": 10,
+    "campus": 0
+  },
+  "recompute": {
+    "resource": "c8g",
+    "count": 16,
+    "hours": 2,
+    "gb": 50
+  },
+  "reuse": {
+    "p1": 40,
+    "decay": 50
+  }
+}
