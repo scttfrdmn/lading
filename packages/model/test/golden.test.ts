@@ -27,6 +27,9 @@ type LabCase = { id: string; kind: string; p: LabParams; base: unknown; ceiling:
 type RcCase = { id: string; kind: string; p: RcParams; out: unknown };
 type StdCase = { enterprise: boolean; gb: number; cost: number };
 
+/** Fixture inputs predate lading's added inputs; give them the values that reproduce the reference. */
+const ref = (p: LabParams): LabParams => ({ ...p, expiredShare: 1 });
+
 const tables = load<Tables>('tables.json');
 const rates = tables.RATE;
 const lab = load<Cases<LabCase>>('lab.json').cases;
@@ -69,8 +72,8 @@ const check = (got: unknown, want: unknown, id: string) => {
 
 describe('simLab matches the reference', () => {
   it.each(lab.map((c) => [c.id, c] as const))('%s', (_id, c) => {
-    check(simLab(c.p, rates), c.base, c.id);
-    const oc = simLab({ ...c.p, reread: 12 }, rates);
+    check(simLab(ref(c.p), rates), c.base, c.id);
+    const oc = simLab({ ...ref(c.p), reread: 12 }, rates);
     check({ naive: oc.naive.total, std: oc.std.total, it: oc.it.total, cs: oc.cs.total, campus: oc.campus.total }, c.ceiling, `${c.id}.ceiling`);
   });
 });
@@ -89,8 +92,9 @@ describe('stdCost matches the reference at every tier edge', () => {
 
 describe('preset and chip vectors give the inputs the reference page read', () => {
   it('lab presets and chips', () => {
-    for (const d of tables.DOMAINS) expect(labParamsFromVector(d.lab)).toEqual(lab.find((c) => c.id === `preset:${d.id}`)?.p);
-    for (const [id, v] of Object.entries(tables.LABEX)) expect(labParamsFromVector(v)).toEqual(lab.find((c) => c.id === `chip:${id}`)?.p);
+    const want = (id: string) => ref(lab.find((c) => c.id === id)?.p as LabParams);
+    for (const d of tables.DOMAINS) expect(labParamsFromVector(d.lab)).toEqual(want(`preset:${d.id}`));
+    for (const [id, v] of Object.entries(tables.LABEX)) expect(labParamsFromVector(v)).toEqual(want(`chip:${id}`));
   });
   it('recompute presets and chips', () => {
     for (const d of tables.DOMAINS) {

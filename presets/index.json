@@ -8,5 +8,11 @@
     "md",
     "ml",
     "sensor"
-  ]
+  ],
+  "priceChangePerYear": {
+    "lax": 0,
+    "base": 0,
+    "conservative": 0,
+    "source": "illustrative: no change in S3 list prices assumed (SPEC \u00a74.5); see #21"
+  }
 }

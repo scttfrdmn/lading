@@ -30,3 +30,9 @@ All notable changes to this project are documented here. The format follows
   `cs.gir.retrieval`, …) with quantity, unit, rate, discount and cost by
   month; every total, monthly series and component is a sum over them, and
   `lineItems()` gives the SPEC §4.2 row form (#11).
+- Uncertainty ranges: `labRanges()` gives every uncertain input its
+  `{lax, base, conservative}` from the SPEC §4.5 default rules, or from an
+  explicit, cited override in the preset file; `presets/preset.schema.json`;
+  run-wide price change per year in `presets/index.json` (#17).
+- New input `expiredShare` (share of derived data actually deleted at its
+  expiry age, default 100 %, which reproduces the reference) (#17).

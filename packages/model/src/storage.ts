@@ -49,7 +49,7 @@ export function rewarm(rates: S3Rates): number {
   return rates.std - rates.aia + 2 * (rates.ia - rates.aia);
 }
 
-type Cohort = { gb: number; m0: number; cold: boolean; derived: boolean };
+type Cohort = { gb: number; m0: number; cold: boolean; derived: boolean; expires: boolean };
 
 /** Collects one quantity per line per month; costs and sums are taken once at the end. */
 class LineBook {
@@ -135,8 +135,8 @@ export function simLab(p: LabParams, rates: S3Rates): LabResult {
   const cohorts: Cohort[] = [];
   if (p.backlog > 0) {
     const bg = p.backlog * GB;
-    if (p.cold > 0) cohorts.push({ gb: bg * p.cold, m0: 1, cold: true, derived: false });
-    if (p.cold < 1) cohorts.push({ gb: bg * (1 - p.cold), m0: 1, cold: false, derived: false });
+    if (p.cold > 0) cohorts.push({ gb: bg * p.cold, m0: 1, cold: true, derived: false, expires: false });
+    if (p.cold < 1) cohorts.push({ gb: bg * (1 - p.cold), m0: 1, cold: false, derived: false, expires: false });
   }
   let peak = p.backlog * GB;
   for (let yy = 0; yy < p.years; yy++) peak += p.tbYr * GB * Math.pow(1 + p.growth, yy);
@@ -144,8 +144,16 @@ export function simLab(p: LabParams, rates: S3Rates): LabResult {
   for (let m = 1; m <= M; m++) {
     if (m <= N) {
       const add = add0 * Math.pow(1 + p.growth, Math.floor((m - 1) / 12));
-      if (p.derived < 1) cohorts.push({ gb: add * (1 - p.derived), m0: m, cold: false, derived: false });
-      if (p.derived > 0) cohorts.push({ gb: add * p.derived, m0: m, cold: false, derived: true });
+      if (p.derived < 1) cohorts.push({ gb: add * (1 - p.derived), m0: m, cold: false, derived: false, expires: false });
+      if (p.derived > 0) {
+        // The reference expires all derived data (expiredShare = 1: one cohort, as there).
+        if (p.expiredShare >= 1) cohorts.push({ gb: add * p.derived, m0: m, cold: false, derived: true, expires: true });
+        else {
+          const dgb = add * p.derived;
+          if (p.expiredShare > 0) cohorts.push({ gb: dgb * p.expiredShare, m0: m, cold: false, derived: true, expires: true });
+          cohorts.push({ gb: dgb * (1 - p.expiredShare), m0: m, cold: false, derived: true, expires: false });
+        }
+      }
     }
     let stored = 0,
       fa = 0,
@@ -159,7 +167,7 @@ export function simLab(p: LabParams, rates: S3Rates): LabResult {
       newRaw = 0;
     for (const k of cohorts) {
       const a = m - k.m0;
-      if (k.derived && a >= E) continue;
+      if (k.expires && a >= E) continue;
       stored += k.gb;
       if (!k.derived) {
         raw += k.gb;

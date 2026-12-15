@@ -28,23 +28,33 @@ export const LAB_KEYS = [
 ] as const;
 export type LabKey = (typeof LAB_KEYS)[number];
 
+/** Inputs lading adds to the reference's (#17); not part of reference vectors. */
+export const EXTRA_LAB_KEYS = ['expiredShare'] as const;
+export type PageKey = LabKey | (typeof EXTRA_LAB_KEYS)[number];
+export const PAGE_KEYS: readonly PageKey[] = [...LAB_KEYS, ...EXTRA_LAB_KEYS];
+
 /** Inputs entered as percentages on the page and divided by 100 by readLab. */
-const PERCENT: ReadonlySet<LabKey> = new Set(['cold', 'reread', 'derived', 'ws', 'edp', 'ppa', 'growth', 'dup']);
+const PERCENT: ReadonlySet<PageKey> = new Set(['cold', 'reread', 'derived', 'ws', 'edp', 'ppa', 'growth', 'dup', 'expiredShare']);
+
+/** Page value of an input a preset leaves out. */
+export const PAGE_DEFAULTS: Readonly<Partial<Record<PageKey, number>>> = { wsReads: 4, expiredShare: 100 };
 
 /** Lab inputs in page units (percentages as 0..100), keyed by name, as a preset file holds them. */
-export type LabPageValues = Partial<Record<LabKey, number>>;
+export type LabPageValues = Partial<Record<PageKey, number>>;
+
+/** A page value → the model's unit (percentages to fractions). */
+export function toModelUnits(k: PageKey, v: number): number {
+  return PERCENT.has(k) ? v / 100 : v;
+}
 
 /**
- * Named page values → LabParams. A missing input is 0, except working-set reads, which
- * is 4; both checkboxes are cleared. For every reference preset and example this is
- * exactly what setLab then readLab does with its vector.
+ * Named page values → LabParams. A missing input takes PAGE_DEFAULTS, else 0; both
+ * checkboxes are cleared. For every reference preset and example this is exactly what
+ * setLab then readLab does with its vector, plus expiredShare = 1 (the reference rule).
  */
 export function labParamsFromPage(values: LabPageValues): LabParams {
-  const p = {} as Record<LabKey, number>;
-  for (const k of LAB_KEYS) {
-    const v = values[k] ?? (k === 'wsReads' ? 4 : 0);
-    p[k] = PERCENT.has(k) ? v / 100 : v;
-  }
+  const p = {} as Record<PageKey, number>;
+  for (const k of PAGE_KEYS) p[k] = toModelUnits(k, values[k] ?? PAGE_DEFAULTS[k] ?? 0);
   return { ...p, enterprise: false, replica: false };
 }
 
@@ -63,7 +73,7 @@ export function labPageValuesFromVector(v: readonly number[]): LabPageValues {
  * are 0, and a vector of 12 or fewer sets 4 working-set reads a year.
  */
 export function labParamsFromVector(v: readonly number[]): LabParams {
-  const page = {} as Record<LabKey, number>;
+  const page: LabPageValues = {};
   LAB_KEYS.forEach((k, i) => {
     page[k] = i < v.length ? (v[i] as number) : 0;
   });
