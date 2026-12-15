@@ -179,47 +179,55 @@ function evaluate(book: Book, rowMonths: readonly number[], r: number): Evaluate
 
 const priceIndexFor = (g: number, M: number) => Float64Array.from({ length: M }, (_, i) => (g === 0 ? 1 : Math.pow(1 + g, Math.floor(i / 12))));
 
-/** Bands for every row, the institution total under aggregate and per-lab tiers, and the pooling measure. */
-export function portfolioMonteCarlo(p: Portfolio, rates: S3Rates, opts: McOptions): PortfolioBands {
+/**
+ * One block of iterations' results, so iterations can be split across workers and merged:
+ * series-major, `data[s × (to − from) + (d − from)]`. Series per row, approach and
+ * equivalent; then the institution's; then the per-lab-tier totals; then one lab of each row.
+ */
+export type PortfolioDraws = { from: number; to: number; series: number; data: Float64Array };
+
+const NA = APPROACHES.length,
+  NK = EQUIVALENT_KEYS.length;
+const rowSeries = (i: number, a: number, k: number) => i * NA * NK + a * NK + k;
+const instSeries = (R: number, a: number, k: number) => R * NA * NK + a * NK + k;
+const perLabSeries = (R: number, a: number) => R * NA * NK + NA * NK + a;
+const oneLabSeries = (R: number, i: number, a: number) => R * NA * NK + NA * NK + NA + i * NA + a;
+/** Series in a PortfolioDraws block for R rows. */
+export const portfolioSeries = (R: number) => R * NA * NK + NA * NK + NA + R * NA;
+
+function setup(p: Portfolio, rates: S3Rates, opts: McOptions) {
   if (p.rows.length === 0) throw new Error('a portfolio needs at least one row');
   for (const row of p.rows) if (!Number.isInteger(row.labs) || row.labs < 1) throw new RangeError(`row ${row.id}: labs must be a whole number ≥ 1`);
   const draws = opts.draws ?? DEFAULT_DRAWS;
-  const confidence = opts.confidence ?? 0.8;
-  const sampling = opts.sampling ?? 'sobol';
-  const r = opts.discountRate ?? 0;
-  const alpha = (1 - confidence) / 2;
   const enterprise = p.enterprise ?? false;
   const scenarios = p.rows.map((row) => ({ ...row.scenario, enterprise, priceChange: p.priceChange }));
   const run = (i: number, lab: LabScenario['lab'], g: number) =>
     simLab(scenarioParams(scenarios[i] as LabScenario, lab), rates, { panels: false, priceChange: g / 100 });
-
   // Deterministic base: every lab at its preset values, price change at base.
   const baseRuns = p.rows.map((_, i) => run(i, (scenarios[i] as LabScenario).lab, p.priceChange.base));
   const rowMonths = baseRuns.map((x) => x.M);
-  const M = Math.max(...rowMonths);
-  const book = new Book(p.rows.length, M);
-  baseRuns.forEach((x, i) => book.add(i, x, (p.rows[i] as PortfolioRow).labs));
-  book.settle(rates, enterprise, priceIndexFor(p.priceChange.base / 100, M));
-  const base = evaluate(book, rowMonths, r);
-  const basePerLab = { ...book.perLabTotal };
+  return { draws, enterprise, scenarios, run, baseRuns, rowMonths, M: Math.max(...rowMonths), r: opts.discountRate ?? 0 };
+}
+
+/** Iterations from..to−1 of the portfolio Monte Carlo; the same numbers whichever block computes them. */
+export function portfolioDraws(p: Portfolio, rates: S3Rates, opts: McOptions, from = 0, to?: number): PortfolioDraws {
+  const { draws, enterprise, scenarios, run, rowMonths, M, r } = setup(p, rates, opts);
+  const end = to ?? draws;
+  if (!(Number.isInteger(from) && Number.isInteger(end) && 0 <= from && from <= end && end <= draws)) throw new RangeError(`draw block ${from}..${end} is outside 0..${draws}`);
+  const R = p.rows.length,
+    n = end - from,
+    S = portfolioSeries(R);
+  const data = new Float64Array(S * n);
+  const book = new Book(R, M);
+  const sampling = opts.sampling ?? 'sobol';
 
   // Each row's points; each further lab takes them in its own seeded order.
   const U = p.rows.map((_, i) => uniforms(draws, UNIFORMS_PER_DRAW, mulberry32(i === 0 ? opts.seed : childSeed(opts.seed, i)), sampling));
-  const orders = p.rows.map((row, i) =>
-    Array.from({ length: row.labs }, (_, j) => {
-      if (j === 0 && i === 0) return null;
-      return permutation(draws, mulberry32(childSeed(opts.seed, 1000 + i * 100003 + j)));
-    }),
-  );
-
-  const keyArrays = () => Object.fromEntries(APPROACHES.map((a) => [a, Object.fromEntries(EQUIVALENT_KEYS.map((k) => [k, new Float64Array(draws)]))])) as Record<Approach, Record<EquivalentKey, Float64Array>>;
-  const rowValues = p.rows.map(keyArrays);
-  const instValues = keyArrays();
-  const perLab = Object.fromEntries(APPROACHES.map((a) => [a, new Float64Array(draws)])) as Record<Approach, Float64Array>;
-  const oneLab = p.rows.map(() => Object.fromEntries(APPROACHES.map((a) => [a, new Float64Array(draws)])) as Record<Approach, Float64Array>);
+  const orders = p.rows.map((row, i) => Array.from({ length: row.labs }, (_, j) => (j === 0 && i === 0 ? null : permutation(draws, mulberry32(childSeed(opts.seed, 1000 + i * 100003 + j))))));
 
   const U0 = U[0] as Float64Array;
-  for (let d = 0; d < draws; d++) {
+  for (let d = from; d < end; d++) {
+    const at0 = d - from;
     const g = drawTriple(U0[d * UNIFORMS_PER_DRAW + UNIFORMS_PER_DRAW - 1] as number, p.priceChange, false);
     book.clear();
     p.rows.forEach((row, i) => {
@@ -230,69 +238,103 @@ export function portfolioMonteCarlo(p: Portfolio, rates: S3Rates, opts: McOption
         const x = drawScenario(scenarios[i] as LabScenario, U[i] as Float64Array, at * UNIFORMS_PER_DRAW);
         const res = run(i, x.lab, g);
         book.add(i, res, 1);
-        if (j === 0) for (const a of APPROACHES) (oneLab[i] as Record<Approach, Float64Array>)[a][d] = res[a].total;
+        if (j === 0) APPROACHES.forEach((a, ai) => (data[oneLabSeries(R, i, ai) * n + at0] = res[a].total));
       }
     });
     book.settle(rates, enterprise, priceIndexFor(g / 100, M));
     const e = evaluate(book, rowMonths, r);
-    for (const a of APPROACHES) {
-      perLab[a][d] = book.perLabTotal[a];
-      for (const k of EQUIVALENT_KEYS) {
-        e.rows.forEach((row, i) => ((rowValues[i] as Record<Approach, Record<EquivalentKey, Float64Array>>)[a][k][d] = row[a][k] ?? NaN));
-        instValues[a][k][d] = e.institution[a][k] ?? NaN;
-      }
-    }
+    APPROACHES.forEach((a, ai) => {
+      data[perLabSeries(R, ai) * n + at0] = book.perLabTotal[a];
+      EQUIVALENT_KEYS.forEach((k, ki) => {
+        e.rows.forEach((row, i) => (data[rowSeries(i, ai, ki) * n + at0] = row[a][k] ?? NaN));
+        data[instSeries(R, ai, ki) * n + at0] = e.institution[a][k] ?? NaN;
+      });
+    });
   }
+  return { from, to: end, series: S, data };
+}
 
+/** Bands from blocks of draws that together cover every iteration once, in any order. */
+export function portfolioBands(p: Portfolio, rates: S3Rates, opts: McOptions, blocks: readonly PortfolioDraws[]): PortfolioBands {
+  const { draws, enterprise, baseRuns, rowMonths, M, r } = setup(p, rates, opts);
+  const R = p.rows.length,
+    S = portfolioSeries(R);
+  const sorted = [...blocks].sort((x, y) => x.from - y.from);
+  let next = 0;
+  for (const b of sorted) {
+    if (b.from !== next || b.series !== S || b.data.length !== S * (b.to - b.from)) throw new RangeError('draw blocks must cover 0..draws once, for this portfolio');
+    next = b.to;
+  }
+  if (next !== draws) throw new RangeError('draw blocks must cover 0..draws once, for this portfolio');
+  /** One series across every iteration. */
+  const series = (s: number) => {
+    const out = new Float64Array(draws);
+    for (const b of sorted) out.set(b.data.subarray(s * (b.to - b.from), (s + 1) * (b.to - b.from)), b.from);
+    return out;
+  };
+
+  const book = new Book(R, M);
+  baseRuns.forEach((x, i) => book.add(i, x, (p.rows[i] as PortfolioRow).labs));
+  book.settle(rates, enterprise, priceIndexFor(p.priceChange.base / 100, M));
+  const base = evaluate(book, rowMonths, r);
+  const basePerLab = { ...book.perLabTotal };
+
+  const confidence = opts.confidence ?? 0.8;
+  const alpha = (1 - confidence) / 2;
   const qs = [alpha, 0.5, 1 - alpha];
   const band = (b: number, v: Float64Array): Band => {
     const [lower, median, upper] = quantilesInPlace(v, qs) as [number, number, number];
     return { base: b, median, lower, upper };
   };
-  const bandsOf = (eq: Record<Approach, Equivalents>, v: Record<Approach, Record<EquivalentKey, Float64Array>>) =>
+  const bandsOf = (eq: Record<Approach, Equivalents>, at: (ai: number, ki: number) => number) =>
     Object.fromEntries(
-      APPROACHES.map((a) => [
+      APPROACHES.map((a, ai) => [
         a,
         Object.fromEntries(
-          EQUIVALENT_KEYS.map((k) => {
+          EQUIVALENT_KEYS.map((k, ki) => {
             const b = eq[a][k],
-              x = v[a][k];
+              x = series(at(ai, ki));
             return [k, b === null || x.some(Number.isNaN) ? null : band(b, x)];
           }),
         ),
       ]),
     ) as Record<Approach, EquivalentBands>;
 
-  const institution = bandsOf(base.institution, instValues);
+  const institution = bandsOf(base.institution, (ai, ki) => instSeries(R, ai, ki));
   const rbw = (b: Band | null) => (b && b.median > 0 ? (b.upper - b.lower) / b.median : null);
   const labs = p.rows.reduce((s, row) => s + row.labs, 0);
   const pooling = {} as Record<Approach, number | null>;
-  for (const a of APPROACHES) {
+  APPROACHES.forEach((a, ai) => {
     let weighted = 0,
       ok = true;
     p.rows.forEach((row, i) => {
-      const w = rbw(band(0, (oneLab[i] as Record<Approach, Float64Array>)[a]));
+      const w = rbw(band(0, series(oneLabSeries(R, i, ai))));
       if (w === null) ok = false;
       else weighted += (row.labs * w) / labs;
     });
     const inst = rbw(institution[a].total);
     pooling[a] = ok && inst !== null && weighted > 0 ? inst / weighted : null;
-  }
+  });
 
   return {
     seed: opts.seed,
     draws,
     confidence,
-    sampling,
+    sampling: opts.sampling ?? 'sobol',
     months: M,
     rows: p.rows.map((row, i) => ({
       id: row.id,
       labs: row.labs,
       months: rowMonths[i] as number,
-      bands: bandsOf(base.rows[i] as Record<Approach, Equivalents>, rowValues[i] as Record<Approach, Record<EquivalentKey, Float64Array>>),
+      bands: bandsOf(base.rows[i] as Record<Approach, Equivalents>, (ai, ki) => rowSeries(i, ai, ki)),
     })),
     institution,
-    perLabTiers: Object.fromEntries(APPROACHES.map((a) => [a, band(basePerLab[a], perLab[a])])) as Record<Approach, Band>,
+    perLabTiers: Object.fromEntries(APPROACHES.map((a, ai) => [a, band(basePerLab[a], series(perLabSeries(R, ai)))])) as Record<Approach, Band>,
     pooling,
   };
+}
+
+/** Bands for every row, the institution total under aggregate and per-lab tiers, and the pooling measure. */
+export function portfolioMonteCarlo(p: Portfolio, rates: S3Rates, opts: McOptions): PortfolioBands {
+  return portfolioBands(p, rates, opts, [portfolioDraws(p, rates, opts)]);
 }

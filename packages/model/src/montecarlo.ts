@@ -245,111 +245,139 @@ export function drawOnPrem(s: OnPremScenario, u: ArrayLike<number>, offset = 0):
   return v;
 }
 
-/** Collects one cost stream's equivalents and year-end cumulative spend across draws. */
-function tracker(draws: number, months: readonly number[]) {
-  const values = Object.fromEntries(EQUIVALENT_KEYS.map((k) => [k, new Float64Array(draws)])) as Record<EquivalentKey, Float64Array>;
-  const nulls = new Set<EquivalentKey>();
-  const Y = months.length;
-  // [year][draw], so each year's draws are contiguous.
-  const cum = new Float64Array(draws * Y);
-  return {
-    values,
-    record(d: number, eq: Equivalents, monthly: ArrayLike<number>) {
-      for (const k of EQUIVALENT_KEYS) {
-        const v = eq[k];
-        if (v === null) nulls.add(k);
-        values[k][d] = v ?? NaN;
-      }
-      let acc = 0,
-        y = 0;
-      for (let i = 0; i < monthly.length; i++) {
-        acc += monthly[i] as number;
-        if (i + 1 === months[y]) cum[y++ * draws + d] = acc;
-      }
-    },
-    bands(baseEq: Equivalents, baseMonthly: ArrayLike<number>, qs: readonly number[]) {
-      const b = {} as Record<EquivalentKey, Band | null>;
-      for (const k of EQUIVALENT_KEYS) {
-        const base = baseEq[k];
-        if (base === null || nulls.has(k)) b[k] = null;
-        else {
-          const [lower, median, upper] = quantilesInPlace(Float64Array.from(values[k]), qs) as [number, number, number];
-          b[k] = { base, median, lower, upper };
-        }
-      }
-      const cumulative: SeriesBand = { months: [...months], base: [], median: [], lower: [], upper: [] };
-      let acc = 0,
-        y = 0;
-      for (let i = 0; i < baseMonthly.length; i++) {
-        acc += baseMonthly[i] as number;
-        if (i + 1 !== months[y]) continue;
-        const [lower, median, upper] = quantilesInPlace(cum.subarray(y * draws, (y + 1) * draws), qs) as [number, number, number];
-        cumulative.base.push(acc);
-        cumulative.median.push(median);
-        cumulative.lower.push(lower);
-        cumulative.upper.push(upper);
-        y++;
-      }
-      return { ...b, cumulative };
-    },
-  };
-}
+/**
+ * One block of a lab's iterations, so they can be split across workers and merged:
+ * series-major, `data[s × (to − from) + (d − from)]`. One stream per approach, then the
+ * on-prem build-up if the scenario has one; per stream, each fixed equivalent (NaN where
+ * undefined), then cumulative spend at each year end.
+ */
+export type LabDraws = { from: number; to: number; series: number; data: Float64Array };
 
-/** Bands for every approach and fixed equivalent of one lab, and of its on-prem build-up if given. */
-export function labMonteCarlo(s: LabScenario, rates: S3Rates, opts: McOptions): McResult {
+function labSetup(s: LabScenario, rates: S3Rates, opts: McOptions) {
   const draws = opts.draws ?? DEFAULT_DRAWS;
-  const confidence = opts.confidence ?? 0.8;
   const r = opts.discountRate ?? 0;
-  const alpha = (1 - confidence) / 2;
   const sampling = opts.sampling ?? 'sobol';
   const U = uniforms(draws, UNIFORMS_PER_DRAW, mulberry32(opts.seed), sampling);
-
   const baseRun = simLab(scenarioParams(s, s.lab), rates, { panels: false, priceChange: s.priceChange.base / 100 });
-  const baseEq = labEquivalents(baseRun, r);
   const M = baseRun.M;
-
   const months: number[] = [];
   for (let m = 12; m <= M; m += 12) months.push(m);
   if (months.at(-1) !== M) months.push(M);
-  const track = Object.fromEntries(APPROACHES.map((a) => [a, tracker(draws, months)])) as Record<Approach, ReturnType<typeof tracker>>;
-  const inputs: { lab: LabPageValues; priceChange: number }[] = [];
+  const per = EQUIVALENT_KEYS.length + months.length;
+  const streams = APPROACHES.length + (s.onPrem ? 1 : 0);
+  return { draws, r, sampling, U, baseRun, M, months, per, streams, series: streams * per };
+}
+
+/** Writes one draw of one cost stream into its block. */
+function record(data: Float64Array, n: number, at: number, stream: number, per: number, months: readonly number[], eq: Equivalents, monthly: ArrayLike<number>): void {
+  const s0 = stream * per;
+  EQUIVALENT_KEYS.forEach((k, ki) => (data[(s0 + ki) * n + at] = eq[k] ?? NaN));
+  let acc = 0,
+    y = 0;
+  for (let i = 0; i < monthly.length; i++) {
+    acc += monthly[i] as number;
+    if (i + 1 === months[y]) data[(s0 + EQUIVALENT_KEYS.length + y++) * n + at] = acc;
+  }
+}
+
+/** Iterations from..to−1 of a lab's Monte Carlo; the same numbers whichever block computes them. */
+export function labDraws(s: LabScenario, rates: S3Rates, opts: McOptions, from = 0, to?: number): LabDraws {
+  const { draws, r, sampling, U, M, months, per, series } = labSetup(s, rates, opts);
+  const end = to ?? draws;
+  if (!(Number.isInteger(from) && Number.isInteger(end) && 0 <= from && from <= end && end <= draws)) throw new RangeError(`draw block ${from}..${end} is outside 0..${draws}`);
+  const n = end - from;
+  const data = new Float64Array(series * n);
 
   // On-prem inputs: their own points, taken in their own order (Latin supercube padding).
   const op = s.onPrem;
   const K = ONPREM_KEYS.length;
   const opU = op ? uniforms(draws, K, mulberry32(childSeed(opts.seed, ONPREM_STREAM)), sampling) : undefined;
   const opOrder = op ? permutation(draws, mulberry32(childSeed(opts.seed, ONPREM_STREAM + 1))) : undefined;
-  const opTrack = op ? tracker(draws, months) : undefined;
 
-  for (let d = 0; d < draws; d++) {
+  for (let d = from; d < end; d++) {
+    const at = d - from;
     const x = drawScenario(s, U, d * UNIFORMS_PER_DRAW);
-    inputs.push(x);
     const run = simLab(scenarioParams(s, x.lab), rates, { panels: false, priceChange: x.priceChange / 100 });
     if (run.M !== M) throw new Error('horizon changed between draws');
     const eq = labEquivalents(run, r);
-    for (const a of APPROACHES) track[a].record(d, eq[a], run[a].monthly);
-    if (op && opU && opOrder && opTrack) {
+    APPROACHES.forEach((a, ai) => record(data, n, at, ai, per, months, eq[a], run[a].monthly));
+    if (op && opU && opOrder) {
       const o = onPrem(drawOnPrem(op, opU, (opOrder[d] as number) * K), run.stored, r);
-      opTrack.record(d, o.equivalents, o.monthly);
+      record(data, n, at, APPROACHES.length, per, months, o.equivalents, o.monthly);
     }
   }
+  return { from, to: end, series, data };
+}
 
+/** Bands from blocks of draws that together cover every iteration once, in any order. */
+export function labBands(s: LabScenario, rates: S3Rates, opts: McOptions, blocks: readonly LabDraws[]): McResult {
+  const { draws, r, sampling, U, baseRun, months, per, series: S } = labSetup(s, rates, opts);
+  const sorted = [...blocks].sort((x, y) => x.from - y.from);
+  let next = 0;
+  for (const b of sorted) {
+    if (b.from !== next || b.series !== S || b.data.length !== S * (b.to - b.from)) throw new RangeError('draw blocks must cover 0..draws once, for this scenario');
+    next = b.to;
+  }
+  if (next !== draws) throw new RangeError('draw blocks must cover 0..draws once, for this scenario');
+  /** One series across every iteration. */
+  const series = (i: number) => {
+    const out = new Float64Array(draws);
+    for (const b of sorted) out.set(b.data.subarray(i * (b.to - b.from), (i + 1) * (b.to - b.from)), b.from);
+    return out;
+  };
+
+  const confidence = opts.confidence ?? 0.8;
+  const alpha = (1 - confidence) / 2;
   const qs = [alpha, 0.5, 1 - alpha];
+  const NK = EQUIVALENT_KEYS.length;
+  const streamBands = (stream: number, baseEq: Equivalents, baseMonthly: ArrayLike<number>) => {
+    const s0 = stream * per;
+    const b = {} as Record<EquivalentKey, Band | null>;
+    EQUIVALENT_KEYS.forEach((k, ki) => {
+      const base = baseEq[k];
+      const v = series(s0 + ki);
+      if (base === null || v.some(Number.isNaN)) b[k] = null;
+      else {
+        const [lower, median, upper] = quantilesInPlace(v, qs) as [number, number, number];
+        b[k] = { base, median, lower, upper };
+      }
+    });
+    const cumulative: SeriesBand = { months: [...months], base: [], median: [], lower: [], upper: [] };
+    let acc = 0,
+      y = 0;
+    for (let i = 0; i < baseMonthly.length; i++) {
+      acc += baseMonthly[i] as number;
+      if (i + 1 !== months[y]) continue;
+      const [lower, median, upper] = quantilesInPlace(series(s0 + NK + y), qs) as [number, number, number];
+      cumulative.base.push(acc);
+      cumulative.median.push(median);
+      cumulative.lower.push(lower);
+      cumulative.upper.push(upper);
+      y++;
+    }
+    return { ...b, cumulative };
+  };
+
+  const baseEq = labEquivalents(baseRun, r);
   const bands = {} as Record<Approach, ApproachBands>;
-  for (const a of APPROACHES) {
-    const b = track[a].bands(baseEq[a], baseRun[a].monthly, qs);
+  APPROACHES.forEach((a, ai) => {
+    const b = streamBands(ai, baseEq[a], baseRun[a].monthly);
     // The draw nearest the upper quantile of the total, with its inputs.
-    const totals = track[a].values.total;
+    const totals = series(ai * per + EQUIVALENT_KEYS.indexOf('total'));
     const target = (b.total as Band).upper;
     let best = 0;
     for (let d = 1; d < draws; d++) if (Math.abs((totals[d] as number) - target) < Math.abs((totals[best] as number) - target)) best = d;
-    const pick = inputs[best] as { lab: LabPageValues; priceChange: number };
-    bands[a] = { ...b, conservativeDraw: { index: best, total: totals[best] as number, ...pick } };
-  }
+    bands[a] = { ...b, conservativeDraw: { index: best, total: totals[best] as number, ...drawScenario(s, U, best * UNIFORMS_PER_DRAW) } };
+  });
   const result: McResult = { seed: opts.seed, draws, confidence, sampling, bands };
-  if (op && opTrack) {
-    const o = onPrem(op.values, baseRun.stored, r);
-    result.onPrem = opTrack.bands(o.equivalents, o.monthly, qs);
+  if (s.onPrem) {
+    const o = onPrem(s.onPrem.values, baseRun.stored, r);
+    result.onPrem = streamBands(APPROACHES.length, o.equivalents, o.monthly);
   }
   return result;
+}
+
+/** Bands for every approach and fixed equivalent of one lab, and of its on-prem build-up if given. */
+export function labMonteCarlo(s: LabScenario, rates: S3Rates, opts: McOptions): McResult {
+  return labBands(s, rates, opts, [labDraws(s, rates, opts)]);
 }

@@ -71,6 +71,8 @@ export {
   drawOnPrem,
   drawScenario,
   drawTriple,
+  labBands,
+  labDraws,
   labMonteCarlo,
   mulberry32,
   permutation,
@@ -85,6 +87,7 @@ export {
   type Band,
   type Confidence,
   type EquivalentKey,
+  type LabDraws,
   type LabScenario,
   type McOptions,
   type McResult,
@@ -107,7 +110,17 @@ export {
   type UncertainInput,
 } from './sensitivity.ts';
 export { drawRc, rcMonteCarlo, type RcBands, type RcScenario } from './rcbands.ts';
-export { portfolioMonteCarlo, type EquivalentBands, type Portfolio, type PortfolioBands, type PortfolioRow } from './portfolio.ts';
+export {
+  portfolioBands,
+  portfolioDraws,
+  portfolioMonteCarlo,
+  portfolioSeries,
+  type EquivalentBands,
+  type Portfolio,
+  type PortfolioBands,
+  type PortfolioDraws,
+  type PortfolioRow,
+} from './portfolio.ts';
 export {
   DISCRETE_ONPREM,
   ONPREM_COMPONENTS,
