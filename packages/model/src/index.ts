@@ -43,3 +43,13 @@ export {
   type Triple,
   type UncertainLabKey,
 } from './ranges.ts';
+export {
+  compareFixed,
+  crossingMonth,
+  cumulative,
+  equivalents,
+  fixedPurchase,
+  labEquivalents,
+  presentValue,
+  type Equivalents,
+} from './equivalents.ts';
