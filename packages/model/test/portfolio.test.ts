@@ -7,6 +7,8 @@ import {
   EQUIVALENT_KEYS,
   labMonteCarlo,
   labRanges,
+  portfolioBands,
+  portfolioDraws,
   portfolioMonteCarlo,
   type LabScenario,
   type Portfolio,
@@ -123,5 +125,36 @@ describe('inputs and determinism', () => {
   it('rejects empty portfolios and lab counts that are not whole numbers ≥ 1', () => {
     expect(() => portfolioMonteCarlo({ ...p, rows: [] }, rates, { seed: 1, draws: 8 })).toThrow();
     for (const labs of [0, 1.5, -1]) expect(() => portfolioMonteCarlo({ ...p, rows: [{ ...(p.rows[0] as Portfolio['rows'][number]), labs }] }, rates, { seed: 1, draws: 8 })).toThrow(RangeError);
+  });
+});
+
+describe('draw blocks (parallel workers, #20)', () => {
+  const p: Portfolio = {
+    rows: [
+      { id: 'general', scenario: scenario(byId('general')), labs: 2 },
+      { id: 'sensor', scenario: scenario(byId('sensor')), labs: 1 },
+    ],
+    priceChange: index.priceChangePerYear,
+  };
+  const opts = { seed: 6, draws: 300 };
+  const whole = portfolioMonteCarlo(p, rates, opts);
+
+  it('merging blocks gives the same bands as one run, in any order and any split', () => {
+    for (const cuts of [[0, 300], [0, 1, 300], [0, 100, 200, 300], [0, 7, 150, 299, 300]]) {
+      const blocks = cuts.slice(1).map((to, i) => portfolioDraws(p, rates, opts, cuts[i] as number, to));
+      expect(portfolioBands(p, rates, opts, blocks)).toEqual(whole);
+      expect(portfolioBands(p, rates, opts, [...blocks].reverse())).toEqual(whole);
+    }
+  });
+
+  it('rejects blocks that miss or repeat iterations, or belong to another portfolio', () => {
+    const a = portfolioDraws(p, rates, opts, 0, 150),
+      b = portfolioDraws(p, rates, opts, 150, 300);
+    expect(() => portfolioBands(p, rates, opts, [a])).toThrow(RangeError);
+    expect(() => portfolioBands(p, rates, opts, [a, a, b])).toThrow(RangeError);
+    const other = { ...p, rows: [p.rows[0] as Portfolio['rows'][number]] };
+    expect(() => portfolioBands(other, rates, opts, [a, b])).toThrow(RangeError);
+    expect(() => portfolioDraws(p, rates, opts, 200, 100)).toThrow(RangeError);
+    expect(() => portfolioDraws(p, rates, opts, 0, 301)).toThrow(RangeError);
   });
 });

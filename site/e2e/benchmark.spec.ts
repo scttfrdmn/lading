@@ -33,6 +33,7 @@ test('worker benchmark (SPEC §8 "Performance")', async ({ page }) => {
     return performance.now() - t0;
   }, [scenarios[0]?.scenario as LabScenario, rates] as const);
   note(`worker start-up and first request: ${startup.toFixed(0)} ms`);
+  note(`portfolio pool: ${await page.evaluate(() => window.__lading.poolSize())} workers (${await page.evaluate(() => navigator.hardwareConcurrency)} cores reported)`);
 
   const wall = (draws: number, s: LabScenario) =>
     page.evaluate(async ([sc, r, d]) => {
@@ -46,6 +47,8 @@ test('worker benchmark (SPEC §8 "Performance")', async ({ page }) => {
       const run = await window.__lading.portfolio(pf, r, { seed: 1, draws: d });
       return { wall: performance.now() - t0, worker: run.ms };
     }, [portfolio, rates, draws] as const);
+  // Warm every worker in the pool before timing the portfolio.
+  await wallPortfolio(64);
 
   for (const draws of [2000, DEFAULT_DRAWS]) {
     let worst = { id: '', wall: 0 };
@@ -56,7 +59,7 @@ test('worker benchmark (SPEC §8 "Performance")', async ({ page }) => {
     }
     expect(worst.wall, `one scenario at ${draws} draws, worst ${worst.id}`).toBeLessThan(1000);
     const p = await wallPortfolio(draws);
-    note(`8-domain portfolio, 1 lab each, ${draws} draws: ${p.wall.toFixed(0)} ms (worker ${p.worker.toFixed(0)} ms)`);
+    note(`8-domain portfolio, 1 lab each, ${draws} draws: ${p.wall.toFixed(0)} ms (pool, merged ${p.worker.toFixed(0)} ms)`);
     expect(p.wall, `8-domain portfolio at ${draws} draws`).toBeLessThan(5000);
   }
 });

@@ -1,17 +1,19 @@
 // Copyright 2026 Scott Friedman. Licensed under the Apache License, Version 2.0.
-import { MODEL_ID } from '@lading/model';
-import { MonteCarloWorker } from './montecarlo.ts';
+import { DEFAULT_DRAWS, MODEL_ID } from '@lading/model';
+import { MonteCarloPool } from './montecarlo.ts';
 
 // Placeholder: proves the site bundles the model package. The page itself lands in 0.5.0.
 document.documentElement.dataset['model'] = MODEL_ID;
 
-// Hook for the e2e checks and the worker benchmark (#14, #16, #18, #20); the page uses the same worker.
-let mc: MonteCarloWorker | undefined;
-const worker = () => (mc ??= new MonteCarloWorker());
+// Hook for the e2e checks and the worker benchmark (#14, #16, #18, #20); the page uses the same pool.
+let pool: MonteCarloPool | undefined;
+const workers = () => (pool ??= new MonteCarloPool());
 const hook = {
-  monteCarlo: (...a: Parameters<MonteCarloWorker['lab']>) => worker().lab(...a),
-  recomputeBands: (...a: Parameters<MonteCarloWorker['recompute']>) => worker().recompute(...a),
-  portfolio: (...a: Parameters<MonteCarloWorker['portfolio']>) => worker().portfolio(...a),
+  monteCarlo: (...a: Parameters<MonteCarloPool['lab']>) => workers().lab(...a),
+  recomputeBands: (...a: Parameters<MonteCarloPool['recompute']>) => workers().recompute(...a),
+  portfolio: (portfolio: Parameters<MonteCarloPool['portfolio']>[0], rates: Parameters<MonteCarloPool['portfolio']>[1], opts: Parameters<MonteCarloPool['portfolio']>[2]) =>
+    workers().portfolio(portfolio, rates, opts, opts.draws ?? DEFAULT_DRAWS),
+  poolSize: () => workers().size,
 };
 declare global {
   interface Window {
