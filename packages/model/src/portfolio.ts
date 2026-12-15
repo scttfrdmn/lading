@@ -22,9 +22,11 @@ import {
   DEFAULT_DRAWS,
   EQUIVALENT_KEYS,
   UNIFORMS_PER_DRAW,
+  childSeed,
   drawScenario,
   drawTriple,
   mulberry32,
+  permutation,
   quantilesInPlace,
   scenarioParams,
   uniforms,
@@ -73,11 +75,6 @@ export type PortfolioBands = {
   /** Institution relative band width over the lab-weighted mean of one lab per row; null if undefined. */
   pooling: Record<Approach, number | null>;
 };
-
-/** A seed for stream k derived from a parent seed. */
-function childSeed(seed: number, k: number): number {
-  return Math.floor(mulberry32((seed + Math.imul(k + 1, 0x9e3779b9)) >>> 0)() * 4294967296) >>> 0;
-}
 
 /** Accumulates labs into rows and the institution for one set of draws. */
 class Book {
@@ -211,15 +208,7 @@ export function portfolioMonteCarlo(p: Portfolio, rates: S3Rates, opts: McOption
   const orders = p.rows.map((row, i) =>
     Array.from({ length: row.labs }, (_, j) => {
       if (j === 0 && i === 0) return null;
-      const rnd = mulberry32(childSeed(opts.seed, 1000 + i * 100003 + j));
-      const o = Int32Array.from({ length: draws }, (_, d) => d);
-      for (let k = draws - 1; k > 0; k--) {
-        const t = Math.floor(rnd() * (k + 1));
-        const x = o[k] as number;
-        o[k] = o[t] as number;
-        o[t] = x;
-      }
-      return o;
+      return permutation(draws, mulberry32(childSeed(opts.seed, 1000 + i * 100003 + j)));
     }),
   );
 

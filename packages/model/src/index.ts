@@ -67,10 +67,13 @@ export {
 export {
   DEFAULT_DRAWS,
   EQUIVALENT_KEYS,
+  childSeed,
+  drawOnPrem,
   drawScenario,
   drawTriple,
   labMonteCarlo,
   mulberry32,
+  permutation,
   quantile,
   quantilesInPlace,
   scenarioParams,
@@ -85,6 +88,7 @@ export {
   type LabScenario,
   type McOptions,
   type McResult,
+  type OnPremBands,
   type Sampling,
   type SeriesBand,
 } from './montecarlo.ts';
@@ -104,3 +108,17 @@ export {
 } from './sensitivity.ts';
 export { drawRc, rcMonteCarlo, type RcBands, type RcScenario } from './rcbands.ts';
 export { portfolioMonteCarlo, type EquivalentBands, type Portfolio, type PortfolioBands, type PortfolioRow } from './portfolio.ts';
+export {
+  DISCRETE_ONPREM,
+  ONPREM_COMPONENTS,
+  ONPREM_KEYS,
+  ONPREM_NO_RANGE_SOURCE,
+  onPrem,
+  onPremRanges,
+  type OnPremComponent,
+  type OnPremKey,
+  type OnPremPurchase,
+  type OnPremResult,
+  type OnPremScenario,
+  type OnPremValues,
+} from './onprem.ts';
