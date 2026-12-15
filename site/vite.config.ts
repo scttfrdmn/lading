@@ -8,4 +8,6 @@ export default defineConfig({
     outDir: 'dist',
     emptyOutDir: true,
   },
+  // The Monte Carlo runs in a module worker (#14).
+  worker: { format: 'es' },
 });

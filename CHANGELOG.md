@@ -40,10 +40,20 @@ All notable changes to this project are documented here. The format follows
   value at an optional discount rate), $/TB-yr stored and $/TB-yr of
   capacity at peak for every approach, with cumulative spend, the
   fixed-purchase crossing and the three-case decision helper (#13).
+- Monte Carlo bands: `labMonteCarlo()` draws every uncertain input
+  (triangular, or ¼-½-¼ for file size and Deep Archive years) and the price
+  change per year, 8,192 scrambled Sobol' draws from a seed, and gives
+  P10–P90 (or P5–P95) with the median beside the deterministic base for
+  every approach and fixed equivalent, the cumulative band at each year end,
+  and the draw at the upper total with its inputs. Runs in a module Web
+  Worker on the site (#14).
+- `simLab` takes `{ priceChange }`: S3 lines move by (1 + g) per year, the
+  campus rate does not (#14).
 
 ### Changed
 
 - `simLab` computes each month's cohort sums from prefix sums by arrival
   month (O(M) instead of O(M²)), writes tier quantities in place, and takes
   `{ panels: false }` to skip the display series; about 2x faster, golden
-  suite unchanged (#20).
+  suite unchanged (#20). Lean runs also skip per-line cost arrays and
+  allocate less, about 3x faster again (#14).

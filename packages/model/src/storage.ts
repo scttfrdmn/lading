@@ -48,10 +48,17 @@ export function stdCost(gb: number, rates: S3Rates, enterprise: boolean): number
 
 export type SimOptions = {
   /**
-   * Compute the "where the bytes sit" display series (itTiers, csTiers, itCost, csCost).
-   * Default true. Monte Carlo draws skip them; nothing else depends on them.
+   * Compute the "where the bytes sit" display series (itTiers, csTiers, itCost, csCost)
+   * and each line's monthly `cost`. Default true. Monte Carlo draws skip them (lines then
+   * carry quantities but an empty `cost`); the approach sums do not depend on them.
    */
   panels?: boolean;
+  /**
+   * Change in S3 list prices per year, as a fraction (SPEC §4.5 "price change per year";
+   * default 0). Every S3 line in month m costs (1 + g)^⌊(m−1)/12⌋ times its year-1
+   * rate; the campus rate is an input and does not move.
+   */
+  priceChange?: number;
 };
 
 /** Re-warming a cold IT object: back to Frequent for a month, then two months in Infrequent. */
@@ -65,7 +72,9 @@ class LineBook {
   constructor(private readonly months: number) {}
 
   def(line: string, approach: Approach, component: Component, unit: string, rate: number, discount: number): LineSeries {
-    const s: LineSeries = { line, approach, component, unit, rate, discount, quantity: new Array<number>(this.months).fill(0), cost: [] };
+    const quantity: number[] = [];
+    for (let i = 0; i < this.months; i++) quantity.push(0);
+    const s: LineSeries = { line, approach, component, unit, rate, discount, quantity, cost: [] };
     this.lines.push(s);
     return s;
   }
@@ -182,12 +191,14 @@ export function simLab(p: LabParams, rates: S3Rates, opts: SimOptions = {}): Lab
   let peak = p.backlog * GB;
   for (let yy = 0; yy < p.years; yy++) peak += p.tbYr * GB * Math.pow(1 + p.growth, yy);
 
+  // Derived data that arrived in month k has expired in month m once m - k >= E.
+  let ke = 0;
+  /** Warm data alive in the current month that arrived in months lo..hi. */
+  const alive = (lo: number, hi: number) =>
+    rs(PND, lo, hi) + rs(PDK, lo, hi) + (lo <= 1 && 1 <= hi ? bw : 0) + rs(PDE, Math.max(lo, ke + 1), hi);
+
   for (let m = 1; m <= M; m++) {
-    // Derived data that arrived in month k has expired once m - k >= E.
-    const ke = Math.floor(m - E);
-    /** Warm data alive this month that arrived in months lo..hi. */
-    const alive = (lo: number, hi: number) =>
-      rs(PND, lo, hi) + rs(PDK, lo, hi) + (lo <= 1 && 1 <= hi ? bw : 0) + rs(PDE, Math.max(lo, ke + 1), hi);
+    ke = Math.floor(m - E);
     const stored = alive(1, m) + bc;
     const raw = rs(PND, 1, m) + bw + bc;
     const newRaw = (ND[m] as number) + (m === 1 ? bw + bc : 0);
@@ -248,16 +259,27 @@ export function simLab(p: LabParams, rates: S3Rates, opts: SimOptions = {}): Lab
     csCost.push([gir * R.gir, da * R.da]);
   }
 
+  // Price index by month for S3 lines (1 throughout unless a price change is given).
+  const g = opts.priceChange ?? 0;
+  const priceIndex: number[] = [];
+  for (let i = 0; i < M; i++) priceIndex.push(g === 0 ? 1 : Math.pow(1 + g, Math.floor(i / 12)));
+
   // Costs, then every sum from them.
   const byApproach = Object.fromEntries(APPROACHES.map((a) => [a, emptyApproach(M)])) as Record<Approach, ApproachResult>;
   for (const s of book.lines) {
     const v = byApproach[s.approach];
+    const indexed = g !== 0 && s.approach !== 'campus';
+    const q = s.quantity,
+      cost = s.cost,
+      monthly = v.monthly;
+    let sum = 0;
     for (let i = 0; i < M; i++) {
-      const c = (s.quantity[i] as number) * s.rate * s.discount;
-      s.cost.push(c);
-      v.monthly[i] = (v.monthly[i] as number) + c;
-      v[s.component] += c;
+      const c = indexed ? (q[i] as number) * s.rate * (priceIndex[i] as number) * s.discount : (q[i] as number) * s.rate * s.discount;
+      if (panels) cost.push(c);
+      monthly[i] = (monthly[i] as number) + c;
+      sum += c;
     }
+    v[s.component] += sum;
   }
   for (const a of APPROACHES) {
     const v = byApproach[a];
@@ -267,17 +289,20 @@ export function simLab(p: LabParams, rates: S3Rates, opts: SimOptions = {}): Lab
     }
   }
 
-  return { ...byApproach, lines: book.lines, itTiers, csTiers, itCost, csCost, stored: storedTB, peakTB: peak / GB, tiny, N, M };
+  return { ...byApproach, lines: book.lines, priceIndex, itTiers, csTiers, itCost, csCost, stored: storedTB, peakTB: peak / GB, tiny, N, M };
 }
 
 function emptyApproach(M: number): ApproachResult {
-  return { storage: 0, monitoring: 0, reread: 0, put: 0, total: 0, tail: 0, monthly: new Array<number>(M).fill(0) };
+  const monthly: number[] = [];
+  for (let i = 0; i < M; i++) monthly.push(0);
+  return { storage: 0, monitoring: 0, reread: 0, put: 0, total: 0, tail: 0, monthly };
 }
 
 /** Row form of the line series: one LineItem per line per month with a non-zero quantity. */
-export function lineItems(result: Pick<LabResult, 'lines'>): LineItem[] {
+export function lineItems(result: Pick<LabResult, 'lines' | 'priceIndex'>): LineItem[] {
   const out: LineItem[] = [];
   for (const s of result.lines) {
+    const indexed = s.approach !== 'campus';
     s.quantity.forEach((quantity, i) => {
       if (quantity === 0) return;
       const item: LineItem = {
@@ -286,7 +311,7 @@ export function lineItems(result: Pick<LabResult, 'lines'>): LineItem[] {
         line: s.line,
         quantity,
         unit: s.unit,
-        rate: s.rate,
+        rate: indexed ? s.rate * (result.priceIndex[i] as number) : s.rate,
         discount: s.discount,
         cost: s.cost[i] as number,
       };

@@ -1,0 +1,289 @@
+// Copyright 2026 Scott Friedman. Licensed under the Apache License, Version 2.0.
+/**
+ * Seeded Monte Carlo over a lab's uncertain inputs (#14, SPEC §4.5).
+ *
+ * - Each uncertain input is drawn independently: triangular on (lax, base,
+ *   conservative), or from three points with weights ¼, ½, ¼ for discrete inputs.
+ * - The price change per year is drawn once per iteration; a portfolio shares it
+ *   across all labs (#18).
+ * - 8,192 draws by default: scrambled Sobol' points seeded from a PRNG, so a band is
+ *   reproducible from its seed and steadier than plain Monte Carlo at the same count.
+ * - Bands are quantiles: P10–P90 at 80 % confidence (default), P5–P95 at 90 %. Lax is
+ *   the lower quantile, conservative the upper. The base case is the deterministic run
+ *   at the preset values; the median is reported beside it.
+ *
+ * Pure: runs in Node for tests and in the site's Web Worker unchanged.
+ */
+import { labEquivalents, type Equivalents } from './equivalents.ts';
+import { labParamsFromPage, type LabPageValues } from './inputs.ts';
+import { DISCRETE, UNCERTAIN_LAB, type Range, type Triple, type UncertainLabKey } from './ranges.ts';
+import { sobolPoints } from './sobol.ts';
+import { simLab } from './storage.ts';
+import { APPROACHES, type Approach, type LabParams, type S3Rates } from './types.ts';
+
+/**
+ * 8,192 = 2^13 draws: at 2,000 plain draws the P10/P90 of the presets moved up to 3.9 %
+ * across five seeds, against SPEC §8's 1 %; scrambled Sobol' at 2^13 keeps them within it
+ * (measurements on #14).
+ */
+export const DEFAULT_DRAWS = 8192;
+export type Confidence = 0.8 | 0.9;
+
+/** mulberry32: a small seedable PRNG, uniform on [0, 1). */
+export function mulberry32(seed: number): () => number {
+  let a = seed >>> 0;
+  return () => {
+    a = (a + 0x6d2b79f5) >>> 0;
+    let t = a;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+/** Inverse CDF of the triangular distribution with min a, mode c, max b, at u in [0, 1). */
+export function triangular(u: number, a: number, c: number, b: number): number {
+  if (b <= a) return c;
+  const fc = (c - a) / (b - a);
+  return u < fc ? a + Math.sqrt(u * (b - a) * (c - a)) : b - Math.sqrt((1 - u) * (b - a) * (b - c));
+}
+
+/** Three-point draw: lax with weight ¼, base ½, conservative ¼. */
+export function threePoint(u: number, t: Triple): number {
+  return u < 0.25 ? t.lax : u < 0.75 ? t.base : t.conservative;
+}
+
+/** One draw of a triple; always consumes exactly one uniform, so draw sequences stay aligned. */
+export function drawTriple(u: number, t: Triple, discrete: boolean): number {
+  if (discrete) return threePoint(u, t);
+  if (t.lax === t.base && t.base === t.conservative) return t.base;
+  return triangular(u, Math.min(t.lax, t.conservative), t.base, Math.max(t.lax, t.conservative));
+}
+
+/**
+ * Quantile q of sorted values, linear interpolation between order statistics
+ * (Hyndman–Fan type 7, the default of R and NumPy).
+ */
+export function quantile(sorted: ArrayLike<number>, q: number): number {
+  const n = sorted.length;
+  if (n === 0) return NaN;
+  const h = (n - 1) * q,
+    lo = Math.floor(h),
+    hi = Math.min(n - 1, lo + 1);
+  return (sorted[lo] as number) + (h - lo) * ((sorted[hi] as number) - (sorted[lo] as number));
+}
+
+/** Rearranges a[left..right] so a[k] holds the value it would have if sorted (Hoare selection). */
+function select(a: Float64Array, left: number, right: number, k: number): void {
+  const swap = (i: number, j: number) => {
+    const t = a[i] as number;
+    a[i] = a[j] as number;
+    a[j] = t;
+  };
+  while (right > left) {
+    const mid = (left + right) >>> 1;
+    if ((a[mid] as number) < (a[left] as number)) swap(left, mid);
+    if ((a[right] as number) < (a[left] as number)) swap(left, right);
+    if ((a[right] as number) < (a[mid] as number)) swap(mid, right);
+    const pivot = a[mid] as number;
+    let i = left,
+      j = right;
+    while (i <= j) {
+      while ((a[i] as number) < pivot) i++;
+      while ((a[j] as number) > pivot) j--;
+      if (i <= j) swap(i++, j--);
+    }
+    if (k <= j) right = j;
+    else if (k >= i) left = i;
+    else return;
+  }
+}
+
+/**
+ * Type-7 quantiles at qs (ascending) of values without NaN, by selection rather than a
+ * full sort. Reorders `values` in place; the results equal `quantile` on the sorted array.
+ */
+export function quantilesInPlace(values: Float64Array, qs: readonly number[]): number[] {
+  const n = values.length;
+  const out: number[] = [];
+  let from = 0;
+  for (const q of qs) {
+    if (n === 0) {
+      out.push(NaN);
+      continue;
+    }
+    const h = (n - 1) * q,
+      lo = Math.floor(h);
+    select(values, from, n - 1, lo);
+    const vLo = values[lo] as number;
+    let vHi = vLo;
+    if (lo + 1 < n && h > lo) {
+      vHi = Infinity;
+      for (let i = lo + 1; i < n; i++) if ((values[i] as number) < vHi) vHi = values[i] as number;
+    }
+    out.push(vLo + (h - lo) * (vHi - vLo));
+    from = lo;
+  }
+  return out;
+}
+
+export type Band = { base: number; median: number; lower: number; upper: number };
+/** A band over time: values at each listed month (1-based), here the end of every year. */
+export type SeriesBand = { months: number[]; base: number[]; median: number[]; lower: number[]; upper: number[] };
+export type EquivalentKey = 'total' | 'flatAnnual' | 'upfront' | 'perTBYrStored' | 'perTBYrPeak';
+export const EQUIVALENT_KEYS: readonly EquivalentKey[] = ['total', 'flatAnnual', 'upfront', 'perTBYrStored', 'perTBYrPeak'];
+
+export type ApproachBands = Record<EquivalentKey, Band | null> & {
+  /** Cumulative spend at the end of each year, with its band (for the cumulative chart). */
+  cumulative: SeriesBand;
+  /** The draw whose total sits at the upper quantile, with its inputs (SPEC §6.2 "conservative" case). */
+  conservativeDraw: { index: number; total: number; lab: LabPageValues; priceChange: number };
+};
+
+/** A lab to simulate: page values, its two checkboxes, and its uncertainty. */
+export type LabScenario = {
+  lab: LabPageValues;
+  enterprise?: boolean;
+  replica?: boolean;
+  ranges: Record<UncertainLabKey, Range>;
+  priceChange: Triple;
+};
+
+export type Sampling = 'sobol' | 'random';
+export type McOptions = {
+  seed: number;
+  draws?: number;
+  confidence?: Confidence;
+  discountRate?: number;
+  /**
+   * 'sobol' (default): scrambled Sobol' points, one dimension per uncertain input, so the
+   * draws fill the input space evenly; each seed is an independent scramble. 'random':
+   * independent uniforms from the PRNG (plain Monte Carlo, kept for comparison).
+   */
+  sampling?: Sampling;
+};
+
+export type McResult = {
+  seed: number;
+  draws: number;
+  confidence: Confidence;
+  sampling: Sampling;
+  bands: Record<Approach, ApproachBands>;
+};
+
+/** Number of uniforms one iteration consumes: one per uncertain input, then the price change. */
+export const UNIFORMS_PER_DRAW = UNCERTAIN_LAB.length + 1;
+
+/**
+ * Uniforms for `draws` iterations × `dims` inputs, laid out [draw][dim], from the seeded
+ * PRNG: scrambled Sobol' points ('sobol') or independent draws ('random').
+ */
+export function uniforms(draws: number, dims: number, rnd: () => number, sampling: Sampling): Float64Array {
+  if (sampling === 'sobol') return sobolPoints(draws, dims, rnd);
+  const u = new Float64Array(draws * dims);
+  for (let i = 0; i < u.length; i++) u[i] = rnd();
+  return u;
+}
+
+/** Page values → model inputs, carrying the scenario's checkboxes. */
+export function scenarioParams(s: Pick<LabScenario, 'enterprise' | 'replica'>, lab: LabPageValues): LabParams {
+  return { ...labParamsFromPage(lab), enterprise: s.enterprise ?? false, replica: s.replica ?? false };
+}
+
+/** One iteration's inputs from its uniforms: every uncertain input in UNCERTAIN_LAB order, then the price change. */
+export function drawScenario(s: LabScenario, u: ArrayLike<number>, offset = 0): { lab: LabPageValues; priceChange: number } {
+  const lab: LabPageValues = { ...s.lab };
+  UNCERTAIN_LAB.forEach((k, i) => {
+    lab[k] = drawTriple(u[offset + i] as number, s.ranges[k], DISCRETE.has(k));
+  });
+  return { lab, priceChange: drawTriple(u[offset + UNCERTAIN_LAB.length] as number, s.priceChange, false) };
+}
+
+/** Bands for every approach and fixed equivalent of one lab. */
+export function labMonteCarlo(s: LabScenario, rates: S3Rates, opts: McOptions): McResult {
+  const draws = opts.draws ?? DEFAULT_DRAWS;
+  const confidence = opts.confidence ?? 0.8;
+  const r = opts.discountRate ?? 0;
+  const alpha = (1 - confidence) / 2;
+  const sampling = opts.sampling ?? 'sobol';
+  const U = uniforms(draws, UNIFORMS_PER_DRAW, mulberry32(opts.seed), sampling);
+
+  const baseRun = simLab(scenarioParams(s, s.lab), rates, { panels: false, priceChange: s.priceChange.base / 100 });
+  const baseEq = labEquivalents(baseRun, r);
+  const M = baseRun.M;
+
+  // Per approach: each equivalent across draws, and cumulative spend by month across draws.
+  const values = Object.fromEntries(
+    APPROACHES.map((a) => [a, Object.fromEntries(EQUIVALENT_KEYS.map((k) => [k, new Float64Array(draws)]))]),
+  ) as Record<Approach, Record<EquivalentKey, Float64Array>>;
+  const nullSeen = Object.fromEntries(APPROACHES.map((a) => [a, new Set<EquivalentKey>()])) as Record<Approach, Set<EquivalentKey>>;
+  // Cumulative spend at each year end, laid out [year][draw] so each year's draws are contiguous.
+  const months: number[] = [];
+  for (let m = 12; m <= M; m += 12) months.push(m);
+  if (months.at(-1) !== M) months.push(M);
+  const Y = months.length;
+  const cum = Object.fromEntries(APPROACHES.map((a) => [a, new Float64Array(draws * Y)])) as Record<Approach, Float64Array>;
+  const inputs: { lab: LabPageValues; priceChange: number }[] = [];
+
+  for (let d = 0; d < draws; d++) {
+    const x = drawScenario(s, U, d * UNIFORMS_PER_DRAW);
+    inputs.push(x);
+    const run = simLab(scenarioParams(s, x.lab), rates, { panels: false, priceChange: x.priceChange / 100 });
+    if (run.M !== M) throw new Error('horizon changed between draws');
+    const eq = labEquivalents(run, r);
+    for (const a of APPROACHES) {
+      for (const k of EQUIVALENT_KEYS) {
+        const v = eq[a][k];
+        if (v === null) nullSeen[a].add(k);
+        (values[a][k] as Float64Array)[d] = v ?? NaN;
+      }
+      const monthly = run[a].monthly;
+      const c = cum[a];
+      let acc = 0,
+        y = 0;
+      for (let i = 0; i < M; i++) {
+        acc += monthly[i] as number;
+        if (i + 1 === months[y]) c[y++ * draws + d] = acc;
+      }
+    }
+  }
+
+  const qs = [alpha, 0.5, 1 - alpha];
+  const band = (base: number | null, v: Float64Array): Band | null => {
+    if (base === null) return null;
+    const [lower, median, upper] = quantilesInPlace(Float64Array.from(v), qs) as [number, number, number];
+    return { base, median, lower, upper };
+  };
+
+  const bands = {} as Record<Approach, ApproachBands>;
+  for (const a of APPROACHES) {
+    const e: Equivalents = baseEq[a];
+    const b = {} as Record<EquivalentKey, Band | null>;
+    for (const k of EQUIVALENT_KEYS) b[k] = nullSeen[a].has(k) ? null : band(e[k], values[a][k] as Float64Array);
+
+    // Cumulative band at each year end.
+    const series: SeriesBand = { months, base: [], median: [], lower: [], upper: [] };
+    let acc = 0,
+      y = 0;
+    for (let i = 0; i < M; i++) {
+      acc += baseRun[a].monthly[i] as number;
+      if (i + 1 !== months[y]) continue;
+      const [lower, median, upper] = quantilesInPlace(cum[a].subarray(y * draws, (y + 1) * draws), qs) as [number, number, number];
+      series.base.push(acc);
+      series.median.push(median);
+      series.lower.push(lower);
+      series.upper.push(upper);
+      y++;
+    }
+
+    // The draw nearest the upper quantile of the total, with its inputs.
+    const totals = values[a].total;
+    const target = (b.total as Band).upper;
+    let best = 0;
+    for (let d = 1; d < draws; d++) if (Math.abs((totals[d] as number) - target) < Math.abs((totals[best] as number) - target)) best = d;
+    const pick = inputs[best] as { lab: LabPageValues; priceChange: number };
+
+    bands[a] = { ...b, cumulative: series, conservativeDraw: { index: best, total: totals[best] as number, ...pick } };
+  }
+  return { seed: opts.seed, draws, confidence, sampling, bands };
+}

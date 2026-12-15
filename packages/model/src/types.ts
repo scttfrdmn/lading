@@ -88,7 +88,9 @@ export type Component = 'storage' | 'monitoring' | 'reread' | 'put';
 
 /**
  * One billing line over the whole run (SPEC §4.2), stored as series by month.
- * `rate` and `discount` are constant over the run; cost[m] = quantity[m] × rate × discount.
+ * `rate` (year 1) and `discount` are constant over the run;
+ * cost[m] = quantity[m] × rate × priceIndex[m] × discount, where priceIndex is 1 unless
+ * a price change per year is simulated (campus lines are never indexed).
  * serviceCode / usageType / operation come from rates.json (#24); absent for campus,
  * naive and model-derived lines (IT re-warm).
  */
@@ -120,6 +122,7 @@ export type LineItem = {
   operation?: string;
   quantity: number;
   unit: string;
+  /** Rate in this month after tiering and any price change, before discounts. */
   rate: number;
   discount: number;
   cost: number;
@@ -128,6 +131,8 @@ export type LineItem = {
 export type LabResult = Record<Approach, ApproachResult> & {
   /** Every billing line; all totals, monthly series and components are sums over these. */
   lines: LineSeries[];
+  /** S3 price index by month, 1 throughout unless a price change per year is simulated. */
+  priceIndex: number[];
   /** Per month: [Frequent, Infrequent, Archive Instant] TB (all in the first slot for files < 128 KB). */
   itTiers: [number, number, number][];
   /** Per month: [GIR, Deep Archive] TB. */
