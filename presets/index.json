@@ -10,9 +10,9 @@
     "sensor"
   ],
   "priceChangePerYear": {
-    "lax": 0,
+    "lax": -9,
     "base": 0,
     "conservative": 0,
-    "source": "illustrative: no change in S3 list prices assumed (SPEC \u00a74.5); see #21"
+    "source": "AWS News Blog. 'AWS Storage Update - S3 & Glacier Price Reductions' (2016-11-21, https://aws.amazon.com/blogs/aws/aws-storage-update-s3-glacier-price-reductions/): S3 launched in 2006 at 15 cents per GB-month; S3 Standard, US East (N. Virginia), first 50 TB, $0.0230 per GB-month from 2016-12-01. 'Twenty years of Amazon S3' (2026-03-13, https://aws.amazon.com/blogs/aws/twenty-years-of-amazon-s3-and-building-whats-next/): 'slightly over 2 cents per gigabyte' today. Lax: the 20-year average, (0.023 / 0.15)^(1/20) - 1 = -8.95 % a year, rounded to -9. Base and conservative 0: no change since December 2016 and no increase on record. See #21."
   }
 }

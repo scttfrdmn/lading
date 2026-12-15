@@ -94,9 +94,16 @@ describe('tornado', () => {
   });
 
   it('gives a fixed input no swing', () => {
-    const t = tornado(general, oat, 'std', 'total');
-    const pc = t.swings.find((x) => x.input === 'priceChange');
-    expect(pc).toMatchObject({ lax: 0, conservative: 0, swing: 0 });
+    // Deep Archive years have no default rule, so the range is the preset value alone.
+    const t = tornado(general, oat, 'cs', 'total');
+    const da = t.swings.find((x) => x.input === 'daYears');
+    expect(da).toMatchObject({ lax: 0, conservative: 0, swing: 0 });
+  });
+
+  it('a falling S3 price moves the S3 approaches, not the campus rate', () => {
+    const pc = (a: 'std' | 'campus') => tornado(general, oat, a, 'total').swings.find((x) => x.input === 'priceChange');
+    expect(pc('std')?.swing).toBeGreaterThan(0);
+    expect(pc('campus')?.swing).toBe(0);
   });
 
   it('is the same on every call: one-at-a-time runs take no random draws', () => {

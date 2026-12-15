@@ -90,9 +90,12 @@ describe('preset files', () => {
     expect(validate(p) ? [] : validate.errors).toEqual([]);
   });
 
-  it('index carries a run-wide price change per year (0/0/0 until #21 finds a citable record)', () => {
-    expect(index.priceChangePerYear).toMatchObject({ lax: 0, base: 0, conservative: 0 });
-    expect(index.priceChangePerYear.source).toMatch(/illustrative/);
+  it('index carries a run-wide price change per year, lax from the cited S3 price record (#21)', () => {
+    expect(index.priceChangePerYear).toMatchObject({ lax: -9, base: 0, conservative: 0 });
+    // (0.023 / 0.15)^(1/20) − 1, rounded to whole percent
+    expect(Math.round((Math.pow(0.023 / 0.15, 1 / 20) - 1) * 100)).toBe(index.priceChangePerYear.lax);
+    expect(index.priceChangePerYear.source).toMatch(/aws\.amazon\.com\/blogs\/aws\/aws-storage-update-s3-glacier-price-reductions/);
+    expect(index.priceChangePerYear.source).toMatch(/twenty-years-of-amazon-s3/);
   });
 });
 

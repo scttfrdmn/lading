@@ -96,7 +96,8 @@ describe('draws', () => {
       expect(x.lab[k]).toBeGreaterThanOrEqual(Math.min(r.lax, r.conservative));
       expect(x.lab[k]).toBeLessThanOrEqual(Math.max(r.lax, r.conservative));
     }
-    expect(x.priceChange).toBe(0);
+    expect(x.priceChange).toBe(drawTriple(0.5, general.priceChange, false));
+    expect(x.priceChange).toBeLessThan(0);
   });
 
   it('Sobol and random sampling give uniforms in [0, 1)', () => {
