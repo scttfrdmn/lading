@@ -53,3 +53,28 @@ export {
   presentValue,
   type Equivalents,
 } from './equivalents.ts';
+export {
+  DEFAULT_DRAWS,
+  EQUIVALENT_KEYS,
+  drawScenario,
+  drawTriple,
+  labMonteCarlo,
+  mulberry32,
+  quantile,
+  quantilesInPlace,
+  scenarioParams,
+  threePoint,
+  triangular,
+  uniforms,
+  UNIFORMS_PER_DRAW,
+  type ApproachBands,
+  type Band,
+  type Confidence,
+  type EquivalentKey,
+  type LabScenario,
+  type McOptions,
+  type McResult,
+  type Sampling,
+  type SeriesBand,
+} from './montecarlo.ts';
+export { directionNumbers, sobolPoints, SOBOL_MAX_DIMS } from './sobol.ts';
