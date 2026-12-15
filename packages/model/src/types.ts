@@ -77,7 +77,51 @@ export type ApproachResult = {
   monthly: number[];
 };
 
+/** Which of the reference's cost components a line belongs to. */
+export type Component = 'storage' | 'monitoring' | 'reread' | 'put';
+
+/**
+ * One billing line over the whole run (SPEC §4.2), stored as series by month.
+ * `rate` and `discount` are constant over the run; cost[m] = quantity[m] × rate × discount.
+ * serviceCode / usageType / operation come from rates.json (#24); absent for campus,
+ * naive and model-derived lines (IT re-warm).
+ */
+export type LineSeries = {
+  /** Stable id, e.g. 'it.fa.storage.t1', 'cs.gir.retrieval'. */
+  line: string;
+  approach: Approach;
+  component: Component;
+  serviceCode?: string;
+  usageType?: string;
+  operation?: string;
+  /** Unit of quantity, e.g. 'GB-Mo', 'Requests', 'GB', 'Objects', 'TB-Mo'. */
+  unit: string;
+  /** Rate after tiering, before discounts. */
+  rate: number;
+  /** Combined EDP/PPA factor applied (1 = none). */
+  discount: number;
+  quantity: number[];
+  cost: number[];
+};
+
+/** One line in one month, the row form of LineSeries (SPEC §4.2). */
+export type LineItem = {
+  month: number;
+  approach: Approach;
+  line: string;
+  serviceCode?: string;
+  usageType?: string;
+  operation?: string;
+  quantity: number;
+  unit: string;
+  rate: number;
+  discount: number;
+  cost: number;
+};
+
 export type LabResult = Record<Approach, ApproachResult> & {
+  /** Every billing line; all totals, monthly series and components are sums over these. */
+  lines: LineSeries[];
   /** Per month: [Frequent, Infrequent, Archive Instant] TB (all in the first slot for files < 128 KB). */
   itTiers: [number, number, number][];
   /** Per month: [GIR, Deep Archive] TB. */

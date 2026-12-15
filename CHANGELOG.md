@@ -26,3 +26,7 @@ All notable changes to this project are documented here. The format follows
   the rates it uses. Reproduces all 525,576 golden numbers exactly (#10).
 - `presets/*.json` and `presets/examples.json`: the reference's eight domain
   presets and its example chips, in page units with named inputs (#10).
+- Line items: `simLab` emits one `LineSeries` per billing line (`it.fa.storage.t1`,
+  `cs.gir.retrieval`, …) with quantity, unit, rate, discount and cost by
+  month; every total, monthly series and component is a sum over them, and
+  `lineItems()` gives the SPEC §4.2 row form (#11).
