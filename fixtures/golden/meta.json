@@ -1,0 +1,185 @@
+{
+  "browser": "chromium 160.0.8195.19",
+  "generator": "tools/make-golden.ts",
+  "randomCount": 200,
+  "ranges": {
+    "lab": {
+      "backlog": {
+        "kind": "range",
+        "max": 1000,
+        "min": 0,
+        "step": 10
+      },
+      "campus": {
+        "kind": "range",
+        "max": 400,
+        "min": 0,
+        "step": 10
+      },
+      "cold": {
+        "kind": "range",
+        "max": 100,
+        "min": 0,
+        "step": 5
+      },
+      "daYears": {
+        "kind": "select",
+        "options": [
+          "0",
+          "1",
+          "2",
+          "3",
+          "5"
+        ]
+      },
+      "derived": {
+        "kind": "range",
+        "max": 80,
+        "min": 0,
+        "step": 5
+      },
+      "dup": {
+        "kind": "range",
+        "max": 100,
+        "min": 0,
+        "step": 5
+      },
+      "edp": {
+        "kind": "range",
+        "max": 30,
+        "min": 0,
+        "step": 1
+      },
+      "expire": {
+        "kind": "range",
+        "max": 36,
+        "min": 3,
+        "step": 1
+      },
+      "growth": {
+        "kind": "range",
+        "max": 100,
+        "min": 0,
+        "step": 5
+      },
+      "hold": {
+        "kind": "range",
+        "max": 10,
+        "min": 0,
+        "step": 1
+      },
+      "objKB": {
+        "kind": "select",
+        "options": [
+          "64",
+          "1024",
+          "10240",
+          "102400",
+          "1048576"
+        ]
+      },
+      "ppa": {
+        "kind": "range",
+        "max": 50,
+        "min": 0,
+        "step": 1
+      },
+      "ratio": {
+        "kind": "range",
+        "max": 4,
+        "min": 1,
+        "step": 0.1
+      },
+      "reread": {
+        "kind": "range",
+        "max": 100,
+        "min": 0,
+        "step": 1
+      },
+      "tbYr": {
+        "kind": "range",
+        "max": 200,
+        "min": 1,
+        "step": 1
+      },
+      "ws": {
+        "kind": "range",
+        "max": 100,
+        "min": 0,
+        "step": 1
+      },
+      "wsReads": {
+        "kind": "range",
+        "max": 52,
+        "min": 1,
+        "step": 1
+      },
+      "years": {
+        "kind": "range",
+        "max": 10,
+        "min": 1,
+        "step": 1
+      }
+    },
+    "labChecks": [
+      "enterprise",
+      "replica"
+    ],
+    "rc": {
+      "decay": {
+        "kind": "range",
+        "max": 100,
+        "min": 10,
+        "step": 5
+      },
+      "horizon": {
+        "kind": "range",
+        "max": 10,
+        "min": 1,
+        "step": 1
+      },
+      "p1": {
+        "kind": "range",
+        "max": 100,
+        "min": 0,
+        "step": 1
+      }
+    },
+    "res": [
+      "c8g",
+      "c7g",
+      "hpc7g",
+      "m9g",
+      "c8i",
+      "c8a",
+      "l4",
+      "l40s",
+      "rtx",
+      "h100",
+      "h200",
+      "b200"
+    ]
+  },
+  "rcSpans": {
+    "count": [
+      1,
+      1024
+    ],
+    "hours": [
+      0.5,
+      72,
+      0.5
+    ],
+    "outGB": [
+      10,
+      2000,
+      10
+    ]
+  },
+  "reference": {
+    "bytes": 74979,
+    "file": "reference/lab-storage-cost-model.html",
+    "sha256": "04e6807365bd4aa69891d2389290fcc3df12e40a203eb110e67d598958b40c65"
+  },
+  "seed": 20261214
+}

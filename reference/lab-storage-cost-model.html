@@ -1,0 +1,990 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>Lab Storage Cost Model</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans+Condensed:wght@600&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<style>
+/* Layout: a domain picker, then two workbenches (an input rail beside a results column), then a reference sheet of rates, assumptions and the CargoShip features relied on. */
+:root{
+  --bg:#f1f2ef; --panel:#fcfcfb; --ink:#0b0b0b; --ink2:#52514e; --muted:#6f6e69; --rule:#d9d9d3;
+  --accent:#1c5cab; --accent-soft:#e3edf9; --on-accent:#ffffff;
+  --s1:#2a78d6; --s2:#eb6834; --s3:#1baf7a; --s4:#eda100; --ref:#8a8983;
+  --t1:#1c5cab; --t2:#5598e7; --t3:#b7d3f6;
+  --font-display:"IBM Plex Sans Condensed","Arial Narrow","Helvetica Neue",Arial,sans-serif;
+  --font-body:"IBM Plex Sans",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  --font-data:"IBM Plex Mono",ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#121211; --panel:#1a1a19; --ink:#f0efec; --ink2:#c3c2b7; --muted:#9a998f; --rule:#34342f;
+    --accent:#6da7ec; --accent-soft:#1d2a3b; --on-accent:#0b0b0b;
+    --s1:#3987e5; --s2:#d95926; --s3:#199e70; --s4:#c98500; --ref:#8a8983;
+    --t1:#86b6ef; --t2:#3987e5; --t3:#184f95; color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#121211; --panel:#1a1a19; --ink:#f0efec; --ink2:#c3c2b7; --muted:#9a998f; --rule:#34342f;
+  --accent:#6da7ec; --accent-soft:#1d2a3b; --on-accent:#0b0b0b;
+  --s1:#3987e5; --s2:#d95926; --s3:#199e70; --s4:#c98500; --ref:#8a8983;
+  --t1:#86b6ef; --t2:#3987e5; --t3:#184f95; color-scheme:dark;
+}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font-family:var(--font-body);font-size:15px;line-height:1.5}
+.page{max-width:1120px;margin:0 auto;padding-inline:20px;padding-block:28px 56px;display:flex;flex-direction:column;gap:40px}
+h1,h2,h3,h4{margin:0;text-wrap:balance}
+h1{font-family:var(--font-display);font-weight:600;font-size:34px;line-height:1.1;letter-spacing:-0.01em}
+h2{font-family:var(--font-display);font-weight:600;font-size:24px;line-height:1.2}
+h3{font-size:13px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--ink2)}
+h4{font-size:12px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);border-top:1px solid var(--rule);padding-top:12px}
+p{margin:0}
+a{color:var(--accent)}
+header.top{display:flex;flex-direction:column;gap:10px;border-bottom:1px solid var(--rule);padding-bottom:20px}
+.lede{max-width:66ch;color:var(--ink2);font-size:16px}
+.basis{font-family:var(--font-data);font-size:12px;color:var(--muted)}
+nav.jump{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:14px}
+.domain{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;background:var(--panel);border:1px solid var(--rule);border-radius:6px;padding:14px 16px}
+.domain label{font-weight:600;font-size:14px}
+.domain select{flex:1 1 260px;width:auto;min-width:0;max-width:440px}
+.domain p{flex-basis:100%;font-size:13.5px;color:var(--ink2);max-width:80ch}
+section{display:flex;flex-direction:column;gap:16px}
+.sec-head{display:flex;flex-direction:column;gap:4px}
+.sec-head p{color:var(--ink2);max-width:70ch}
+.bench{display:grid;grid-template-columns:minmax(0,300px) minmax(0,1fr);gap:24px;align-items:start}
+.controls{background:var(--panel);border:1px solid var(--rule);border-radius:6px;padding:16px;display:flex;flex-direction:column;gap:14px}
+.results{display:flex;flex-direction:column;gap:20px;min-width:0}
+.field{display:flex;flex-direction:column;gap:4px}
+.field .row{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.field label,.field .lab{font-size:13px;font-weight:500}
+.field output{font-family:var(--font-data);font-size:13px;white-space:nowrap}
+.field small{color:var(--muted);font-size:12px;line-height:1.35}
+input[type=range]{width:100%;accent-color:var(--accent);margin:0}
+select,input[type=number]{width:100%;font:inherit;font-size:14px;color:var(--ink);background:var(--bg);border:1px solid var(--rule);border-radius:4px;padding:6px 8px}
+input[type=number]{font-family:var(--font-data)}
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.seg{display:grid;grid-template-columns:1fr 1fr;border:1px solid var(--rule);border-radius:4px;overflow:hidden}
+.seg label{text-align:center;font-size:13px;padding:6px 4px;cursor:pointer;font-weight:400;background:var(--bg)}
+.seg input{position:absolute;opacity:0;pointer-events:none}
+.seg input:checked + label{background:var(--accent);color:var(--on-accent);font-weight:500}
+.seg input:focus-visible + label{outline:2px solid var(--accent);outline-offset:-2px}
+.seg.small{max-width:360px}
+details.adv{border-top:1px solid var(--rule);padding-top:10px}
+details.adv summary{cursor:pointer;font-size:12px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);list-style:none;display:flex;justify-content:space-between}
+details.adv summary::-webkit-details-marker{display:none}
+details.adv summary::after{content:"+";font-family:var(--font-data)}
+details.adv[open] summary::after{content:"–"}
+details.adv .inner{display:flex;flex-direction:column;gap:14px;padding-top:12px}
+.check{display:flex;gap:8px;align-items:flex-start;font-size:13px;font-weight:500}
+.check input{margin:3px 0 0;accent-color:var(--accent)}
+.presets{display:flex;flex-direction:column;gap:6px;border-top:1px solid var(--rule);padding-top:12px}
+.presets .chips{display:flex;flex-wrap:wrap;gap:6px}
+button.chip{font:inherit;font-size:12.5px;color:var(--accent);background:var(--accent-soft);border:1px solid transparent;border-radius:4px;padding:4px 8px;cursor:pointer;text-align:left}
+button.chip:hover{border-color:var(--accent)}
+.summary{font-size:16px;max-width:72ch}
+.summary strong{font-weight:600}
+.note{font-size:13px;color:var(--ink2);border-left:3px solid var(--s4);padding-left:10px;max-width:72ch}
+.block{background:var(--panel);border:1px solid var(--rule);border-radius:6px;padding:16px;display:flex;flex-direction:column;gap:12px;min-width:0}
+.block .head{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px}
+.bars{display:flex;flex-direction:column;gap:12px}
+.bar-row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 12px;align-items:baseline}
+.bar-row .name{font-size:14px;font-weight:500}
+.bar-row .amt{font-family:var(--font-data);font-size:15px;font-weight:500;text-align:right}
+.bar-row .track{grid-column:1 / -1;height:10px}
+.bar-row .fill{height:10px;border-radius:0 4px 4px 0;min-width:2px}
+.bar-row .sub{grid-column:1 / -1;font-size:12px;color:var(--muted);font-family:var(--font-data)}
+.legend{display:flex;flex-wrap:wrap;gap:4px 16px;font-size:12.5px;color:var(--ink2)}
+.legend span{display:inline-flex;align-items:center;gap:6px}
+.legend i{display:inline-block;width:18px;height:0;border-top:2px solid var(--ref)}
+.legend i.dash{border-top-style:dashed}
+.legend i.box{width:12px;height:12px;border:0;border-radius:2px}
+.chart{position:relative;width:100%;min-width:0}
+.chart svg{display:block;width:100%;height:auto;touch-action:pan-y}
+.tip{position:absolute;top:8px;pointer-events:none;background:var(--panel);border:1px solid var(--rule);border-radius:4px;padding:6px 8px;font-size:12px;line-height:1.5;white-space:nowrap;box-shadow:0 2px 8px rgba(0,0,0,.12)}
+.tip b{font-weight:600}
+.tip i{display:inline-block;width:10px;height:0;border-top:2px solid var(--ref);margin-right:6px;vertical-align:middle}
+.tip i.box{width:10px;height:10px;border:0;border-radius:2px}
+.tip .v{font-family:var(--font-data);float:right;margin-left:14px}
+.cap{font-size:12.5px;color:var(--muted);max-width:80ch}
+.multi{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:14px}
+.panel{min-width:0;display:flex;flex-direction:column;gap:4px}
+.panel h4{border-top:0;padding-top:0;text-transform:none;letter-spacing:0;font-size:13px;color:var(--ink);display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 10px}
+.panel h4 .end{font-family:var(--font-data);font-weight:500;color:var(--ink2)}
+.head .segs{display:flex;flex-wrap:wrap;gap:8px}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:13.5px}
+th,td{padding:7px 10px;border-bottom:1px solid var(--rule);text-align:left;vertical-align:top}
+th{font-weight:600;font-size:12px;color:var(--ink2);vertical-align:bottom}
+th:first-child,td:first-child{min-width:12.5em}
+td.r,th.r{text-align:right}
+td.r{font-family:var(--font-data);font-variant-numeric:tabular-nums;white-space:nowrap}
+tr:last-child td{border-bottom:0}
+.sw{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:8px;background:var(--ref)}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.stat{display:flex;flex-direction:column;gap:2px;min-width:0}
+.stat .k{font-size:12px;color:var(--muted)}
+.stat .v{font-family:var(--font-data);font-size:22px;font-weight:500;overflow-wrap:anywhere}
+.outcome{font-size:16px;max-width:72ch}
+.sheet{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:24px}
+.sheet ul{margin:0;padding-left:18px;display:flex;flex-direction:column;gap:6px;color:var(--ink2);font-size:14px;max-width:66ch}
+.sheet .col{display:flex;flex-direction:column;gap:12px;min-width:0}
+code{font-family:var(--font-data);font-size:12.5px;background:var(--bg);border:1px solid var(--rule);border-radius:3px;padding:0 4px}
+footer{border-top:1px solid var(--rule);padding-top:16px;font-size:13px;color:var(--muted);display:flex;flex-direction:column;gap:6px}
+@media (max-width:860px){
+  .bench{grid-template-columns:minmax(0,1fr)}
+  .sheet{grid-template-columns:minmax(0,1fr)}
+  h1{font-size:28px}
+}
+@media (max-width:480px){
+  .stats{grid-template-columns:minmax(0,1fr)}
+  .page{padding-inline:16px}
+}
+</style>
+
+<div class="page">
+  <header class="top">
+    <h1>Lab Storage Cost Model</h1>
+    <p class="lede">What a research lab pays to keep data in Amazon S3 when the bill follows what is actually stored and how it is actually used, and when it costs less to recompute a result than to keep it. Change the inputs to match a lab; every assumption is listed at the end.</p>
+    <p class="basis">S3 rates from the AWS Price List for US East (N. Virginia), published 15 Oct 2026 · EC2 rates looked up 12 Oct 2026 · 1 TB = 1,024 GB, as S3 bills · egress at $0 under the Global Data Egress Waiver</p>
+    <p class="lede" style="font-size:14px">The point is the order of magnitude and where the money sits, not an exact bill. Enter your account's discounts under Account; the rest of the page is list price.</p>
+    <nav class="jump" aria-label="Sections">
+      <a href="#storage">Storage bill over time</a>
+      <a href="#recompute">Keep or recompute</a>
+      <a href="#assumptions">Rates and assumptions</a>
+      <a href="#tools">Tools the figures assume</a>
+    </nav>
+  </header>
+
+  <div class="domain">
+    <label for="domain">Start from a research domain</label>
+    <select id="domain"></select>
+    <p id="domain-note"></p>
+  </div>
+
+  <section id="storage">
+    <div class="sec-head">
+      <h2>Storage bill for a growing lab</h2>
+      <p>Data arrives at a steady rate. Nobody declares an access pattern: the storage class reacts to what happens to the data, and the only decision made at write time is whether a file is a derived product that a pipeline can regenerate.</p>
+    </div>
+    <div class="bench">
+      <form class="controls" id="form-lab" autocomplete="off">
+        <h4 style="border-top:0;padding-top:0">Data</h4>
+        <div class="field">
+          <div class="row"><label for="backlog">Existing data migrated at the start</label><output id="backlog-o" for="backlog"></output></div>
+          <input type="range" id="backlog" min="0" max="1000" step="10" value="0">
+        </div>
+        <div class="field">
+          <div class="row"><label for="cold">Share of it untouched for 6+ months</label><output id="cold-o" for="cold"></output></div>
+          <input type="range" id="cold" min="0" max="100" step="5" value="80">
+          <small>CargoShip reads file ages at upload and sends this share straight to Deep Archive. Intelligent-Tiering cannot see age and starts everything in its most expensive tier.</small>
+        </div>
+        <div class="field">
+          <div class="row"><label for="tbYr">New data added per year</label><output id="tbYr-o" for="tbYr"></output></div>
+          <input type="range" id="tbYr" min="1" max="200" step="1" value="20">
+        </div>
+        <div class="field">
+          <div class="row"><label for="years">Active period</label><output id="years-o" for="years"></output></div>
+          <input type="range" id="years" min="1" max="10" step="1" value="5">
+        </div>
+        <div class="field">
+          <label for="objKB">Typical file size</label>
+          <select id="objKB">
+            <option value="64">64 KB (tiles, chunks, small logs)</option>
+            <option value="1024">1 MB</option>
+            <option value="10240">10 MB</option>
+            <option value="102400" selected>100 MB</option>
+            <option value="1048576">1 GB</option>
+          </select>
+          <small>Sets the object count. Files under 128 KB never move to a cheaper tier.</small>
+        </div>
+        <div class="field">
+          <div class="row"><label for="ratio">CargoShip compression</label><output id="ratio-o" for="ratio"></output></div>
+          <input type="range" id="ratio" min="1" max="4" step="0.1" value="1">
+          <small>1.0 for data that is already compressed (BAM, JPEG). Text-like data (FASTQ, CSV, logs) is often 2 or more.</small>
+        </div>
+        <h4>Use</h4>
+        <div class="field">
+          <div class="row"><label for="reread">Older data restored per year</label><output id="reread-o" for="reread"></output></div>
+          <input type="range" id="reread" min="0" max="100" step="1" value="5">
+          <small>Share of data older than 90 days that someone pulls back each year.</small>
+        </div>
+        <div class="field">
+          <div class="row"><label for="ws">Working set read in place by compute</label><output id="ws-o" for="ws"></output></div>
+          <input type="range" id="ws" min="0" max="100" step="1" value="0">
+        </div>
+        <div class="field">
+          <div class="row"><label for="wsReads">Full reads of it per year</label><output id="wsReads-o" for="wsReads"></output></div>
+          <input type="range" id="wsReads" min="1" max="52" step="1" value="4">
+          <small>Pipelines reading the data where it sits, for example through lith. Standard bills nothing per read; Intelligent-Tiering keeps read data warm; Glacier Instant Retrieval bills every byte read.</small>
+        </div>
+        <div class="field">
+          <div class="row"><label for="derived">New data that is derived and cheap to regenerate</label><output id="derived-o" for="derived"></output></div>
+          <input type="range" id="derived" min="0" max="80" step="5" value="0">
+        </div>
+        <div class="field">
+          <div class="row"><label for="expire">Expire derived data after</label><output id="expire-o" for="expire"></output></div>
+          <input type="range" id="expire" min="3" max="36" step="1" value="12">
+          <small>Applied to every billed approach. Needs the pipeline to mark its outputs when it writes them.</small>
+        </div>
+        <h4>Lifecycle</h4>
+        <div class="field">
+          <label for="daYears">Move CargoShip archives to Deep Archive after</label>
+          <select id="daYears">
+            <option value="0" selected>Never</option>
+            <option value="1">1 year</option>
+            <option value="2">2 years</option>
+            <option value="3">3 years</option>
+            <option value="5">5 years</option>
+          </select>
+          <small>A lifecycle rule on the archive prefix. Restores from Deep Archive take hours.</small>
+        </div>
+        <div class="field">
+          <div class="row"><label for="hold">Then hold everything, untouched, for</label><output id="hold-o" for="hold"></output></div>
+          <input type="range" id="hold" min="0" max="10" step="1" value="0">
+          <small>Retention after the project ends.</small>
+        </div>
+        <h4>Account</h4>
+        <label class="check"><input type="checkbox" id="enterprise"> <span>Under an enterprise payer account already above 500 TB<br><small style="font-weight:400">Standard and the Frequent tier bill at $0.021 from the first byte: the volume tiers are per payer account, so every lab gets the top tier.</small></span></label>
+        <div class="field">
+          <div class="row"><label for="edp">Enterprise Discount Program</label><output id="edp-o" for="edp"></output></div>
+          <input type="range" id="edp" min="0" max="30" step="1" value="0">
+        </div>
+        <div class="field">
+          <div class="row"><label for="ppa">Private pricing on S3</label><output id="ppa-o" for="ppa"></output></div>
+          <input type="range" id="ppa" min="0" max="50" step="1" value="0">
+          <small>Both applied to every S3 line, one after the other. Enter what your agreement says; neither is public.</small>
+        </div>
+        <details class="adv">
+          <summary>Advanced</summary>
+          <div class="inner">
+            <div class="field">
+              <div class="row"><label for="growth">Growth in new data per year</label><output id="growth-o" for="growth"></output></div>
+              <input type="range" id="growth" min="0" max="100" step="5" value="0">
+              <small>0% is a steady rate. Instrument upgrades and new grants usually compound.</small>
+            </div>
+            <div class="field">
+              <div class="row"><label for="dup">Duplicate copies and old versions</label><output id="dup-o" for="dup"></output></div>
+              <input type="range" id="dup" min="0" max="100" step="5" value="0">
+              <small>Extra bytes stored as a share of new data: the same dataset in three project folders, or S3 Versioning keeping every overwrite. CargoShip with <code>--enable-dedup</code> stores one copy, so this applies to the loose-file paths only.</small>
+            </div>
+            <label class="check"><input type="checkbox" id="replica"> <span>Second copy of raw data in another Region, in Deep Archive<br><small style="font-weight:400">For data that cannot be regenerated. Adds Deep Archive storage for the non-derived share plus $0.02 per GB of inter-Region transfer once.</small></span></label>
+          </div>
+        </details>
+        <h4>Comparison</h4>
+        <div class="field">
+          <div class="row"><label for="campus">Campus storage rate</label><output id="campus-o" for="campus"></output></div>
+          <input type="range" id="campus" min="0" max="400" step="10" value="0">
+          <small>Per TB-year, applied to the volume stored. Leave at $0 to hide. Campus rates usually charge allocated capacity, not stored bytes, so this flatters them.</small>
+        </div>
+        <div class="presets">
+          <h3>Examples</h3>
+          <div class="chips">
+            <button type="button" class="chip" data-lab="general">20 TB a year, 100 MB files</button>
+            <button type="button" class="chip" data-lab="tiny">Same lab, 64 KB files</button>
+            <button type="button" class="chip" data-lab="mb">Same lab, 1 MB files</button>
+            <button type="button" class="chip" data-lab="text">Text-like data, 2:1</button>
+            <button type="button" class="chip" data-lab="reuse">Heavy reuse, 25% a year</button>
+            <button type="button" class="chip" data-lab="backlog">200 TB backlog, 90% cold</button>
+            <button type="button" class="chip" data-lab="pb">1 PB backlog, 90% cold</button>
+            <button type="button" class="chip" data-lab="ws">Compute reads 30% of it 12× a year</button>
+          </div>
+        </div>
+      </form>
+
+      <div class="results">
+        <p class="summary" id="lab-summary"></p>
+        <p class="note" id="lab-note" hidden></p>
+        <div class="block">
+          <h3 id="lab-bars-title">Total over the period</h3>
+          <div class="bars" id="lab-bars"></div>
+          <p class="cap" id="lab-ceiling"></p>
+        </div>
+        <div class="block">
+          <h3>Monthly bill as the data accumulates</h3>
+          <div class="legend" id="lab-legend"></div>
+          <div class="chart" id="lab-chart"></div>
+          <p class="cap">The dashed line is the usual estimate: final size at the Standard list price, charged from the first month.</p>
+        </div>
+        <div class="block">
+          <div class="head">
+            <h3>Where the bytes sit</h3>
+            <div class="segs">
+              <div class="seg small" role="radiogroup" aria-label="Approach shown">
+                <input type="radio" name="tierview" id="tv-it" value="it" checked><label for="tv-it">Intelligent-Tiering</label>
+                <input type="radio" name="tierview" id="tv-cs" value="cs"><label for="tv-cs">CargoShip archives</label>
+              </div>
+              <div class="seg small" role="radiogroup" aria-label="Measure shown">
+                <input type="radio" name="tiermeasure" id="tm-tb" value="tb" checked><label for="tm-tb">Bytes</label>
+                <input type="radio" name="tiermeasure" id="tm-cost" value="cost"><label for="tm-cost">Monthly cost</label>
+              </div>
+            </div>
+          </div>
+          <div class="multi" id="tier-multi"></div>
+          <p class="cap" id="tier-cap"></p>
+        </div>
+        <div class="block">
+          <h3>Where the money goes</h3>
+          <div class="scroll"><table id="lab-table"></table></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="recompute">
+    <div class="sec-head">
+      <h2>Keep a result, or recompute it</h2>
+      <p>Storage cost grows with age; recomputing is paid once. A result is worth keeping for another year while the chance it is needed, times the cost to regenerate it, is more than that year of storage.</p>
+    </div>
+    <div class="bench">
+      <form class="controls" id="form-rc" autocomplete="off">
+        <div class="field">
+          <label for="res">Compute that produced it</label>
+          <select id="res"></select>
+        </div>
+        <div class="pair">
+          <div class="field">
+            <label for="count" id="count-l">vCPUs</label>
+            <input type="number" id="count" min="1" step="1" value="64" inputmode="numeric">
+          </div>
+          <div class="field">
+            <label for="hours">Hours</label>
+            <input type="number" id="hours" min="0.1" step="0.5" value="4" inputmode="decimal">
+          </div>
+        </div>
+        <div class="field">
+          <label for="outGB">Size of the result (GB)</label>
+          <input type="number" id="outGB" min="0.1" step="10" value="200" inputmode="decimal">
+        </div>
+        <div class="field">
+          <span class="lab" id="price-l">Price a rerun would pay</span>
+          <div class="seg" role="radiogroup" aria-labelledby="price-l">
+            <input type="radio" name="price" id="price-od" value="od" checked><label for="price-od">On demand</label>
+            <input type="radio" name="price" id="price-spot" value="spot"><label for="price-spot">Spot (today)</label>
+          </div>
+          <small id="price-note"></small>
+        </div>
+        <div class="field">
+          <div class="row"><label for="horizon">Horizon for counting reuses</label><output id="horizon-o" for="horizon"></output></div>
+          <input type="range" id="horizon" min="1" max="10" step="1" value="5">
+          <small>How many recomputes would cost the same as storing the result this long.</small>
+        </div>
+        <div class="field">
+          <div class="row"><label for="p1">Chance of reuse in year one</label><output id="p1-o" for="p1"></output></div>
+          <input type="range" id="p1" min="0" max="100" step="1" value="50">
+        </div>
+        <div class="field">
+          <div class="row"><label for="decay">Each later year, relative to the one before</label><output id="decay-o" for="decay"></output></div>
+          <input type="range" id="decay" min="10" max="100" step="5" value="50">
+          <small>50% means the chance halves every year. These two are illustrative defaults, not measurements.</small>
+        </div>
+        <div class="presets">
+          <h3>Examples</h3>
+          <div class="chips">
+            <button type="button" class="chip" data-rc="c8g,64,0.5,500">Reformatted copy</button>
+            <button type="button" class="chip" data-rc="c8g,64,4,200">Read alignments</button>
+            <button type="button" class="chip" data-rc="c8g,512,24,500">Simulation trajectory</button>
+            <button type="button" class="chip" data-rc="l40s,1,10,20">GPU run, small output</button>
+          </div>
+        </div>
+      </form>
+
+      <div class="results">
+        <div class="block">
+          <div class="stats">
+            <div class="stat"><span class="k">Cost to recompute</span><span class="v" id="rc-cost"></span></div>
+            <div class="stat"><span class="k">Per TB of result</span><span class="v" id="rc-pertb"></span></div>
+            <div class="stat"><span class="k">Graviton4 vCPU-hours per TB</span><span class="v" id="rc-units"></span></div>
+          </div>
+          <p class="outcome" id="rc-count"></p>
+          <p class="outcome" id="rc-outcome"></p>
+        </div>
+        <div class="block">
+          <h3>By storage class</h3>
+          <div class="scroll"><table id="rc-table"></table></div>
+        </div>
+        <div class="block">
+          <h3>Cumulative cost of keeping this result</h3>
+          <div class="legend" id="rc-legend"></div>
+          <div class="chart" id="rc-chart"></div>
+          <p class="cap">Log scale. Where a line crosses the dashed one, storage has cost as much as one recompute.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="assumptions">
+    <div class="sec-head">
+      <h2>Rates and assumptions</h2>
+      <p>Everything the two models use. Prices are list prices on the lookup date and will drift; Spot prices move by the hour.</p>
+    </div>
+    <div class="sheet">
+      <div class="col">
+        <div class="block">
+          <h3>S3 storage</h3>
+          <div class="scroll"><table id="s3-table"></table></div>
+        </div>
+        <div class="block">
+          <h3>Compute</h3>
+          <div class="scroll"><table id="ec2-table"></table></div>
+          <p class="cap">Weight is the on-demand price relative to one Graviton4 vCPU-hour. GPU prices include the instance's CPUs and memory.</p>
+        </div>
+        <h3>CargoShip features the archive path relies on</h3>
+        <ul>
+          <li><code>upload --storage-class GLACIER_IR</code> writes new archives straight to Glacier Instant Retrieval; the model uses 200 MB chunks, the <code>create upload</code> default.</li>
+          <li><code>upload --auto-tier --tier-strategy tier-aware</code> groups files by age at upload and assigns a class per chunk: untouched for 180+ days to Deep Archive, 90 to 180 days to Glacier, newer to Standard. The model sends the cold share of migrated data to Deep Archive and the rest to Glacier Instant Retrieval.</li>
+          <li><code>lifecycle</code> applies an aging ladder to the archive prefix (its <code>archive-optimization</code> template reaches Deep Archive at 365 days) and aborts incomplete multipart uploads.</li>
+          <li><code>restore</code> reads only the byte ranges of the files requested, using per-file offsets in the manifest; <code>--dry-run</code> prices a restore first and <code>--max-restore-cost</code> aborts one over a limit. Deep Archive restores run through its expedited, standard or bulk tiers.</li>
+          <li><code>budget set</code> caps cost and volume per project and blocks uploads that would exceed either; <code>alerts</code> sends warnings by webhook, CloudWatch, email or Slack.</li>
+          <li><code>estimate --real-time-pricing</code> prices a directory from the AWS Pricing API before anything is uploaded; <code>--show-comparison</code> contrasts one object per file with chunked archives.</li>
+          <li>Not modeled: <code>--enable-dedup</code> (the project reports 10 to 30% on redundant datasets), <code>sync</code> for incremental uploads, and <code>cost report</code> for funder reporting.</li>
+        </ul>
+      </div>
+      <div class="col">
+        <h3>Storage model</h3>
+        <ul>
+          <li>Twelve equal months a year. New data arrives evenly. Nothing is deleted except derived data at its expiry age.</li>
+          <li>Standard and the Intelligent-Tiering Frequent tier use the volume tiers: $0.023 per GB-month for the first 50 TB, $0.022 for the next 450 TB, $0.021 above 500 TB. Without the enterprise-account option, tiers are applied to this lab's bytes alone.</li>
+          <li>Intelligent-Tiering moves an object to Infrequent Access after 30 days without access and to Archive Instant Access after 90. The opt-in archive tiers are off, so everything is readable in milliseconds. Migrated data enters at the Frequent tier whatever its real age.</li>
+          <li>Reading a cold Intelligent-Tiering object returns it to Frequent Access for 30 days and Infrequent Access for 60. That costs about $0.036 per GB read and carries no retrieval fee.</li>
+          <li>Objects under 128 KB in Intelligent-Tiering are billed at the Standard rate with no monitoring fee.</li>
+          <li>Read-backs apply to data older than 90 days, spread evenly through the year. From Glacier Instant Retrieval they cost $0.03 per GB of stored bytes read; from Deep Archive $0.02 per GB at the standard restore tier, ignoring the temporary restored copy.</li>
+          <li>Derived data expires at the same age under every billed approach. The expiry slider starts at 3 months because Glacier Instant Retrieval bills a 90-day minimum. Deep Archive early-deletion charges are not modeled.</li>
+          <li>Moving archives to Deep Archive adds 40 KB of metadata and one transition request per chunk, both negligible at 200 MB chunks and left out.</li>
+          <li>Upload requests: $0.005 per 1,000 for Standard and Intelligent-Tiering, $0.02 per 1,000 for Glacier Instant Retrieval. GET requests ($0.0004 per 1,000) are left out; for the working-set case they add about $0.04 per TB read at 100 MB files.</li>
+          <li>Working set reads: a share of all stored data read in full N times a year by compute, in place. Standard bills nothing. Intelligent-Tiering re-warms each read object for 90 days (about $0.036 per GB per read), capped at the cost of keeping it in Frequent Access all year. The archive path bills $0.03 per GB of Glacier Instant Retrieval bytes read; data already in Deep Archive is treated as outside the working set.</li>
+          <li>Duplicates and versions add bytes to the loose-file paths only; packed archives are assumed deduplicated.</li>
+          <li>The second-copy option adds Deep Archive storage for the non-derived share under every approach, plus one inter-Region transfer at $0.02 per GB. Replication PUT requests are left out.</li>
+          <li>Discounts: the EDP and private-pricing percentages are applied to every S3 line in sequence. The enterprise-account option bills Standard and the Frequent tier at the top volume tier from the first byte, because S3 volume tiers are computed across the payer account.</li>
+          <li>Egress is $0 for a university enrolled in the Global Data Egress Waiver. The waiver is capped at 15% of monthly AWS spend.</li>
+          <li>The campus comparison multiplies the rate by stored volume, month by month. It does not add a second copy, hardware refresh or staff time.</li>
+          <li>Not included: GET and LIST request fees, taxes, and any negotiated discount.</li>
+        </ul>
+        <h3>Storage classes left out</h3>
+        <ul>
+          <li><strong>Standard-IA</strong> ($0.0125 per GB-month, $0.01 per GB retrieval, 30-day minimum). Intelligent-Tiering's Infrequent Access tier charges the same storage rate with no retrieval fee and no minimum, so for data nobody has classified it is never the cheaper choice.</li>
+          <li><strong>One Zone-IA</strong> ($0.01 per GB-month, $0.01 per GB retrieval, single Availability Zone). It is 2.5 times the price of Glacier Instant Retrieval, which also returns data in milliseconds, and beats it only for data read back more than about three times a year. Because a single-AZ loss is unrecoverable, it suits a second copy of data held elsewhere, which is not what this page models.</li>
+          <li><strong>Express One Zone</strong> ($0.11 per GB-month). A working set for latency-bound compute, emptied when the job ends. It belongs in a compute-cost model, not a storage one.</li>
+          <li><strong>Glacier Flexible Retrieval</strong> ($0.0036 per GB-month, restores in minutes to hours, bulk restores free). It saves 10% against Glacier Instant Retrieval in exchange for restore latency, and anything that can wait hours costs a quarter as much in Deep Archive. Its remaining case is a planned bulk restore of a large archive at no retrieval charge. CargoShip's lifecycle templates use it as the 90-day step on the way to Deep Archive; the path modeled here goes straight to Glacier Instant Retrieval instead.</li>
+          <li><strong>Intelligent-Tiering Archive Access and Deep Archive Access</strong> (opt-in, $0.0036 and $0.00099 per GB-month). These do for loose files what the Deep Archive lifecycle option does for archives, with no decision beyond enabling them, at the cost of hours of restore latency on any object touched. They are left off here so that every Intelligent-Tiering figure is for data readable in milliseconds. With them on, the archive path's remaining advantages are age-at-upload tiering, compression and the object count, not access to Deep Archive itself.</li>
+          <li><strong>Reduced Redundancy</strong> is priced above Standard and has no use.</li>
+        </ul>
+        <h3>Recompute model</h3>
+        <ul>
+          <li>Recompute cost is resource-hours times the hourly price. It leaves out reading the inputs back (about $31 per TB from Glacier Instant Retrieval), waiting time, and staff effort.</li>
+          <li>Recomputing assumes the inputs still exist and the pipeline still runs. Without pinned code and environment, treat the result as irreplaceable.</li>
+          <li>Data that cannot be regenerated, such as instrument and sensor readings, is outside this rule and is kept.</li>
+          <li>Glacier Instant Retrieval bills a 90-day minimum and Glacier Deep Archive 180 days. A Deep Archive restore takes hours.</li>
+          <li>The recompute count is storage over the horizon divided by the cost of one recompute. Each use is treated as a full rerun; the delay of rerunning is not priced.</li>
+          <li>The yearly chance of reuse is an input. The defaults (50%, halving each year) are placeholders for a lab's own experience.</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <section id="tools">
+    <div class="sec-head">
+      <h2>Tools the figures assume</h2>
+      <p>None of the savings on this page require a researcher to classify data. They do require a few things to be in place.</p>
+    </div>
+    <div class="sheet">
+      <div class="col">
+        <h3>Reading archives in place</h3>
+        <ul>
+          <li><a href="https://github.com/scttfrdmn/lith">lith</a> mounts an S3 bucket, or a CargoShip archive through its manifest, as a read-only POSIX filesystem. Metadata is served from a local index with no S3 requests; data is fetched by byte range with prefetch, so a region query on an indexed BAM or a one-month Zarr slice reads only the bytes it needs. In its published benchmarks it is cheaper and faster than staging data onto EBS or NVMe first, at every fan-out width tested. It is what makes the working-set reads on this page possible against packed archives in Glacier Instant Retrieval.</li>
+          <li>Formats with an internal index keep working after packing: CRAM and BAM with .bai/.crai, Zarr v3 shards, HDF5/NetCDF-4 with chunk indexes, bgzipped VCF with tabix. CRAM is roughly a third to a half the size of BAM for the same reads, which is a saving before any storage class is chosen.</li>
+        </ul>
+        <h3>Packing and lifecycle</h3>
+        <ul>
+          <li><a href="https://cargoship.app/">CargoShip</a> packs directory trees into tar.zst archives with a manifest (see the feature list above). The same arithmetic holds for any packer that writes large objects with an index, including tar plus a file list, Zarr sharding or WebDataset shards; the saving comes from the object size and compression, not the tool.</li>
+          <li>S3 Lifecycle rules do the aging: transition the archive prefix to Deep Archive, expire derived prefixes at their age, expire noncurrent versions and abort incomplete multipart uploads. Intelligent-Tiering's opt-in archive tiers do the same for loose files with no rule.</li>
+          <li>Moving a backlog in: <a href="https://github.com/peak/s5cmd">s5cmd</a> or <a href="https://rclone.org/">rclone</a> for loose copies (s5cmd was about 3× the tuned AWS CLI and 15× rclone in lith's tests), Globus for campus transfers with the egress waiver's NREN routing, and AWS Snowball-class devices above a few hundred TB where the campus link would take weeks.</li>
+        </ul>
+      </div>
+      <div class="col">
+        <h3>Knowing what can be recomputed</h3>
+        <ul>
+          <li>The keep-or-recompute rule needs each result to carry its inputs, container digest, resource-hours and output size. Workflow engines already record these; <a href="https://spore.host/">spore.host</a>'s spawn pipeline and its Nextflow and Snakemake adapters can write them as object tags, so a lifecycle rule can act on them.</li>
+          <li>Without pinned code and environment, nothing is recomputable and every result is raw data. Containers from the lab's own registry, or a captured module stack, are the prerequisite.</li>
+        </ul>
+        <h3>Measuring instead of guessing</h3>
+        <ul>
+          <li>S3 Storage Lens and S3 Inventory report bytes by storage class and object age for free at the bucket level; S3 server access logs or CloudTrail data events give the actual read-back rate. One month of either replaces the reuse assumptions on this page with a lab's own numbers.</li>
+          <li><code>cargoship estimate --real-time-pricing</code> and the AWS Price List API price a directory at current rates. This page embeds the Price List rates with their publication date; <code>pricing/refresh.py</code> alongside it regenerates them.</li>
+          <li>AWS Cost Explorer with a cost-allocation tag per project shows the real bill against this estimate from the first month.</li>
+        </ul>
+        <h3>Keeping the bill bounded</h3>
+        <ul>
+          <li>AWS Budgets with alerts at a share of the expected figure; CargoShip's per-project cost and volume budgets, which block uploads over the cap; and a storage control plane such as Plimsoll for per-group quotas on an S3 proxy.</li>
+          <li>For published datasets, the AWS Open Data Sponsorship Program covers storage, which removes the hold-period cost for data a lab will share.</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <footer>
+    <span>Sources: <a href="https://aws.amazon.com/s3/pricing/">Amazon S3 pricing</a> (billing rules), <a href="https://instances.vantage.sh/">Vantage EC2 instance pricing</a>, <a href="https://aws.amazon.com/blogs/publicsector/data-egress-waiver-available-for-eligible-researchers-and-institutions/">AWS Global Data Egress Waiver</a>, <a href="https://cargoship.app/">CargoShip documentation</a>, <a href="https://github.com/scttfrdmn/lith">lith</a>, <a href="https://aws.amazon.com/blogs/aws/new-aws-price-list-api/">AWS Price List API</a>.</span>
+    <span>An estimate for discussion, not a quote. Check current prices before budgeting.</span>
+  </footer>
+</div>
+
+<script>
+(function(){
+"use strict";
+var $=function(id){return document.getElementById(id);};
+var GB=1024;
+/* S3 rates: AWS Price List, AmazonS3 offer, us-east-1, published 2026-10-15 (see pricing/refresh.py). */
+var RATES_ASOF="2026-10-15";
+var RATE={std:0.023,stdTiers:[[0,0.023],[51200,0.022],[512000,0.021]],ia:0.0125,aia:0.004,gir:0.004,da:0.00099,gfr:0.0036,zia:0.01,xz:0.11,
+  girRet:0.03,daRet:0.02,daRetBulk:0.0025,gfrRet:0.01,iaRet:0.01,mon:0.0000025,putStd:0.000005,getStd:0.0000004,putGir:0.00002,toDa:0.00005,
+  xfer:0.02,chunkMB:200};
+var REWARM=(RATE.std-RATE.aia)+2*(RATE.ia-RATE.aia);
+var ENTERPRISE=false;
+function stdCost(gb){ /* Standard volume tiers; an enterprise payer account above 500 TB is already in the top tier */
+  var t=RATE.stdTiers;
+  if(ENTERPRISE) return gb*t[t.length-1][1];
+  var c=0,i;
+  for(i=0;i<t.length;i++){var lo=t[i][0],hi=i+1<t.length?t[i+1][0]:Infinity;c+=Math.max(0,Math.min(gb,hi)-lo)*t[i][1];}
+  return c;
+}
+var RES=[
+ {id:"c8g",name:"Graviton4 vCPU (c8g)",unit:"vCPU",od:2.55232/64,spot:0.733/64},
+ {id:"c7g",name:"Graviton3 vCPU (c7g)",unit:"vCPU",od:2.32/64,spot:0.681/64},
+ {id:"hpc7g",name:"Graviton3 HPC vCPU (hpc7g)",unit:"vCPU",od:1.6832/64,spot:null},
+ {id:"m9g",name:"Graviton5 vCPU (m9g)",unit:"vCPU",od:3.13088/64,spot:1.235/64},
+ {id:"c8i",name:"Intel vCPU (c8i)",unit:"vCPU",od:2.99872/64,spot:1.312/64},
+ {id:"c8a",name:"AMD vCPU (c8a)",unit:"vCPU",od:3.44864/64,spot:1.093/64},
+ {id:"l4",name:"NVIDIA L4 GPU (g6)",unit:"GPU",od:0.8048,spot:0.607},
+ {id:"l40s",name:"NVIDIA L40S GPU (g6e)",unit:"GPU",od:1.861,spot:1.834},
+ {id:"rtx",name:"RTX PRO 6000 GPU (g7e)",unit:"GPU",od:3.36312,spot:2.283},
+ {id:"h100",name:"NVIDIA H100 GPU (p5)",unit:"GPU",od:55.04/8,spot:33.805/8},
+ {id:"h200",name:"NVIDIA H200 GPU (p5en)",unit:"GPU",od:63.296/8,spot:40.770/8},
+ {id:"b200",name:"NVIDIA B200 GPU (p6-b200)",unit:"GPU",od:113.9328/8,spot:81.572/8}
+];
+var BASE=RES[0].od;
+
+/* ---------- formatting ---------- */
+function money(v){
+  if(!isFinite(v)) return "n/a";
+  var a=Math.abs(v), d=(a>=100||a<0.005)?0:2;
+  return "$"+v.toLocaleString("en-US",{minimumFractionDigits:d,maximumFractionDigits:d});
+}
+function axisMoney(v){
+  if(v>=1e6) return "$"+(v/1e6).toFixed(v%1e6===0?0:1)+"M";
+  if(v>=1e3) return "$"+(v/1e3).toFixed(v%1e3===0?0:1)+"k";
+  if(v>=1) return "$"+Math.round(v);
+  return "$"+v.toPrecision(1);
+}
+function num(v,d){return v.toLocaleString("en-US",{minimumFractionDigits:d||0,maximumFractionDigits:d||0});}
+function tb(v){return num(v,v<10?1:0)+" TB";}
+function dur(m){
+  if(!isFinite(m)||m>600) return "50+ years";
+  if(m<1) return Math.max(1,Math.round(m*30))+" days";
+  if(m<24) return m.toFixed(1)+" months";
+  return (m/12).toFixed(1)+" years";
+}
+function yrs(n){return n===1?"1 year":n+" years";}
+function mos(n){return n===1?"1 month":n%12===0?yrs(n/12):n+" months";}
+function esc(s){return String(s).replace(/[&<>"]/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c];});}
+
+/* ---------- charts ---------- */
+function niceStep(max){
+  var raw=max/4, p=Math.pow(10,Math.floor(Math.log10(raw))), f=raw/p;
+  return (f<=1?1:f<=2?2:f<=2.5?2.5:f<=5?5:10)*p;
+}
+function drawChart(host,cfg){
+  var W=Math.max(260,Math.floor(host.clientWidth)), H=cfg.h||280, m={l:52,r:12,t:10,b:38};
+  var iw=W-m.l-m.r, ih=H-m.t-m.b, n=cfg.n, all=[], i, k;
+  var stack=cfg.kind==="stack", fmt=cfg.fmt||money, afmt=cfg.axisFmt||axisMoney;
+  var tops=[];
+  if(stack){
+    for(k=0;k<n;k++){var t=0;cfg.series.forEach(function(s){t+=s.values[k];});tops.push(t);}
+    all=tops.slice();
+  }else{
+    cfg.series.forEach(function(s){s.values.forEach(function(v){if(v>0&&isFinite(v))all.push(v);});});
+  }
+  if(!all.length||Math.max.apply(null,all)<=0) all=[1];
+  var y, ticks=[];
+  if(cfg.log){
+    var lo=Math.floor(Math.log10(Math.min.apply(null,all))), hi=Math.ceil(Math.log10(Math.max.apply(null,all)));
+    if(hi<=lo) hi=lo+1;
+    y=function(v){return m.t+ih-(Math.log10(Math.max(v,Math.pow(10,lo)))-lo)/(hi-lo)*ih;};
+    for(i=lo;i<=hi;i++) ticks.push(Math.pow(10,i));
+  }else{
+    var st=niceStep(Math.max.apply(null,all)), top=Math.ceil(Math.max.apply(null,all)/st)*st;
+    y=function(v){return m.t+ih-v/top*ih;};
+    for(i=0;i*st<=top+1e-9;i++) ticks.push(i*st);
+  }
+  var x=function(j){return m.l+(n<=1?0:j/(n-1)*iw);};
+  var f=function(v){return v.toFixed(1);};
+  var s='<svg viewBox="0 0 '+W+' '+H+'" width="'+W+'" height="'+H+'" role="img" aria-label="'+esc(cfg.label)+'">';
+  ticks.forEach(function(t){
+    s+='<line x1="'+m.l+'" x2="'+(W-m.r)+'" y1="'+f(y(t))+'" y2="'+f(y(t))+'" stroke="var(--rule)" stroke-width="1"/>';
+    s+='<text x="'+(m.l-8)+'" y="'+f(y(t)+4)+'" text-anchor="end" font-size="11" fill="var(--muted)" font-family="var(--font-data)">'+afmt(t)+'</text>';
+  });
+  var gap=cfg.xticks.length>1?(x(cfg.xticks[1].i)-x(cfg.xticks[0].i)):99, skip=Math.max(1,Math.ceil(24/gap));
+  cfg.xticks.forEach(function(t,j){
+    if((cfg.xticks.length-1-j)%skip) return;
+    s+='<text x="'+f(x(t.i))+'" y="'+(H-m.b+16)+'" text-anchor="middle" font-size="11" fill="var(--muted)" font-family="var(--font-data)">'+t.label+'</text>';
+  });
+  s+='<text x="'+f(m.l+iw/2)+'" y="'+(H-4)+'" text-anchor="middle" font-size="11" fill="var(--muted)" font-family="var(--font-body)">'+esc(cfg.xlabel)+'</text>';
+  if(stack){
+    var base=[]; for(k=0;k<n;k++) base.push(0);
+    cfg.series.forEach(function(se){
+      var up="",down="",tot=[];
+      for(k=0;k<n;k++){tot.push(base[k]+se.values[k]);}
+      for(k=0;k<n;k++){up+=(k?"L":"M")+f(x(k))+" "+f(y(tot[k]));}
+      for(k=n-1;k>=0;k--){down+="L"+f(x(k))+" "+f(y(base[k]));}
+      s+='<path d="'+up+down+'Z" fill="'+se.color+'" stroke="var(--panel)" stroke-width="1.5" stroke-linejoin="round"/>';
+      base=tot;
+    });
+  }else{
+    cfg.series.forEach(function(se){
+      var d="";
+      se.values.forEach(function(v,j){d+=(j?"L":"M")+f(x(j))+" "+f(y(v));});
+      if(se.area) s+='<path d="'+d+'L'+f(x(se.values.length-1))+' '+f(y(0))+'L'+f(x(0))+' '+f(y(0))+'Z" fill="'+se.color+'" fill-opacity="0.16" stroke="none"/>';
+      s+='<path d="'+d+'" fill="none" stroke="'+se.color+'" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"'+(se.dash?' stroke-dasharray="6 5"':'')+'/>';
+    });
+  }
+  s+='<line class="cross" x1="0" x2="0" y1="'+m.t+'" y2="'+(m.t+ih)+'" stroke="var(--ink2)" stroke-width="1" visibility="hidden"/>';
+  s+='<rect class="hit" x="'+m.l+'" y="'+m.t+'" width="'+iw+'" height="'+ih+'" fill="transparent"/></svg><div class="tip" hidden></div>';
+  host.innerHTML=s;
+  var svg=host.querySelector("svg"), cross=host.querySelector(".cross"), tip=host.querySelector(".tip");
+  function move(ev){
+    var r=svg.getBoundingClientRect(), px=(ev.clientX-r.left)*(W/r.width);
+    var j=Math.round((px-m.l)/iw*(n-1)); j=Math.max(0,Math.min(n-1,j));
+    cross.setAttribute("x1",x(j)); cross.setAttribute("x2",x(j)); cross.setAttribute("visibility","visible");
+    var h="<b>"+esc(cfg.tipTitle(j))+"</b>";
+    var list=stack?cfg.series.slice().reverse():cfg.series;
+    list.forEach(function(se){
+      var sw=stack?'<i class="box" style="background:'+se.color+'"></i>':'<i style="border-top-color:'+se.color+(se.dash?';border-top-style:dashed':'')+'"></i>';
+      h+='<div>'+sw+esc(se.name)+'<span class="v">'+fmt(se.values[j])+'</span></div>';
+    });
+    if(stack) h+='<div>Total<span class="v">'+fmt(tops[j])+'</span></div>';
+    tip.innerHTML=h; tip.hidden=false;
+    var sx=x(j)*(r.width/W), tw=tip.offsetWidth, left=sx+12;
+    if(left+tw>r.width) left=Math.max(0,sx-tw-12);
+    tip.style.left=left+"px";
+  }
+  function out(){cross.setAttribute("visibility","hidden");tip.hidden=true;}
+  svg.addEventListener("pointermove",move); svg.addEventListener("pointerdown",move); svg.addEventListener("pointerleave",out);
+}
+function legend(el,series,boxes){
+  var list=boxes?series.slice().reverse():series;
+  el.innerHTML=list.map(function(se){
+    return boxes?'<span><i class="box" style="background:'+se.color+'"></i>'+esc(se.name)+'</span>'
+      :'<span><i'+(se.dash?' class="dash"':'')+' style="border-top-color:'+se.color+'"></i>'+esc(se.name)+'</span>';
+  }).join("");
+}
+
+/* ---------- model 1: lab storage ---------- */
+function simLab(p){
+  var N=p.years*12, T=p.hold*12, M=N+T, add0=p.tbYr*GB/12, tiny=p.objKB<128, objPerGB=1048576/p.objKB, rr=p.reread/12;
+  var disc=(1-p.edp)*(1-p.ppa), dupf=1+p.dup, wsr=p.ws*p.wsReads/12;
+  var itWsPerGB=Math.min(p.wsReads*REWARM,12*(RATE.std-RATE.aia))/12; /* re-warm per read, capped at staying Frequent all year */
+  ENTERPRISE=p.enterprise;
+  var S=p.daYears>0?p.daYears*12:Infinity, E=p.expire, cs=1/p.ratio, chunkPerGB=1024/RATE.chunkMB;
+  function mk(){return {storage:0,monitoring:0,reread:0,put:0,total:0,tail:0,monthly:[]};}
+  var o={naive:mk(),std:mk(),it:mk(),cs:mk(),campus:mk()};
+  var cohorts=[], m, c, a;
+  if(p.backlog>0){
+    var bg=p.backlog*GB;
+    if(p.cold>0) cohorts.push({gb:bg*p.cold,m0:1,cold:true,derived:false});
+    if(p.cold<1) cohorts.push({gb:bg*(1-p.cold),m0:1,cold:false,derived:false});
+  }
+  var peak=p.backlog*GB, yy; for(yy=0;yy<p.years;yy++) peak+=p.tbYr*GB*Math.pow(1+p.growth,yy);
+  o.itTiers=[];o.csTiers=[];o.itCost=[];o.csCost=[];o.stored=[];
+  for(m=1;m<=M;m++){
+    if(m<=N){
+      var add=add0*Math.pow(1+p.growth,Math.floor((m-1)/12));
+      if(p.derived<1) cohorts.push({gb:add*(1-p.derived),m0:m,cold:false,derived:false});
+      if(p.derived>0) cohorts.push({gb:add*p.derived,m0:m,cold:false,derived:true});
+    }
+    var stored=0, fa=0, ia=0, aia=0, gir=0, girOld=0, da=0, putStd=0, putCs=0, raw=0, newRaw=0;
+    for(c=0;c<cohorts.length;c++){
+      var k=cohorts[c]; a=m-k.m0;
+      if(k.derived&&a>=E) continue;
+      stored+=k.gb;
+      if(!k.derived){raw+=k.gb; if(a===0) newRaw+=k.gb;}
+      if(a===0){putStd+=k.gb*objPerGB*RATE.putStd; putCs+=k.gb*cs*chunkPerGB*RATE.putGir;}
+      if(a===0) fa+=k.gb; else if(a<3) ia+=k.gb; else aia+=k.gb;
+      var sb=k.gb*cs;
+      if(k.cold||a>=S) da+=sb; else {gir+=sb; if(a>=3) girOld+=sb;}
+    }
+    /* loose-file paths carry duplicates and versions; packed archives are deduplicated */
+    var naive=stdCost(peak*dupf);
+    var std=stdCost(stored*dupf);
+    var its=tiny?std:(stdCost(fa*dupf)+ia*dupf*RATE.ia+aia*dupf*RATE.aia);
+    var mon=tiny?0:stored*dupf*objPerGB*RATE.mon, ire=tiny?0:aia*dupf*rr*REWARM;
+    if(!tiny) ire+=stored*p.ws*itWsPerGB;
+    var cst=gir*RATE.gir+da*RATE.da, cre=girOld*rr*RATE.girRet+da*rr*RATE.daRet+gir*wsr*RATE.girRet;
+    if(p.replica){var rc=raw*cs*RATE.da+newRaw*cs*RATE.xfer; cst+=rc; std+=raw*RATE.da+newRaw*RATE.xfer; its+=raw*RATE.da+newRaw*RATE.xfer; naive+=raw*RATE.da;}
+    naive*=disc; std*=disc; its*=disc; mon*=disc; ire*=disc; cst*=disc; cre*=disc;
+    var camp=stored/GB*p.campus/12;
+    var tail=m>N;
+    function acc(v,st,mo,re,pu){var t=st+mo+re+pu;v.storage+=st;v.monitoring+=mo;v.reread+=re;v.put+=pu;v.total+=t;if(tail)v.tail+=t;v.monthly.push(t);}
+    acc(o.naive,naive,0,0,0);
+    acc(o.std,std,0,0,putStd*disc);
+    acc(o.it,its,mon,ire,putStd*disc);
+    acc(o.cs,cst,0,cre,putCs*disc);
+    acc(o.campus,camp,0,0,0);
+    o.itTiers.push(tiny?[stored/GB,0,0]:[fa/GB,ia/GB,aia/GB]);
+    o.csTiers.push([gir/GB,da/GB]);
+    o.itCost.push(tiny?[std,0,0]:[stdCost(fa),ia*RATE.ia,aia*RATE.aia]);
+    o.csCost.push([gir*RATE.gir,da*RATE.da]);
+    o.stored.push(stored/GB);
+  }
+  o.peakTB=peak/GB; o.tiny=tiny; o.N=N; o.M=M;
+  return o;
+}
+var LAB=[
+ {k:"naive",name:"Final size × Standard list price × whole horizon",short:"List-price estimate",color:"var(--ref)",dash:true},
+ {k:"std",name:"S3 Standard, billed on what is stored",short:"Standard",color:"var(--s1)"},
+ {k:"it",name:"Intelligent-Tiering, files uploaded as they are",short:"Intelligent-Tiering",color:"var(--s2)"},
+ {k:"cs",name:"CargoShip archives in Glacier Instant Retrieval",short:"CargoShip archives",color:"var(--s3)"},
+ {k:"campus",name:"Campus storage rate on the stored volume",short:"Campus rate",color:"var(--s4)"}
+];
+var LABKEYS=["backlog","cold","tbYr","years","objKB","ratio","reread","derived","expire","daYears","hold","campus","ws","wsReads","edp","ppa","growth","dup"];
+var LABCHECKS=["enterprise","replica"];
+var LABEX={
+ general:[0,80,20,5,102400,1,5,0,12,0,0,0],
+ tiny:[0,80,20,5,64,1,5,0,12,0,0,0],
+ mb:[0,80,20,5,1024,1,5,0,12,0,0,0],
+ text:[0,80,20,5,102400,2,5,0,12,0,0,0],
+ reuse:[0,80,20,5,102400,1,25,0,12,0,0,0],
+ backlog:[200,90,20,5,102400,1,5,0,12,0,0,0],
+ pb:[1000,90,50,5,102400,1,5,0,12,2,5,0],
+ ws:[0,80,20,5,102400,1,5,0,12,0,0,0,30,12]
+};
+var labCfg=null, tierCfgs=null;
+function readLab(){
+  return {backlog:+$("backlog").value,cold:+$("cold").value/100,tbYr:+$("tbYr").value,years:+$("years").value,objKB:+$("objKB").value,
+    ratio:+$("ratio").value,reread:+$("reread").value/100,derived:+$("derived").value/100,expire:+$("expire").value,
+    daYears:+$("daYears").value,hold:+$("hold").value,campus:+$("campus").value,
+    ws:+$("ws").value/100,wsReads:+$("wsReads").value,edp:+$("edp").value/100,ppa:+$("ppa").value/100,growth:+$("growth").value/100,dup:+$("dup").value/100,
+    enterprise:$("enterprise").checked,replica:$("replica").checked};
+}
+function setLab(v){LABKEYS.forEach(function(k,i){if(i<v.length)$(k).value=v[i];else $(k).value=0;});if(v.length<=12){$("wsReads").value=4;}LABCHECKS.forEach(function(k){$(k).checked=false;});}
+function renderLab(){
+  var p=readLab(), o=simLab(p), oc=simLab(Object.assign({},p,{reread:12}));
+  $("backlog-o").textContent=p.backlog>=1000?"1 PB":p.backlog+" TB";
+  $("cold-o").textContent=Math.round(p.cold*100)+"%";
+  $("tbYr-o").textContent=p.tbYr+" TB";
+  $("years-o").textContent=yrs(p.years);
+  $("ratio-o").textContent=p.ratio.toFixed(1)+" : 1";
+  $("reread-o").textContent=Math.round(p.reread*100)+"%";
+  $("derived-o").textContent=Math.round(p.derived*100)+"%";
+  $("expire-o").textContent=mos(p.expire);
+  $("hold-o").textContent=p.hold===0?"not held":yrs(p.hold);
+  $("campus-o").textContent=p.campus===0?"off":"$"+p.campus+" / TB-yr";
+  $("ws-o").textContent=Math.round(p.ws*100)+"%";
+  $("wsReads-o").textContent=p.wsReads+"×";
+  $("edp-o").textContent=Math.round(p.edp*100)+"%";
+  $("ppa-o").textContent=Math.round(p.ppa*100)+"%";
+  $("growth-o").textContent=Math.round(p.growth*100)+"% / yr";
+  $("dup-o").textContent=Math.round(p.dup*100)+"%";
+  var nv=o.naive.total, pct=function(v){return Math.round(v/nv*100)+"%";}, H=p.years+p.hold;
+  var s="";
+  s+=(p.backlog>0?"Starting with <strong>"+tb(p.backlog)+"</strong> and adding ":"Adding ")+tb(p.tbYr)+" a year"+(p.growth>0?" (growing "+Math.round(p.growth*100)+"% a year)":"")+", the lab holds <strong>"+tb(o.peakTB)+"</strong> after "+yrs(p.years);
+  if(p.derived>0) s+=" before derived data expires";
+  if(p.hold>0) s+=", then keeps it for "+yrs(p.hold)+" more";
+  s+=". Final size at the Standard list price for the whole "+yrs(H)+" comes to <strong>"+money(nv)+"</strong>. Billed month by month on what is stored, the same data costs <strong>"+money(o.it.total)+"</strong> in Intelligent-Tiering ("+pct(o.it.total)+" of that estimate) and <strong>"+money(o.cs.total)+"</strong> as CargoShip archives ("+pct(o.cs.total)+").";
+  $("lab-summary").innerHTML=s;
+  var note=$("lab-note");
+  if(o.tiny){note.hidden=false;note.textContent="At this file size Intelligent-Tiering never moves the data to a cheaper tier, so it bills the same as Standard. Packing the files into larger archives is what makes them eligible for a colder class.";}
+  else if(p.objKB<=1024){note.hidden=false;note.textContent="At this file size the per-object monitoring fee is a visible share of the Intelligent-Tiering bill. Packed archives have about "+num(RATE.chunkMB*1024/p.objKB)+" times fewer objects.";}
+  else{note.hidden=true;}
+  $("lab-bars-title").textContent="Total over "+yrs(H)+(p.hold>0?" ("+yrs(p.years)+" active, "+yrs(p.hold)+" held)":"");
+  var rows=LAB.filter(function(L){return L.k!=="campus"||p.campus>0;});
+  var maxv=Math.max.apply(null,rows.map(function(L){return o[L.k].total;}));
+  $("lab-bars").innerHTML=rows.map(function(L){
+    var v=o[L.k], end=v.monthly[o.N-1], last=o.stored[o.N-1];
+    var sub=L.k==="naive"?"what the usual back-of-envelope figure assumes":pct(v.total)+" of the estimate · "+money(end)+" a month at the end of the active period · "+money(end*12/Math.max(last,1e-9))+" per TB-year";
+    if(p.hold>0&&L.k!=="naive") sub+=" · "+money(v.tail)+" of it in the "+yrs(p.hold)+" held";
+    return '<div class="bar-row"><span class="name">'+esc(L.name)+'</span><span class="amt">'+money(v.total)+'</span><div class="track"><div class="fill" style="width:'+Math.max(0.3,v.total/maxv*100).toFixed(2)+'%;background:'+L.color+'"></div></div><span class="sub">'+sub+'</span></div>';
+  }).join("");
+  $("lab-ceiling").textContent="Ceiling: if every byte older than 90 days were restored every month, Intelligent-Tiering would cost "+money(oc.it.total)+" and the CargoShip archives "+money(oc.cs.total)+". Intelligent-Tiering cannot exceed Standard plus its monitoring fee; the archive path can, because every byte read from Glacier Instant Retrieval is billed."+(p.edp+p.ppa>0?" Figures include the "+Math.round((1-(1-p.edp)*(1-p.ppa))*100)+"% account discount.":"");
+  var xt=[],y; for(y=1;y<=H;y++) xt.push({i:y*12-1,label:String(y)});
+  var series=rows.map(function(L){return {name:L.short,color:L.color,dash:!!L.dash,values:o[L.k].monthly};});
+  labCfg={n:o.M,series:series,xticks:xt,xlabel:"End of year",label:"Monthly storage bill over time for each approach",tipTitle:function(j){return "Month "+(j+1);}};
+  legend($("lab-legend"),series);
+  drawChart($("lab-chart"),labCfg);
+  tierCfgs={xt:xt,n:o.M,
+    it:[{name:"Frequent Access",rate:"$0.023/GB-mo",color:"var(--t1)",tb:o.itTiers.map(function(t){return t[0];}),cost:o.itCost.map(function(t){return t[0];})},
+        {name:"Infrequent Access",rate:"$0.0125/GB-mo",color:"var(--t2)",tb:o.itTiers.map(function(t){return t[1];}),cost:o.itCost.map(function(t){return t[1];})},
+        {name:"Archive Instant Access",rate:"$0.004/GB-mo",color:"var(--t3)",tb:o.itTiers.map(function(t){return t[2];}),cost:o.itCost.map(function(t){return t[2];})}],
+    cs:[{name:"Glacier Instant Retrieval",rate:"$0.004/GB-mo",color:"var(--t2)",tb:o.csTiers.map(function(t){return t[0];}),cost:o.csCost.map(function(t){return t[0];})},
+        {name:"Glacier Deep Archive",rate:"$0.00099/GB-mo",color:"var(--t3)",tb:o.csTiers.map(function(t){return t[1];}),cost:o.csCost.map(function(t){return t[1];})}]
+  };
+  renderTier();
+  var cols=['<th>Approach</th><th class="r">Storage</th><th class="r">Monitoring</th><th class="r">Reads and restores</th><th class="r">Uploads</th>'+(p.hold>0?'<th class="r">Of which held</th>':'')+'<th class="r">Total</th>'];
+  var trs=rows.filter(function(L){return L.k!=="naive";}).map(function(L){
+    var v=o[L.k];
+    return '<tr><td><span class="sw" style="background:'+L.color+'"></span>'+esc(L.short)+'</td><td class="r">'+money(v.storage)+'</td><td class="r">'+money(v.monitoring)+'</td><td class="r">'+money(v.reread)+'</td><td class="r">'+money(v.put)+'</td>'+(p.hold>0?'<td class="r">'+money(v.tail)+'</td>':'')+'<td class="r"><b>'+money(v.total)+'</b></td></tr>';
+  }).join("");
+  $("lab-table").innerHTML='<thead><tr>'+cols+'</tr></thead><tbody>'+trs+'</tbody>';
+}
+function renderTier(){
+  if(!tierCfgs) return;
+  var which=$("tv-cs").checked?"cs":"it", cost=$("tm-cost").checked, p=readLab(), panels=tierCfgs[which];
+  var host=$("tier-multi");
+  host.innerHTML=panels.map(function(t,i){
+    var last=t.tb[t.tb.length-1], lc=t.cost[t.cost.length-1];
+    return '<div class="panel"><h4><span><span class="sw" style="background:'+t.color+'"></span>'+esc(t.name)+' <span class="cap">'+t.rate+'</span></span><span class="end">'+tb(last)+' · '+money(lc)+'/mo at the end</span></h4><div class="chart" id="tier-p'+i+'"></div></div>';
+  }).join("");
+  panels.forEach(function(t,i){
+    drawChart($("tier-p"+i),{n:tierCfgs.n,h:150,xticks:tierCfgs.xt,xlabel:"",label:t.name+(cost?" monthly cost":" stored bytes")+" over time",
+      fmt:cost?money:tb,axisFmt:cost?axisMoney:function(v){return num(v,v<10&&v>0?1:0)+" TB";},
+      tipTitle:function(j){return "Month "+(j+1);},
+      series:[{name:t.name,color:t.color,area:true,values:cost?t.cost:t.tb}]});
+  });
+  var tot=0,arr=panels.map(function(t){var v=(cost?t.cost:t.tb);var l=v[v.length-1];tot+=l;return l;});
+  tot=tot||1e-9;
+  var coldest=panels[panels.length-1];
+  $("tier-cap").textContent="Each panel has its own scale, so the warm tiers stay visible. "+(which==="it"
+    ?"At the end, "+Math.round(arr[2]/tot*100)+"% of the "+(cost?"bill":"bytes")+" is in Archive Instant Access. Migrated data enters at the Frequent tier and takes 90 days to reach it."+(p.objKB<128?" At this file size nothing tiers, so everything is billed at the Standard rate.":"")
+    :"Bytes are after compression ("+p.ratio.toFixed(1)+":1). At the end, "+Math.round(arr[1]/tot*100)+"% of the "+(cost?"bill":"bytes")+" is in Deep Archive"+(p.backlog>0&&p.cold>0?", including the migrated data that was already cold at upload":"")+".");
+}
+/* ---------- model 2: keep or recompute ---------- */
+var CLS=[
+ {k:"std",name:"S3 Standard",color:"var(--s1)"},
+ {k:"it",name:"Intelligent-Tiering, never read",color:"var(--s2)"},
+ {k:"gir",name:"Glacier Instant Retrieval",color:"var(--s3)",minM:3},
+ {k:"da",name:"Glacier Deep Archive",color:"var(--s4)",minM:6}
+];
+function cum(k,m){
+  if(k==="std") return RATE.std*m;
+  if(k==="gir") return RATE.gir*m;
+  if(k==="da") return RATE.da*m;
+  return RATE.std*Math.min(1,m)+RATE.ia*Math.max(0,Math.min(2,m-1))+RATE.aia*Math.max(0,m-3);
+}
+function breakeven(k,x){
+  if(k==="std") return x/RATE.std;
+  if(k==="gir") return x/RATE.gir;
+  if(k==="da") return x/RATE.da;
+  var a=RATE.std, b=a+2*RATE.ia;
+  if(x<=a) return x/RATE.std;
+  if(x<=b) return 1+(x-a)/RATE.ia;
+  return 3+(x-b)/RATE.aia;
+}
+function yearCost(k,n){return cum(k,12*n)-cum(k,12*(n-1));}
+function keepYears(k,R,gb,p1,d){
+  var n=0; while(n<15 && p1*Math.pow(d,n)*R>gb*yearCost(k,n+1)) n++; return n;
+}
+var rcCfg=null;
+function readRc(){
+  var r=RES.filter(function(x){return x.id===$("res").value;})[0]||RES[0];
+  var pos=function(id,min){var v=parseFloat($(id).value);return isFinite(v)&&v>=min?v:min;};
+  return {r:r,count:pos("count",1),hours:pos("hours",0.01),gb:pos("outGB",0.01),spot:$("price-spot").checked,p1:+$("p1").value/100,d:+$("decay").value/100,H:+$("horizon").value};
+}
+function setRc(v){$("res").value=v[0];$("count").value=v[1];$("hours").value=v[2];$("outGB").value=v[3];}
+function renderRc(){
+  var p=readRc(), useSpot=p.spot&&p.r.spot!=null, price=useSpot?p.r.spot:p.r.od;
+  var R=p.count*p.hours*price, t=p.gb/GB, units=p.count*p.hours*(p.r.od/BASE)/t;
+  $("count-l").textContent=p.r.unit+"s";
+  $("p1-o").textContent=Math.round(p.p1*100)+"%";
+  $("decay-o").textContent=Math.round(p.d*100)+"%";
+  $("price-note").textContent=(p.spot&&p.r.spot==null?"No Spot price for this instance; on demand is used. ":"")+"$"+(price<1?price.toFixed(4):price.toFixed(2))+" per "+p.r.unit+"-hour"+(useSpot?". A rerun cannot count on today's Spot price.":".");
+  $("rc-cost").textContent=money(R);
+  $("rc-pertb").textContent=money(R/t);
+  $("rc-units").textContent=num(units>=100?Math.round(units/10)*10:units,units>=100?0:1);
+  var keep={}; CLS.forEach(function(c){keep[c.k]=keepYears(c.k,R,p.gb,p.p1,p.d);});
+  var kt=function(n){return n>=15?"15 years or more":yrs(n);};
+  var out;
+  if(keep.da===0) out="Under these inputs, a year of even the coldest storage costs more than the expected recompute. <strong>Delete after use and recompute on request.</strong>";
+  else if(keep.gir===0) out="Instant-access storage costs more than the expected recompute from the first year. <strong>Keep for "+kt(keep.da)+" in Glacier Deep Archive</strong> (hours to restore), then delete and recompute on request.";
+  else if(keep.da>keep.gir) out="<strong>Keep with instant access for "+kt(keep.gir)+"</strong>, move to Glacier Deep Archive until year "+(keep.da>=15?"15 or later":keep.da)+", then delete and recompute on request.";
+  else out="<strong>Keep for "+kt(keep.gir)+"</strong> in a cold class with instant access. Storage stays below the expected recompute cost for that long.";
+  $("rc-outcome").innerHTML=out;
+  $("horizon-o").textContent=yrs(p.H);
+  var times={}; CLS.forEach(function(c){times[c.k]=p.gb*cum(c.k,12*p.H)/R;});
+  var xf=function(n){return n<0.1?String(Number(n.toPrecision(1))):n<10?n.toFixed(1):num(Math.round(n));};
+  var cnt;
+  if(times.gir<1) cnt="Over "+yrs(p.H)+", storing this result costs less than a single recompute in any class ("+xf(times.gir)+" of one in Glacier Instant Retrieval, "+xf(times.da)+" in Deep Archive). <strong>Keep it with instant access.</strong>";
+  else if(times.da<1) cnt="Over "+yrs(p.H)+", storing this result in Glacier Deep Archive costs "+xf(times.da)+" of one recompute, and in Glacier Instant Retrieval as much as <strong>"+xf(times.gir)+" recomputes</strong>. Fewer than about "+Math.ceil(times.gir)+" expected uses in that time: Deep Archive. More: keep it with instant access.";
+  else cnt="Over "+yrs(p.H)+", storing this result costs as much as <strong>"+xf(times.gir)+" recomputes</strong> in Glacier Instant Retrieval and <strong>"+xf(times.da)+"</strong> in Glacier Deep Archive. Fewer than about "+Math.ceil(times.da)+" expected uses in that time: recompute each time. Between "+Math.ceil(times.da)+" and "+Math.ceil(times.gir)+": Deep Archive. More than about "+Math.ceil(times.gir)+": keep it with instant access.";
+  $("rc-count").innerHTML=cnt;
+  var rows=CLS.map(function(c){
+    var be=breakeven(c.k,R/p.gb), y1=p.gb*yearCost(c.k,1), y2=p.gb*yearCost(c.k,2);
+    var yc=Math.abs(y1-y2)<1e-9?money(y1):money(y1)+" first, then "+money(y2);
+    var bt=dur(be)+(c.minM&&be<c.minM?" (billed to the "+(c.minM*30)+"-day minimum)":"");
+    return '<tr><td><span class="sw" style="background:'+c.color+'"></span>'+esc(c.name)+'</td><td class="r">'+yc+'</td><td class="r">'+bt+'</td><td class="r">'+xf(times[c.k])+'×</td><td class="r">'+(keep[c.k]===0?"none":kt(keep[c.k]))+'</td></tr>';
+  }).join("");
+  $("rc-table").innerHTML='<thead><tr><th>Storage class</th><th class="r">Storing it for a year</th><th class="r">Storage equals one recompute after</th><th class="r">Recomputes equal to storing it for '+yrs(p.H)+'</th><th class="r">Keep period under the reuse rule</th></tr></thead><tbody>'+rows+'</tbody>';
+  var M=120, series=CLS.map(function(c){
+    var v=[],m; for(m=1;m<=M;m++) v.push(p.gb*cum(c.k,m));
+    return {name:c.name,color:c.color,values:v};
+  });
+  var flat=[],m; for(m=0;m<M;m++) flat.push(R);
+  series.push({name:"Recompute once",color:"var(--ref)",dash:true,values:flat});
+  var xt=[],y; for(y=1;y<=10;y++) xt.push({i:y*12-1,label:String(y)});
+  rcCfg={n:M,log:true,series:series,xticks:xt,xlabel:"Age of the result (years)",label:"Cumulative storage cost by class against the cost of one recompute",
+    tipTitle:function(j){var mo=j+1;return mo<12?mo+" months":(mo%12===0?yrs(mo/12):Math.floor(mo/12)+" y "+(mo%12)+" m");}};
+  legend($("rc-legend"),series);
+  drawChart($("rc-chart"),rcCfg);
+}
+
+/* ---------- reference tables ---------- */
+function renderRef(){
+  var yr=function(r){return money(r*GB*12);};
+  var s3=[["S3 Standard (first 50 TB; $0.022 to 500 TB, $0.021 above)",RATE.std,"none","none"],["Intelligent-Tiering: Frequent",RATE.std,"none","none"],["Intelligent-Tiering: Infrequent (30 days)",RATE.ia,"none","none"],["Intelligent-Tiering: Archive Instant (90 days)",RATE.aia,"none","none"],["Glacier Instant Retrieval",RATE.gir,"$"+RATE.girRet,"90 days"],["Glacier Deep Archive",RATE.da,"$"+RATE.daRet+" std, $"+RATE.daRetBulk+" bulk","180 days"],["Standard-IA (not modeled)",RATE.ia,"$"+RATE.iaRet,"30 days"],["One Zone-IA (not modeled)",RATE.zia,"$"+RATE.iaRet,"30 days"],["Glacier Flexible Retrieval (not modeled)",RATE.gfr,"$"+RATE.gfrRet+" std, $0 bulk","90 days"],["Express One Zone (not modeled)",RATE.xz,"$0.0006","none"]];
+  $("s3-table").innerHTML='<thead><tr><th>Class or tier</th><th class="r">$/GB-month</th><th class="r">1 TB for a year</th><th class="r">Retrieval/GB</th><th class="r">Minimum</th></tr></thead><tbody>'+s3.map(function(r){
+    return '<tr><td>'+r[0]+'</td><td class="r">$'+r[1]+'</td><td class="r">'+yr(r[1])+'</td><td class="r">'+r[2]+'</td><td class="r">'+r[3]+'</td></tr>';
+  }).join("")+'<tr><td>Intelligent-Tiering monitoring</td><td class="r" colspan="4">$0.0025 per 1,000 objects a month</td></tr><tr><td>Requests</td><td class="r" colspan="4">$0.005 per 1,000 uploads (Standard, Intelligent-Tiering); $0.02 per 1,000 to Glacier Instant Retrieval; $0.05 per 1,000 lifecycle transitions to Deep Archive; $0.0004 per 1,000 GETs</td></tr><tr><td>Source</td><td class="r" colspan="4">AWS Price List, AmazonS3 and AmazonGlacier offers, us-east-1, published '+RATES_ASOF+'</td></tr></tbody>';
+  $("ec2-table").innerHTML='<thead><tr><th>Resource</th><th class="r">On demand/hr</th><th class="r">Spot/hr</th><th class="r">Weight</th></tr></thead><tbody>'+RES.map(function(r){
+    var f=function(v){return v==null?"none":"$"+(v<1?v.toFixed(4):v.toFixed(2));}, w=r.od/BASE;
+    return '<tr><td>'+esc(r.name)+'</td><td class="r">'+f(r.od)+'</td><td class="r">'+f(r.spot)+'</td><td class="r">'+(w<10?w.toFixed(2):Math.round(w))+'</td></tr>';
+  }).join("")+'</tbody>';
+}
+
+/* ---------- domain presets ---------- */
+/* lab order: backlog TB, cold %, TB/yr, years, file KB, ratio, reread %, derived %, expire months, DA after years, hold years, campus $/TB-yr */
+var DOMAINS=[
+ {id:"general",name:"General lab",lab:[0,80,20,5,102400,1,5,0,12,0,0,0],rc:["c8g",64,4,200],reuse:[50,50],note:"Mixed files of about 100 MB, no backlog, nothing expired. Result modeled: read alignments from a 64-vCPU, 4-hour job."},
+ {id:"genomics",name:"Genomics: short-read sequencing",lab:[100,80,40,5,1048576,1.1,10,40,12,2,5,0,10,3],rc:["c8g",64,4,200],reuse:[50,50],note:"100 TB of existing FASTQ and BAM files, mostly untouched, plus 40 TB a year in files of a gigabyte or more. Alignments (40% of new data) expire after a year; archives move to Deep Archive after two; everything is held five years past the project. Result modeled: aligned reads for a batch of samples."},
+ {id:"cryoem",name:"Cryo-EM",lab:[200,90,100,5,1048576,1.5,5,30,6,1,5,0],rc:["l40s",4,12,500],reuse:[60,40],note:"200 TB of old detector movies and 100 TB a year of new ones, read heavily for a few weeks and rarely after. Motion-corrected micrographs (30%) expire at six months; archives move to Deep Archive after a year. Result modeled: micrographs from a 4-GPU job."},
+ {id:"imaging",name:"Light microscopy, one file per tile",lab:[50,70,50,5,1024,1.5,10,50,12,2,3,0],rc:["l4",1,24,1000],reuse:[50,50],note:"Millions of image tiles of about 1 MB, half of them stitched or deconvolved products that expire after a year. Result modeled: a stitched volume from a day on one GPU."},
+ {id:"climate",name:"Climate and atmospheric modeling",lab:[150,60,60,5,1048576,1.2,20,60,24,3,5,0,20,6],rc:["hpc7g",1024,48,2000],reuse:[70,60],note:"NetCDF output in files of about 1 GB, revisited for comparisons; 60% is model output that can be rerun and expires after two years. Result modeled: output of a 1,024-core, two-day simulation."},
+ {id:"md",name:"Molecular dynamics",lab:[30,80,15,5,102400,1.3,5,20,24,2,5,0],rc:["l40s",1,72,50],reuse:[60,50],note:"Trajectory files of about 100 MB; analysis products (20%) expire after two years. Result modeled: a trajectory from three days on one GPU."},
+ {id:"ml",name:"Machine learning: datasets and checkpoints",lab:[20,50,30,5,64,1,50,50,6,0,2,0,40,20],rc:["h100",8,24,100],reuse:[80,50],note:"Training sets stored as one small file per sample and read often; checkpoints (50%) expire at six months. Result modeled: checkpoints from a day on eight H100s."},
+ {id:"sensor",name:"Field sensors and instruments",lab:[20,90,5,5,64,3,5,30,12,1,10,0],rc:["c8g",16,2,50],reuse:[40,50],note:"Many small time-series files that compress 3:1; raw readings cannot be regenerated and are held ten years after the project. Derived tables (30%) expire after a year. Result modeled: a derived table."}
+];
+function markCustom(){
+  $("domain").value="custom";
+  $("domain-note").textContent="Custom values. Pick a domain to reset both models to its starting point.";
+}
+function applyDomain(){
+  var d=DOMAINS.filter(function(x){return x.id===$("domain").value;})[0];
+  if(!d){markCustom();return;}
+  setLab(d.lab);setRc(d.rc);$("p1").value=d.reuse[0];$("decay").value=d.reuse[1];
+  $("domain-note").textContent=d.note+" These are illustrative starting values, not measurements; adjust any of them below.";
+  renderLab();renderRc();
+}
+
+/* ---------- wiring ---------- */
+$("res").innerHTML=RES.map(function(r){return '<option value="'+r.id+'">'+esc(r.name)+'</option>';}).join("");
+$("domain").innerHTML=DOMAINS.map(function(d){return '<option value="'+d.id+'">'+esc(d.name)+'</option>';}).join("")+'<option value="custom">Custom values</option>';
+$("domain").addEventListener("change",applyDomain);
+$("form-lab").addEventListener("input",function(){markCustom();renderLab();});
+$("form-rc").addEventListener("input",function(){markCustom();renderRc();});
+$("form-lab").addEventListener("submit",function(e){e.preventDefault();});
+$("form-rc").addEventListener("submit",function(e){e.preventDefault();});
+["tv-it","tv-cs","tm-tb","tm-cost"].forEach(function(id){$(id).addEventListener("change",renderTier);});
+document.querySelectorAll("[data-lab]").forEach(function(b){
+  b.addEventListener("click",function(){setLab(LABEX[b.getAttribute("data-lab")]);markCustom();renderLab();});
+});
+document.querySelectorAll("[data-rc]").forEach(function(b){
+  b.addEventListener("click",function(){setRc(b.getAttribute("data-rc").split(","));markCustom();renderRc();});
+});
+renderRef(); applyDomain();
+var lastW=0;
+if(window.ResizeObserver){
+  new ResizeObserver(function(){
+    var w=$("lab-chart").clientWidth;
+    if(Math.abs(w-lastW)<2) return; lastW=w;
+    if(labCfg) drawChart($("lab-chart"),labCfg);
+    renderTier();
+    if(rcCfg) drawChart($("rc-chart"),rcCfg);
+  }).observe($("lab-chart"));
+}
+window.__model={simLab:simLab,keepYears:keepYears,breakeven:breakeven};
+})();
+</script>
+
+</body></html>

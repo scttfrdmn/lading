@@ -32,4 +32,6 @@ jobs:
       - name: Account IDs and keys in the built site
         run: npm run check:repo -- site/dist
       - run: npx playwright install --with-deps chromium
+      - name: Golden fixtures regenerate byte-identically from the reference
+        run: npm run golden && git diff --exit-code --stat fixtures/
       - run: npm run test:e2e
