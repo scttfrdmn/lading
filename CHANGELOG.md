@@ -70,6 +70,9 @@ All notable changes to this project are documented here. The format follows
 - `simLab` takes `{ priceChange }`: S3 lines move by (1 + g) per year, the
   campus rate does not (#14).
 
+- Worker benchmark in the e2e suite: every preset and the 8-domain portfolio
+  at 2,000 and 8,192 draws, against SPEC §8's < 1 s and < 5 s (#20).
+
 ### Changed
 
 - `simLab` computes each month's cohort sums from prefix sums by arrival
