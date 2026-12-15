@@ -23,6 +23,7 @@
     "typecheck": "tsc -p tsconfig.json && npm run typecheck --workspaces --if-present",
     "test": "vitest run",
     "test:e2e": "playwright test",
+    "golden": "tsx tools/make-golden.ts",
     "build": "npm run build -w site",
     "dev": "npm run dev -w site",
     "preview": "npm run preview -w site"

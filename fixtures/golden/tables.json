@@ -1,0 +1,527 @@
+{
+  "BASE": 0.03988,
+  "CLS": [
+    {
+      "color": "var(--s1)",
+      "k": "std",
+      "name": "S3 Standard"
+    },
+    {
+      "color": "var(--s2)",
+      "k": "it",
+      "name": "Intelligent-Tiering, never read"
+    },
+    {
+      "color": "var(--s3)",
+      "k": "gir",
+      "minM": 3,
+      "name": "Glacier Instant Retrieval"
+    },
+    {
+      "color": "var(--s4)",
+      "k": "da",
+      "minM": 6,
+      "name": "Glacier Deep Archive"
+    }
+  ],
+  "DOMAINS": [
+    {
+      "id": "general",
+      "lab": [
+        0,
+        80,
+        20,
+        5,
+        102400,
+        1,
+        5,
+        0,
+        12,
+        0,
+        0,
+        0
+      ],
+      "name": "General lab",
+      "note": "Mixed files of about 100 MB, no backlog, nothing expired. Result modeled: read alignments from a 64-vCPU, 4-hour job.",
+      "rc": [
+        "c8g",
+        64,
+        4,
+        200
+      ],
+      "reuse": [
+        50,
+        50
+      ]
+    },
+    {
+      "id": "genomics",
+      "lab": [
+        100,
+        80,
+        40,
+        5,
+        1048576,
+        1.1,
+        10,
+        40,
+        12,
+        2,
+        5,
+        0,
+        10,
+        3
+      ],
+      "name": "Genomics: short-read sequencing",
+      "note": "100 TB of existing FASTQ and BAM files, mostly untouched, plus 40 TB a year in files of a gigabyte or more. Alignments (40% of new data) expire after a year; archives move to Deep Archive after two; everything is held five years past the project. Result modeled: aligned reads for a batch of samples.",
+      "rc": [
+        "c8g",
+        64,
+        4,
+        200
+      ],
+      "reuse": [
+        50,
+        50
+      ]
+    },
+    {
+      "id": "cryoem",
+      "lab": [
+        200,
+        90,
+        100,
+        5,
+        1048576,
+        1.5,
+        5,
+        30,
+        6,
+        1,
+        5,
+        0
+      ],
+      "name": "Cryo-EM",
+      "note": "200 TB of old detector movies and 100 TB a year of new ones, read heavily for a few weeks and rarely after. Motion-corrected micrographs (30%) expire at six months; archives move to Deep Archive after a year. Result modeled: micrographs from a 4-GPU job.",
+      "rc": [
+        "l40s",
+        4,
+        12,
+        500
+      ],
+      "reuse": [
+        60,
+        40
+      ]
+    },
+    {
+      "id": "imaging",
+      "lab": [
+        50,
+        70,
+        50,
+        5,
+        1024,
+        1.5,
+        10,
+        50,
+        12,
+        2,
+        3,
+        0
+      ],
+      "name": "Light microscopy, one file per tile",
+      "note": "Millions of image tiles of about 1 MB, half of them stitched or deconvolved products that expire after a year. Result modeled: a stitched volume from a day on one GPU.",
+      "rc": [
+        "l4",
+        1,
+        24,
+        1000
+      ],
+      "reuse": [
+        50,
+        50
+      ]
+    },
+    {
+      "id": "climate",
+      "lab": [
+        150,
+        60,
+        60,
+        5,
+        1048576,
+        1.2,
+        20,
+        60,
+        24,
+        3,
+        5,
+        0,
+        20,
+        6
+      ],
+      "name": "Climate and atmospheric modeling",
+      "note": "NetCDF output in files of about 1 GB, revisited for comparisons; 60% is model output that can be rerun and expires after two years. Result modeled: output of a 1,024-core, two-day simulation.",
+      "rc": [
+        "hpc7g",
+        1024,
+        48,
+        2000
+      ],
+      "reuse": [
+        70,
+        60
+      ]
+    },
+    {
+      "id": "md",
+      "lab": [
+        30,
+        80,
+        15,
+        5,
+        102400,
+        1.3,
+        5,
+        20,
+        24,
+        2,
+        5,
+        0
+      ],
+      "name": "Molecular dynamics",
+      "note": "Trajectory files of about 100 MB; analysis products (20%) expire after two years. Result modeled: a trajectory from three days on one GPU.",
+      "rc": [
+        "l40s",
+        1,
+        72,
+        50
+      ],
+      "reuse": [
+        60,
+        50
+      ]
+    },
+    {
+      "id": "ml",
+      "lab": [
+        20,
+        50,
+        30,
+        5,
+        64,
+        1,
+        50,
+        50,
+        6,
+        0,
+        2,
+        0,
+        40,
+        20
+      ],
+      "name": "Machine learning: datasets and checkpoints",
+      "note": "Training sets stored as one small file per sample and read often; checkpoints (50%) expire at six months. Result modeled: checkpoints from a day on eight H100s.",
+      "rc": [
+        "h100",
+        8,
+        24,
+        100
+      ],
+      "reuse": [
+        80,
+        50
+      ]
+    },
+    {
+      "id": "sensor",
+      "lab": [
+        20,
+        90,
+        5,
+        5,
+        64,
+        3,
+        5,
+        30,
+        12,
+        1,
+        10,
+        0
+      ],
+      "name": "Field sensors and instruments",
+      "note": "Many small time-series files that compress 3:1; raw readings cannot be regenerated and are held ten years after the project. Derived tables (30%) expire after a year. Result modeled: a derived table.",
+      "rc": [
+        "c8g",
+        16,
+        2,
+        50
+      ],
+      "reuse": [
+        40,
+        50
+      ]
+    }
+  ],
+  "GB": 1024,
+  "LABEX": {
+    "backlog": [
+      200,
+      90,
+      20,
+      5,
+      102400,
+      1,
+      5,
+      0,
+      12,
+      0,
+      0,
+      0
+    ],
+    "general": [
+      0,
+      80,
+      20,
+      5,
+      102400,
+      1,
+      5,
+      0,
+      12,
+      0,
+      0,
+      0
+    ],
+    "mb": [
+      0,
+      80,
+      20,
+      5,
+      1024,
+      1,
+      5,
+      0,
+      12,
+      0,
+      0,
+      0
+    ],
+    "pb": [
+      1000,
+      90,
+      50,
+      5,
+      102400,
+      1,
+      5,
+      0,
+      12,
+      2,
+      5,
+      0
+    ],
+    "reuse": [
+      0,
+      80,
+      20,
+      5,
+      102400,
+      1,
+      25,
+      0,
+      12,
+      0,
+      0,
+      0
+    ],
+    "text": [
+      0,
+      80,
+      20,
+      5,
+      102400,
+      2,
+      5,
+      0,
+      12,
+      0,
+      0,
+      0
+    ],
+    "tiny": [
+      0,
+      80,
+      20,
+      5,
+      64,
+      1,
+      5,
+      0,
+      12,
+      0,
+      0,
+      0
+    ],
+    "ws": [
+      0,
+      80,
+      20,
+      5,
+      102400,
+      1,
+      5,
+      0,
+      12,
+      0,
+      0,
+      0,
+      30,
+      12
+    ]
+  },
+  "LABKEYS": [
+    "backlog",
+    "cold",
+    "tbYr",
+    "years",
+    "objKB",
+    "ratio",
+    "reread",
+    "derived",
+    "expire",
+    "daYears",
+    "hold",
+    "campus",
+    "ws",
+    "wsReads",
+    "edp",
+    "ppa",
+    "growth",
+    "dup"
+  ],
+  "RATE": {
+    "aia": 0.004,
+    "chunkMB": 200,
+    "da": 0.00099,
+    "daRet": 0.02,
+    "daRetBulk": 0.0025,
+    "getStd": 4e-7,
+    "gfr": 0.0036,
+    "gfrRet": 0.01,
+    "gir": 0.004,
+    "girRet": 0.03,
+    "ia": 0.0125,
+    "iaRet": 0.01,
+    "mon": 0.0000025,
+    "putGir": 0.00002,
+    "putStd": 0.000005,
+    "std": 0.023,
+    "stdTiers": [
+      [
+        0,
+        0.023
+      ],
+      [
+        51200,
+        0.022
+      ],
+      [
+        512000,
+        0.021
+      ]
+    ],
+    "toDa": 0.00005,
+    "xfer": 0.02,
+    "xz": 0.11,
+    "zia": 0.01
+  },
+  "RES": [
+    {
+      "id": "c8g",
+      "name": "Graviton4 vCPU (c8g)",
+      "od": 0.03988,
+      "spot": 0.011453125,
+      "unit": "vCPU"
+    },
+    {
+      "id": "c7g",
+      "name": "Graviton3 vCPU (c7g)",
+      "od": 0.03625,
+      "spot": 0.010640625,
+      "unit": "vCPU"
+    },
+    {
+      "id": "hpc7g",
+      "name": "Graviton3 HPC vCPU (hpc7g)",
+      "od": 0.0263,
+      "spot": null,
+      "unit": "vCPU"
+    },
+    {
+      "id": "m9g",
+      "name": "Graviton5 vCPU (m9g)",
+      "od": 0.04892,
+      "spot": 0.019296875,
+      "unit": "vCPU"
+    },
+    {
+      "id": "c8i",
+      "name": "Intel vCPU (c8i)",
+      "od": 0.046855,
+      "spot": 0.0205,
+      "unit": "vCPU"
+    },
+    {
+      "id": "c8a",
+      "name": "AMD vCPU (c8a)",
+      "od": 0.053885,
+      "spot": 0.017078125,
+      "unit": "vCPU"
+    },
+    {
+      "id": "l4",
+      "name": "NVIDIA L4 GPU (g6)",
+      "od": 0.8048,
+      "spot": 0.607,
+      "unit": "GPU"
+    },
+    {
+      "id": "l40s",
+      "name": "NVIDIA L40S GPU (g6e)",
+      "od": 1.861,
+      "spot": 1.834,
+      "unit": "GPU"
+    },
+    {
+      "id": "rtx",
+      "name": "RTX PRO 6000 GPU (g7e)",
+      "od": 3.36312,
+      "spot": 2.283,
+      "unit": "GPU"
+    },
+    {
+      "id": "h100",
+      "name": "NVIDIA H100 GPU (p5)",
+      "od": 6.88,
+      "spot": 4.225625,
+      "unit": "GPU"
+    },
+    {
+      "id": "h200",
+      "name": "NVIDIA H200 GPU (p5en)",
+      "od": 7.912,
+      "spot": 5.09625,
+      "unit": "GPU"
+    },
+    {
+      "id": "b200",
+      "name": "NVIDIA B200 GPU (p6-b200)",
+      "od": 14.2416,
+      "spot": 10.1965,
+      "unit": "GPU"
+    }
+  ],
+  "REWARM": 0.036000000000000004
+}

@@ -16,3 +16,7 @@ All notable changes to this project are documented here. The format follows
 - GitHub Pages deploy from `main` and an e2e check that the built site makes
   no request outside its origin (#6).
 - `CLAUDE.md`, `README.md`, `CHANGELOG.md`, `CITATION.cff` (#7).
+- The reference artifact, unchanged, in `reference/`, and golden fixtures
+  generated from it by `tools/make-golden.ts`: 8 presets, 8 lab and 4
+  recompute example chips, 200 seeded random input sets, and `stdCost` at
+  every tier edge. CI checks that they regenerate byte-identically (#9).
