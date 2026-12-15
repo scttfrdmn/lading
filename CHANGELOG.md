@@ -75,8 +75,8 @@ All notable changes to this project are documented here. The format follows
 - Lab and portfolio iterations split across a pool of workers (one per core
   less one, at most eight) and merged on the page: `labDraws()` /
   `portfolioDraws()` compute a block, `labBands()` / `portfolioBands()` merge
-  blocks; the bands are the same for any pool size. The benchmark now asserts
-  the 8,192-draw default too (#20).
+  blocks; the bands are the same for any pool size. The benchmark also
+  asserts one scenario at the 8,192-draw default (#20).
 - Price change per year: lax −9 % a year, from AWS's published record of the
   S3 Standard list price ($0.15 per GB-month at launch in 2006, $0.023 from
   December 2016, unchanged since); base and conservative stay 0, cited in

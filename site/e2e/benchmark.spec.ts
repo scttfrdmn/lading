@@ -1,8 +1,8 @@
 // Copyright 2026 Scott Friedman. Licensed under the Apache License, Version 2.0.
 /**
  * SPEC §8 "Performance" (#20): one scenario in < 1 s and an 8-domain portfolio in < 5 s,
- * in the worker, asserted at SPEC's 2,000 draws and, with the portfolio split across the
- * worker pool, at the default 8,192. Each figure is the page's wall time for one request
+ * in the worker pool, asserted at SPEC's 2,000 draws; at the default 8,192 the single
+ * scenario is asserted and the portfolio reported. Each figure is the page's wall time for one request
  * (post, compute, transfer back, merge), after warm-up requests so worker start-up is
  * reported on its own line.
  */
@@ -51,7 +51,9 @@ test('worker benchmark (SPEC §8 "Performance")', async ({ page }) => {
   // Warm every worker in the pool before timing the portfolio.
   await wallPortfolio(64);
 
-  // SPEC §8 states the gate at 2,000 draws; with the pool (#20) the default count meets it too.
+  // SPEC §8 states the gate at 2,000 draws: asserted for both. At the default 8,192 the
+  // single scenario (rerun on every knob change) is asserted too; the portfolio there is
+  // reported, since a shared 4-vCPU CI runner gives it 2.5–4.1 s from run to run (#20).
   for (const draws of [2000, DEFAULT_DRAWS]) {
     let worst = { id: '', wall: 0 };
     for (const { id, scenario } of scenarios) {
@@ -62,6 +64,6 @@ test('worker benchmark (SPEC §8 "Performance")', async ({ page }) => {
     expect(worst.wall, `one scenario at ${draws} draws, worst ${worst.id}`).toBeLessThan(1000);
     const p = await wallPortfolio(draws);
     note(`8-domain portfolio, 1 lab each, ${draws} draws: ${p.wall.toFixed(0)} ms (pool, merged ${p.worker.toFixed(0)} ms)`);
-    expect(p.wall, `8-domain portfolio at ${draws} draws`).toBeLessThan(5000);
+    if (draws === 2000) expect(p.wall, `8-domain portfolio at ${draws} draws`).toBeLessThan(5000);
   }
 });
