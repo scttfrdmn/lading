@@ -74,6 +74,11 @@ All notable changes to this project are documented here. The format follows
   at 2,000 and 8,192 draws, asserting SPEC §8's < 1 s and < 5 s at 2,000;
   e2e runs one test at a time so the benchmark has the CPU (#20).
 
+- Price change per year: lax −9 % a year, from AWS's published record of the
+  S3 Standard list price ($0.15 per GB-month at launch in 2006, $0.023 from
+  December 2016, unchanged since); base and conservative stay 0, cited in
+  `presets/index.json` (#21).
+
 ### Changed
 
 - `simLab` computes each month's cohort sums from prefix sums by arrival

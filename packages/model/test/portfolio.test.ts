@@ -23,6 +23,8 @@ const scenario = (p: Preset): LabScenario => ({ lab: p.lab, ranges: labRanges(p.
 const byId = (id: string) => presets.find((p) => p.id === id) as Preset;
 const rel = (a: number, b: number) => Math.abs(a - b) / Math.max(Math.abs(b), Number.MIN_VALUE);
 const draws = 512;
+/** No price uncertainty, to isolate the labs' own. */
+const NO_PRICE_CHANGE = { lax: 0, base: 0, conservative: 0 };
 
 describe('one-lab portfolio equals the single-lab result (SPEC §8)', () => {
   it.each(presets.map((p) => [p.id, p] as const))('%s', (_id, p) => {
@@ -88,16 +90,16 @@ describe('pooling measure (SPEC §4.6)', () => {
   const s = scenario(byId('climate'));
 
   it('independent labs narrow the band of the total, about as 1/√n', () => {
-    const pf = portfolioMonteCarlo({ rows: [{ id: 'climate', scenario: s, labs: 16 }], priceChange: index.priceChangePerYear }, rates, { seed: 1, draws });
+    const pf = portfolioMonteCarlo({ rows: [{ id: 'climate', scenario: s, labs: 16 }], priceChange: NO_PRICE_CHANGE }, rates, { seed: 1, draws });
     expect(pf.pooling.std).toBeGreaterThan(0.2);
     expect(pf.pooling.std).toBeLessThan(0.33);
   });
 
   it('a shared price change keeps the labs from averaging it away', () => {
-    const priceChange = { lax: -5, base: 0, conservative: 5 };
     const rows = [{ id: 'climate', scenario: s, labs: 16 }];
-    const shared = portfolioMonteCarlo({ rows, priceChange }, rates, { seed: 1, draws });
-    const none = portfolioMonteCarlo({ rows, priceChange: index.priceChangePerYear }, rates, { seed: 1, draws });
+    const shared = portfolioMonteCarlo({ rows, priceChange: index.priceChangePerYear }, rates, { seed: 1, draws });
+    const none = portfolioMonteCarlo({ rows, priceChange: NO_PRICE_CHANGE }, rates, { seed: 1, draws });
+    expect(index.priceChangePerYear.lax).toBeLessThan(0);
     expect(shared.pooling.std).toBeGreaterThan(none.pooling.std as number);
     expect(shared.institution.campus.total).toEqual(none.institution.campus.total);
   });
