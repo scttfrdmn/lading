@@ -72,10 +72,11 @@ All notable changes to this project are documented here. The format follows
 - Worker benchmark in the e2e suite: every preset and the 8-domain portfolio
   at 2,000 and 8,192 draws, asserting SPEC §8's < 1 s and < 5 s at 2,000;
   e2e runs one test at a time so the benchmark has the CPU (#20).
-- Portfolio iterations split across a pool of workers (one per core less
-  one, at most eight) and merged on the page: `portfolioDraws()` computes a
-  block, `portfolioBands()` merges blocks; the bands are the same for any
-  pool size. The benchmark now asserts the 8,192-draw default too (#20).
+- Lab and portfolio iterations split across a pool of workers (one per core
+  less one, at most eight) and merged on the page: `labDraws()` /
+  `portfolioDraws()` compute a block, `labBands()` / `portfolioBands()` merge
+  blocks; the bands are the same for any pool size. The benchmark now asserts
+  the 8,192-draw default too (#20).
 - Price change per year: lax −9 % a year, from AWS's published record of the
   S3 Standard list price ($0.15 per GB-month at launch in 2006, $0.023 from
   December 2016, unchanged since); base and conservative stay 0, cited in

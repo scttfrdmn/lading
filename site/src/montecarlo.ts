@@ -1,22 +1,24 @@
 // Copyright 2026 Scott Friedman. Licensed under the Apache License, Version 2.0.
 /** Main-thread clients for the Monte Carlo worker, and a pool that splits a portfolio across workers. */
-import { portfolioBands, type LabScenario, type McOptions, type McResult, type Portfolio, type PortfolioBands, type PortfolioDraws, type RcBands, type RcScenario, type Resource, type S3Rates } from '@lading/model';
+import { labBands, portfolioBands, type LabDraws, type LabScenario, type McOptions, type McResult, type Portfolio, type PortfolioBands, type PortfolioDraws, type RcBands, type RcScenario, type Resource, type S3Rates } from '@lading/model';
 
 export type McRequest =
   | { id: number; kind: 'lab'; scenario: LabScenario; rates: S3Rates; opts: McOptions }
   | { id: number; kind: 'rc'; scenario: RcScenario; resources: Resource[]; rates: S3Rates; opts: McOptions }
   | { id: number; kind: 'portfolio'; portfolio: Portfolio; rates: S3Rates; opts: McOptions }
+  | { id: number; kind: 'lab-draws'; scenario: LabScenario; rates: S3Rates; opts: McOptions; from: number; to: number }
   | { id: number; kind: 'portfolio-draws'; portfolio: Portfolio; rates: S3Rates; opts: McOptions; from: number; to: number };
 export type McResponse =
   | { id: number; kind: 'lab'; result: McResult; ms: number }
   | { id: number; kind: 'rc'; result: RcBands; ms: number }
   | { id: number; kind: 'portfolio'; result: PortfolioBands; ms: number }
+  | { id: number; kind: 'lab-draws'; result: LabDraws; ms: number }
   | { id: number; kind: 'portfolio-draws'; result: PortfolioDraws; ms: number }
   | { id: number; error: string };
 /** The result, and how long it took: in one worker, or from request to merged result for a pool. */
 export type Timed<T> = { result: T; ms: number };
 
-type Result = McResult | RcBands | PortfolioBands | PortfolioDraws;
+type Result = McResult | RcBands | PortfolioBands | LabDraws | PortfolioDraws;
 type Pending = { resolve: (r: Timed<Result>) => void; reject: (e: Error) => void };
 type Body = McRequest extends infer R ? (R extends McRequest ? Omit<R, 'id'> : never) : never;
 
@@ -62,6 +64,11 @@ export class MonteCarloWorker {
     return this.send({ kind: 'portfolio', portfolio, rates, opts }) as Promise<Timed<PortfolioBands>>;
   }
 
+  /** Iterations from..to−1 of a lab, to be merged with the other blocks. */
+  labDraws(scenario: LabScenario, rates: S3Rates, opts: McOptions, from: number, to: number): Promise<Timed<LabDraws>> {
+    return this.send({ kind: 'lab-draws', scenario, rates, opts, from, to }) as Promise<Timed<LabDraws>>;
+  }
+
   /** Iterations from..to−1 of a portfolio, to be merged with the other blocks. */
   portfolioDraws(portfolio: Portfolio, rates: S3Rates, opts: McOptions, from: number, to: number): Promise<Timed<PortfolioDraws>> {
     return this.send({ kind: 'portfolio-draws', portfolio, rates, opts, from, to }) as Promise<Timed<PortfolioDraws>>;
@@ -80,9 +87,9 @@ export function poolSize(cores = globalThis.navigator?.hardwareConcurrency ?? 2)
 }
 
 /**
- * A pool of workers. Lab and recompute bands run on the first; a portfolio's iterations
- * are split into one block per worker and merged here. Each iteration depends only on the
- * seed and its index, so the bands are the same for any pool size.
+ * A pool of workers. A lab's or a portfolio's iterations are split into one block per
+ * worker and merged here; recompute bands (fast) run on the first. Each iteration depends
+ * only on the seed and its index, so the bands are the same for any pool size.
  */
 export class MonteCarloPool {
   private readonly workers: MonteCarloWorker[];
@@ -99,8 +106,17 @@ export class MonteCarloPool {
     return this.workers[0] as MonteCarloWorker;
   }
 
-  lab(...a: Parameters<MonteCarloWorker['lab']>): ReturnType<MonteCarloWorker['lab']> {
-    return this.first.lab(...a);
+  /** Even blocks of 0..draws−1, one per worker (fewer if there are fewer draws). */
+  private blocks(draws: number): [number, number][] {
+    const k = Math.min(this.workers.length, draws);
+    return Array.from({ length: k }, (_, i) => [Math.floor((i * draws) / k), Math.floor(((i + 1) * draws) / k)]);
+  }
+
+  async lab(scenario: LabScenario, rates: S3Rates, opts: McOptions, draws: number): Promise<Timed<McResult>> {
+    const t0 = performance.now();
+    const parts = await Promise.all(this.blocks(draws).map(([from, to], i) => (this.workers[i] as MonteCarloWorker).labDraws(scenario, rates, opts, from, to)));
+    const result = labBands(scenario, rates, opts, parts.map((b) => b.result));
+    return { result, ms: performance.now() - t0 };
   }
 
   recompute(...a: Parameters<MonteCarloWorker['recompute']>): ReturnType<MonteCarloWorker['recompute']> {
@@ -109,11 +125,8 @@ export class MonteCarloPool {
 
   async portfolio(portfolio: Portfolio, rates: S3Rates, opts: McOptions, draws: number): Promise<Timed<PortfolioBands>> {
     const t0 = performance.now();
-    const k = Math.min(this.workers.length, draws);
-    const blocks = await Promise.all(
-      this.workers.slice(0, k).map((w, i) => w.portfolioDraws(portfolio, rates, opts, Math.floor((i * draws) / k), Math.floor(((i + 1) * draws) / k))),
-    );
-    const result = portfolioBands(portfolio, rates, opts, blocks.map((b) => b.result));
+    const parts = await Promise.all(this.blocks(draws).map(([from, to], i) => (this.workers[i] as MonteCarloWorker).portfolioDraws(portfolio, rates, opts, from, to)));
+    const result = portfolioBands(portfolio, rates, opts, parts.map((b) => b.result));
     return { result, ms: performance.now() - t0 };
   }
 

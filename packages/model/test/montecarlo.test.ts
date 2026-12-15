@@ -9,6 +9,8 @@ import {
   UNCERTAIN_LAB,
   drawScenario,
   drawTriple,
+  labBands,
+  labDraws,
   labEquivalents,
   labMonteCarlo,
   labParamsFromPage,
@@ -231,5 +233,27 @@ describe('price change per year', () => {
       lean = simLab(p, rates, { priceChange: 0.03, panels: false });
     for (const a of APPROACHES) expect(lean[a]).toEqual(full[a]);
     expect(lean.lines.every((l) => l.cost.length === 0)).toBe(true);
+  });
+});
+
+describe('draw blocks (parallel workers, #20)', () => {
+  const opts = { seed: 8, draws: 300 };
+  const s = scenario(presets[7] as Preset);
+  const whole = labMonteCarlo(s, rates, opts);
+
+  it('merging blocks gives the same bands as one run, in any order and any split', () => {
+    for (const cuts of [[0, 300], [0, 1, 300], [0, 100, 200, 300], [0, 7, 150, 299, 300]]) {
+      const blocks = cuts.slice(1).map((to, i) => labDraws(s, rates, opts, cuts[i] as number, to));
+      expect(labBands(s, rates, opts, blocks)).toEqual(whole);
+      expect(labBands(s, rates, opts, [...blocks].reverse())).toEqual(whole);
+    }
+  });
+
+  it('rejects blocks that miss or repeat iterations', () => {
+    const a = labDraws(s, rates, opts, 0, 150),
+      b = labDraws(s, rates, opts, 150, 300);
+    expect(() => labBands(s, rates, opts, [a])).toThrow(RangeError);
+    expect(() => labBands(s, rates, opts, [a, a, b])).toThrow(RangeError);
+    expect(() => labDraws(s, rates, opts, 0, 301)).toThrow(RangeError);
   });
 });

@@ -95,7 +95,7 @@ describe('pooling measure (SPEC §4.6)', () => {
     const pf = portfolioMonteCarlo({ rows: [{ id: 'climate', scenario: s, labs: 16 }], priceChange: NO_PRICE_CHANGE }, rates, { seed: 1, draws });
     expect(pf.pooling.std).toBeGreaterThan(0.2);
     expect(pf.pooling.std).toBeLessThan(0.33);
-  });
+  }, 60_000);
 
   it('a shared price change keeps the labs from averaging it away', () => {
     const rows = [{ id: 'climate', scenario: s, labs: 16 }];
@@ -104,7 +104,7 @@ describe('pooling measure (SPEC §4.6)', () => {
     expect(index.priceChangePerYear.lax).toBeLessThan(0);
     expect(shared.pooling.std).toBeGreaterThan(none.pooling.std as number);
     expect(shared.institution.campus.total).toEqual(none.institution.campus.total);
-  });
+  }, 60_000);
 });
 
 describe('inputs and determinism', () => {

@@ -34,7 +34,7 @@ test('worker benchmark (SPEC §8 "Performance")', async ({ page }) => {
     return performance.now() - t0;
   }, [scenarios[0]?.scenario as LabScenario, rates] as const);
   note(`worker start-up and first request: ${startup.toFixed(0)} ms`);
-  note(`portfolio pool: ${await page.evaluate(() => window.__lading.poolSize())} workers (${await page.evaluate(() => navigator.hardwareConcurrency)} cores reported)`);
+  note(`pool: ${await page.evaluate(() => window.__lading.poolSize())} workers (${await page.evaluate(() => navigator.hardwareConcurrency)} cores reported)`);
 
   const wall = (draws: number, s: LabScenario) =>
     page.evaluate(async ([sc, r, d]) => {
@@ -56,7 +56,7 @@ test('worker benchmark (SPEC §8 "Performance")', async ({ page }) => {
     let worst = { id: '', wall: 0 };
     for (const { id, scenario } of scenarios) {
       const t = await wall(draws, scenario);
-      note(`${id}, ${draws} draws: ${t.wall.toFixed(0)} ms (worker ${t.worker.toFixed(0)} ms)`);
+      note(`${id}, ${draws} draws: ${t.wall.toFixed(0)} ms (pool, merged ${t.worker.toFixed(0)} ms)`);
       if (t.wall > worst.wall) worst = { id, wall: t.wall };
     }
     expect(worst.wall, `one scenario at ${draws} draws, worst ${worst.id}`).toBeLessThan(1000);

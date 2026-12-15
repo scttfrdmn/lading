@@ -9,7 +9,8 @@ document.documentElement.dataset['model'] = MODEL_ID;
 let pool: MonteCarloPool | undefined;
 const workers = () => (pool ??= new MonteCarloPool());
 const hook = {
-  monteCarlo: (...a: Parameters<MonteCarloPool['lab']>) => workers().lab(...a),
+  monteCarlo: (scenario: Parameters<MonteCarloPool['lab']>[0], rates: Parameters<MonteCarloPool['lab']>[1], opts: Parameters<MonteCarloPool['lab']>[2]) =>
+    workers().lab(scenario, rates, opts, opts.draws ?? DEFAULT_DRAWS),
   recomputeBands: (...a: Parameters<MonteCarloPool['recompute']>) => workers().recompute(...a),
   portfolio: (portfolio: Parameters<MonteCarloPool['portfolio']>[0], rates: Parameters<MonteCarloPool['portfolio']>[1], opts: Parameters<MonteCarloPool['portfolio']>[2]) =>
     workers().portfolio(portfolio, rates, opts, opts.draws ?? DEFAULT_DRAWS),
