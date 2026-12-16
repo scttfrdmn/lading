@@ -143,6 +143,11 @@ All notable changes to this project are documented here. The format follows
   $/TB-yr at peak, largest first; and an interval plot of every domain's and
   the institution's band on one axis. Each has an accessible label, a hover
   and keyboard-focus tooltip and a caption saying how to read it (#31).
+- The page's full state is in the URL: every rail value that differs from
+  where it started (defaults, or the preset it came from), the domain picker
+  and base preset, open groups, portfolio rows and saved scenarios, the tier
+  view, and the band settings and seed. It is kept current without new
+  history entries; every value read back is checked against its field (#30).
 
 ### Changed
 
