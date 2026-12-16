@@ -4,7 +4,16 @@
   --bg: #ffffff;
   --fg: #1b1b1b;
   --link: #0b5cad;
-  font-family: system-ui, sans-serif;
+  font-family: 'IBM Plex Sans', system-ui, sans-serif;
+}
+
+h1 {
+  font-family: 'IBM Plex Sans Condensed', 'Arial Narrow', sans-serif;
+  font-weight: 600;
+}
+
+code {
+  font-family: 'IBM Plex Mono', ui-monospace, monospace;
 }
 
 @media (prefers-color-scheme: dark) {

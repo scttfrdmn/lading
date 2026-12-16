@@ -104,6 +104,9 @@ All notable changes to this project are documented here. The format follows
   the open one) on `rates/refresh`, with the old → new report as its body,
   and dispatches CI on it. Pull requests that touch the rate pipeline run
   the refresh and report as a check (#26).
+- IBM Plex Sans, Mono and Sans Condensed, self-hosted from the
+  `@fontsource` packages (Latin subset, the reference's weights), with the
+  SIL Open Font License files in `/fonts/` (#34).
 
 ### Changed
 

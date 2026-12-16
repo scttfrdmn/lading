@@ -1,5 +1,6 @@
 // Copyright 2026 Scott Friedman. Licensed under the Apache License, Version 2.0.
 import { DEFAULT_DRAWS, MODEL_ID } from '@lading/model';
+import './fonts.ts';
 import { MonteCarloPool } from './montecarlo.ts';
 
 // Placeholder: proves the site bundles the model package. The page itself lands in 0.5.0.
