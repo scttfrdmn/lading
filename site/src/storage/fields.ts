@@ -5,7 +5,7 @@
  * its order (SPEC §3.2).
  */
 import { ONPREM_KEYS, type OnPremKey, type OnPremValues } from '@lading/model';
-import type { Group, NumberField, RangeField, Values } from '../shell/fields.ts';
+import type { Group, Item, NumberField, RangeField, TextField, Values } from '../shell/fields.ts';
 import { mos, rate, yrs } from '../shell/format.ts';
 import { RESOURCES, rates } from './data.ts';
 
@@ -43,6 +43,92 @@ export function onPremValues(v: Values): OnPremValues | null {
   return out.usable > 0 && out.usable <= 100 && out.refreshYears > 0 ? out : null;
 }
 export const usesOnPrem = (v: Values) => v['cmp'] === 'build';
+
+/** Range fields for the build-up's figures (#81): a low and a high end, and where they come from. */
+const cap = (k: OnPremKey) => k.charAt(0).toUpperCase() + k.slice(1);
+export const opLoId = (k: OnPremKey) => 'opLo' + cap(k);
+export const opHiId = (k: OnPremKey) => 'opHi' + cap(k);
+export const opSrcId = (k: OnPremKey) => 'opSrc' + cap(k);
+export const OP_UNSURE_COPY = 'opUnsureSecondCopy';
+export const usesOnPremRanges = (v: Values) => usesOnPrem(v) && v['opRanges'] === true;
+const OP_SHORT: Record<OnPremKey, string> = {
+  rawPerTB: 'Price per raw TB ($)',
+  usable: 'Usable share (%)',
+  secondCopy: 'Second copy',
+  refreshYears: 'Refresh period (years)',
+  headroom: 'Headroom (%)',
+  supportPct: 'Support (% a year)',
+  fteShare: 'Staff (FTE share)',
+  fteCost: 'FTE cost ($ a year)',
+  powerSpace: 'Power and space ($ per raw TB a year)',
+};
+const OP_STEP: Record<OnPremKey, number> = { rawPerTB: 1, usable: 1, secondCopy: 1, refreshYears: 0.5, headroom: 5, supportPct: 1, fteShare: 0.05, fteCost: 1000, powerSpace: 1 };
+/** Twelve or more digits in a row could be an AWS account ID, which the page never holds (CLAUDE.md rule 1). */
+const noAccountIds = (s: string) => s.replace(/\d{12,}/g, '');
+const srcField = (k: OnPremKey): TextField => ({ kind: 'text', id: opSrcId(k), label: `${OP_SHORT[k]}: source`, value: '', maxLength: 160, placeholder: 'e.g. vendor quote, 2026', clean: noAccountIds });
+const endField = (k: OnPremKey, end: 'low' | 'high'): NumberField => ({
+  kind: 'number',
+  id: end === 'low' ? opLoId(k) : opHiId(k),
+  label: `${OP_SHORT[k]}: ${end}`,
+  min: 0,
+  step: OP_STEP[k],
+  value: NaN,
+  inputmode: 'decimal',
+  ...(k === 'usable' ? { max: 100 } : {}),
+});
+const OP_RANGE_ITEMS: Item[] = [
+  ...OP_TYPED.flatMap((k): Item[] => [{ kind: 'pair', fields: [endField(k, 'low'), endField(k, 'high')] }, srcField(k)]),
+  {
+    kind: 'check',
+    id: OP_UNSURE_COPY,
+    label: 'Unsure whether a second copy will be needed',
+    value: false,
+    small: 'In the band, a quarter of draws go without a second copy, half as ticked above, and a quarter with one.',
+  },
+  srcField('secondCopy'),
+  { kind: 'note', id: 'op-ranges-note' },
+];
+
+export type OnPremRangeInput = { lo: number; hi: number; source: string };
+const NO_SOURCE = 'entered on the page; no source given';
+
+/**
+ * The ranges entered for the build-up, checked: both ends, each a valid figure, and the
+ * value entered between them. A figure that fails stays fixed, and the note says why.
+ */
+export function onPremRangeInputs(v: Values, op: OnPremValues): { given: Partial<Record<OnPremKey, OnPremRangeInput>>; notes: string[] } {
+  const given: Partial<Record<OnPremKey, OnPremRangeInput>> = {},
+    notes: string[] = [];
+  if (!usesOnPremRanges(v)) return { given, notes };
+  const src = (k: OnPremKey) => (typeof v[opSrcId(k)] === 'string' && v[opSrcId(k)] !== '' ? String(v[opSrcId(k)]) : NO_SOURCE);
+  for (const k of OP_TYPED) {
+    const lo = n(v, opLoId(k)),
+      hi = n(v, opHiId(k));
+    if (Number.isNaN(lo) && Number.isNaN(hi)) continue;
+    const name = OP_SHORT[k];
+    if (Number.isNaN(lo) || Number.isNaN(hi)) {
+      notes.push(`${name}: give both ends, or neither; fixed at the value entered.`);
+      continue;
+    }
+    const a = Math.min(lo, hi),
+      b = Math.max(lo, hi);
+    const valid = a >= 0 && (k !== 'usable' || (a > 0 && b <= 100)) && (k !== 'refreshYears' || a > 0);
+    if (!valid) {
+      notes.push(`${name}: ${a}–${b} is not a valid range for this figure; fixed at the value entered.`);
+      continue;
+    }
+    if (!(a <= op[k] && op[k] <= b)) {
+      notes.push(`${name}: ${a}–${b} does not contain the value entered, ${op[k]}; fixed at it.`);
+      continue;
+    }
+    if (a === b) continue;
+    given[k] = { lo: a, hi: b, source: src(k) };
+  }
+  if (v[OP_UNSURE_COPY] === true) given.secondCopy = { lo: 0, hi: 1, source: src('secondCopy') };
+  const count = Object.keys(given).length;
+  notes.unshift(count === 0 ? 'No figure has a range yet; the on-prem band has no width.' : `${count} of ${ONPREM_KEYS.length} figures carry a range into the band.`);
+  return { given, notes };
+}
 
 const opNum = (k: OnPremKey, label: string, step: number, small: string, max?: number): NumberField => ({
   kind: 'number',
@@ -210,7 +296,7 @@ export const LAB_GROUPS: Group[] = [
     title: 'Comparison',
     as: 'details',
     summary: (v) => {
-      if (usesOnPrem(v)) return onPremValues(v) ? 'on-prem build-up' : `on-prem build-up, ${onPremEntered(v)} of ${OP_TYPED.length} figures entered`;
+      if (usesOnPrem(v)) return onPremValues(v) ? `on-prem build-up${usesOnPremRanges(v) ? ', with ranges' : ''}` : `on-prem build-up, ${onPremEntered(v)} of ${OP_TYPED.length} figures entered`;
       return n(v, 'campus') > 0 ? `campus rate $${n(v, 'campus')} / TB-yr` : 'none';
     },
     items: [
@@ -258,6 +344,14 @@ export const LAB_GROUPS: Group[] = [
             fields: [opNum('fteShare', 'Staff (FTE share)', 0.05, 'Share of one person.'), opNum('fteCost', 'FTE cost ($ a year)', 1000, 'Loaded: salary and benefits.')],
           },
           opNum('powerSpace', 'Power and space ($ per raw TB a year)', 1, 'Power, cooling and floor space for the installed raw capacity.'),
+          {
+            kind: 'check',
+            id: 'opRanges',
+            label: 'Give a range for these figures',
+            value: false,
+            small: 'A low and a high end for any figure, with where they come from. The band draws each from a triangle on low, entered and high; a figure without both ends stays fixed.',
+          },
+          { kind: 'block', id: 'op-ranges', when: usesOnPremRanges, items: OP_RANGE_ITEMS },
         ],
       },
     ],

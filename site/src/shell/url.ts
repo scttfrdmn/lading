@@ -7,7 +7,7 @@
  * every input exactly. No identifier, credential or account detail ever goes here: only
  * the values a person typed into the rails.
  */
-import { groupFields, type Group, type Value, type Values } from './fields.ts';
+import { cleanText, groupFields, type Group, type Value, type Values } from './fields.ts';
 
 export type Params = [string, string][];
 
@@ -35,6 +35,7 @@ export function applyParams(groups: readonly Group[], params: URLSearchParams, r
     const s = params.get(f.id);
     if (s === null) continue;
     if (f.kind === 'check') out[f.id] = s === '1';
+    else if (f.kind === 'text') out[f.id] = cleanText(f, s);
     else if (f.kind === 'number') {
       const n = Number(s);
       if (s === '') out[f.id] = NaN;

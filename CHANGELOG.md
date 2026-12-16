@@ -187,6 +187,13 @@ All notable changes to this project are documented here. The format follows
     work from the keyboard;
   - light and dark use the reference's colours, with text at AA contrast;
   - every chart and chart row is labelled (#35).
+- On-prem ranges on the page: under "Give a range for these figures", each
+  build-up figure takes a low and a high end and a source, and the second
+  copy can be marked unsure. Lax is the end that prices the build-up lower
+  on the lab's stored volume. A range missing an end, invalid, or leaving out
+  the value entered stays fixed and the note says why. The rail gains a
+  text field kind, which drops control characters and, in source fields,
+  any run of twelve or more digits (#81).
 
 ### Changed
 

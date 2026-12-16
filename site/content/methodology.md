@@ -88,4 +88,4 @@ Weight is the on-demand price relative to one Graviton4 vCPU-hour. GPU prices in
 
 - The volume is the lab's stored series, the one the campus rate is charged on. Capacity is bought for each refresh period's peak plus headroom, divided by the usable share, and doubled for a second copy; each purchase is paid in full when its period starts, even if the horizon ends first.
 - Support (a share of the installed purchase a year) and power and space (per installed raw TB a year) follow the hardware; staff is a flat share of one person at a loaded cost.
-- None of these has a default: the build-up shows once all eight are entered. Without a range of its own, an input is fixed at the value entered.
+- None of these has a default: the build-up shows once all eight are entered. Under "Give a range for these figures", each can carry a low and a high end with its source, and the second copy can be marked unsure. Lax is whichever end makes the build-up cheaper on the lab's stored volume, the other figures as entered. A figure without both ends, or whose range leaves out the value entered, stays fixed at that value.
