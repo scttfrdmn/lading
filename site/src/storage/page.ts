@@ -4,7 +4,7 @@
  * shell's frame. The shell (frame, rails, charts, formatting) knows nothing about
  * storage; everything storage-specific is here and in the files beside it.
  */
-import { DEFAULT_DRAWS, envelope, PAGE_DEFAULTS, PAGE_KEYS, rcPageValues, type LabPageValues, type PageKey, type Preset } from '@lading/model';
+import { DEFAULT_DRAWS, envelope, PAGE_DEFAULTS, PAGE_KEYS, rcPageValues, type LabPageValues, type PageKey, type PortfolioBands, type Preset } from '@lading/model';
 import { workers } from '../pool.ts';
 import { $, esc } from '../shell/dom.ts';
 import { defaults, groupFields, railHtml, readValues, refreshOutputs, writeValues, type Values } from '../shell/fields.ts';
@@ -14,19 +14,38 @@ import { pageHtml } from '../shell/page.ts';
 import { DATES, PRESETS, RESOURCES, examples, rates } from './data.ts';
 import { LAB_GROUPS, RC_GROUPS, onPremValues, usesOnPrem } from './fields.ts';
 import { FIXED_GROUPS, FIXED_RESULTS_HTML, mcOptions, renderFixed, type FixedInputs } from './fixed.ts';
+import { ACROSS_GROUPS, ACROSS_RAIL_EXTRA, ACROSS_RESULTS_HTML, defaultRows, portfolioOf, readRows, renderAcross, rowsHtml, type AcrossRow, type SavedScenario } from './across.ts';
 import { labScenario, rcScenario } from './scenario.ts';
 import { LAB_RESULTS_HTML, redrawLab, renderLab, renderTier } from './lab.ts';
-import { RC_RESULTS_HTML, redrawRc, renderRc } from './recompute.ts';
+import { RC_RESULTS_HTML, rcPage, redrawRc, renderRc } from './recompute.ts';
 
 /**
  * Everything on the page that a person can set. `preset` is what the picker shows;
  * `basePreset` is the last preset applied, whose explicit ranges still hold for the
  * inputs left at its values.
  */
-export type StorageState = { preset: string; basePreset: string; lab: Values; fixed: Values; rc: Values };
+export type StorageState = {
+  preset: string;
+  basePreset: string;
+  lab: Values;
+  fixed: Values;
+  across: Values;
+  rows: AcrossRow[];
+  saved: SavedScenario[];
+  rc: Values;
+};
 
 const first = PRESETS[0]?.id ?? 'custom';
-export const state: StorageState = { preset: first, basePreset: first, lab: defaults(LAB_GROUPS), fixed: defaults(FIXED_GROUPS), rc: defaults(RC_GROUPS) };
+export const state: StorageState = {
+  preset: first,
+  basePreset: first,
+  lab: defaults(LAB_GROUPS),
+  fixed: defaults(FIXED_GROUPS),
+  across: defaults(ACROSS_GROUPS),
+  rows: defaultRows(),
+  saved: [],
+  rc: defaults(RC_GROUPS),
+};
 let current: FixedInputs | null = null;
 
 /** What a preset or chip sets, as the reference's setLab: the lab inputs and its two checkboxes. The comparison and on-prem figures are the institution's and stay. */
@@ -75,17 +94,53 @@ const bands = latest(
   },
 );
 
+/**
+ * The portfolio depends only on its rows, the payer account and the band settings, not
+ * on the lab being edited, so it reruns only when those change.
+ */
+let pf: { key: string; bands: PortfolioBands | null } = { key: '', bands: null };
+const portfolioKey = () => JSON.stringify([state.rows, state.saved.map((x) => x.name), Boolean(state.across['pfEnterprise']), mcOptions(state.fixed)]);
+const portfolio = latest(
+  async () => {
+    const key = portfolioKey();
+    const run = await workers().portfolio(portfolioOf(state.rows, state.saved, state.across), rates, mcOptions(state.fixed), DEFAULT_DRAWS);
+    return { key, bands: run.result };
+  },
+  (r) => {
+    if (r.key !== portfolioKey()) return;
+    pf = r;
+    renderAcross(state.across, state.rows, state.saved, state.rc, r.bands);
+  },
+);
+
+function across(): void {
+  const key = portfolioKey();
+  if (key !== pf.key) {
+    pf = { key, bands: null };
+    portfolio();
+  }
+  renderAcross(state.across, state.rows, state.saved, state.rc, pf.bands);
+}
+
 function render(): void {
   state.lab = readValues(LAB_GROUPS);
   state.fixed = readValues(FIXED_GROUPS);
+  state.across = readValues(ACROSS_GROUPS);
+  state.rows = readRows();
   state.rc = readValues(RC_GROUPS);
   refreshOutputs(LAB_GROUPS, state.lab);
   refreshOutputs(FIXED_GROUPS, state.fixed);
+  refreshOutputs(ACROSS_GROUPS, state.across);
   refreshOutputs(RC_GROUPS, state.rc);
   current = renderLab(state.lab);
   renderFixed(state.fixed, current);
   renderRc(state.rc);
+  across();
   bands();
+}
+
+function drawRows(): void {
+  $('pf-rows').innerHTML = rowsHtml(state.rows, state.saved);
 }
 
 function markCustom(): void {
@@ -119,6 +174,7 @@ export function mountStorage(app: HTMLElement): void {
     jump: [
       { href: '#storage', label: 'Storage bill over time' },
       { href: '#fixed', label: 'As a fixed cost' },
+      { href: '#across', label: 'Across domains' },
       { href: '#recompute', label: 'Keep or recompute' },
     ],
     picker: { label: 'Start from a research domain', options: PRESETS.map((p) => ({ id: p.id, name: p.name })), customLabel: 'Custom values' },
@@ -138,6 +194,14 @@ export function mountStorage(app: HTMLElement): void {
         'S3 bills a different amount each month. Budgets, grant lines, campus rates and storage-array purchases are fixed amounts. Here each approach’s total over the whole period becomes a fixed equivalent, with a band from the inputs nobody knows exactly: how much data arrives, how cold it is, how often it is read, what happens to prices.',
         railHtml(FIXED_GROUPS),
         FIXED_RESULTS_HTML,
+      ),
+      sectionHtml(
+        'across',
+        'form-across',
+        'Across an institution’s labs',
+        'An institution runs many labs under one payer account. Volume tiers are billed on all their bytes together, and labs that differ from their estimates in different directions partly cancel out: the total is surer than any one lab.',
+        railHtml(ACROSS_GROUPS) + ACROSS_RAIL_EXTRA,
+        ACROSS_RESULTS_HTML,
       ),
       sectionHtml(
         'recompute',
@@ -166,6 +230,35 @@ export function mountStorage(app: HTMLElement): void {
   // The fixed-cost rail reads the lab; it is not part of a preset, so it leaves the picker alone.
   $('form-fixed').addEventListener('input', render);
   $('form-fixed').addEventListener('submit', (e) => e.preventDefault());
+  // Portfolio rows: edits, add, remove, and saving the current inputs as a row.
+  $('form-across').addEventListener('input', render);
+  $('form-across').addEventListener('submit', (e) => e.preventDefault());
+  $('pf-rows').addEventListener('click', (e) => {
+    const b = (e.target as HTMLElement).closest<HTMLButtonElement>('[data-rm]');
+    if (!b || state.rows.length <= 1) return;
+    state.rows = readRows().filter((_, i) => i !== Number(b.dataset['rm']));
+    drawRows();
+    render();
+    $<HTMLButtonElement>('pf-add').focus();
+  });
+  $('pf-add').addEventListener('click', () => {
+    const rows = readRows();
+    const next = PRESETS.find((p) => !rows.some((r) => r.id === p.id)) ?? PRESETS[0];
+    if (!next) return;
+    state.rows = [...rows, { id: next.id, labs: 1 }];
+    drawRows();
+    render();
+  });
+  $('pf-save').addEventListener('click', () => {
+    let n = state.saved.length + 1;
+    while (state.saved.some((x) => x.name === `Custom ${n}`)) n++;
+    const name = `Custom ${n}`;
+    state.saved = [...state.saved, { name, scenario: labScenario(state.lab, state.basePreset, null), rc: rcPage(state.rc) }];
+    state.rows = [...readRows(), { id: name, labs: 1 }];
+    drawRows();
+    render();
+  });
+  drawRows();
   for (const id of ['tv-it', 'tv-cs', 'tm-tb', 'tm-cost']) $(id).addEventListener('change', renderTier);
   document.querySelectorAll<HTMLButtonElement>('[data-lab]').forEach((b) =>
     b.addEventListener('click', () => {

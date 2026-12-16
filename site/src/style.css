@@ -144,3 +144,9 @@ details.adv[open] summary .sv{display:none}
 .stat .bd,td .bd{font-family:var(--font-data);font-size:12px;font-weight:400;color:var(--muted)}
 #fx-table th:first-child,#fx-table td:first-child{min-width:9em}
 #fx-table th,#fx-table td{padding-inline:6px}
+.pf-rows{display:flex;flex-direction:column;gap:6px}
+.pf-row{display:grid;grid-template-columns:minmax(0,1fr) 64px 28px;gap:6px;align-items:center}
+.pf-row .rm{font:inherit;font-size:16px;line-height:1;color:var(--ink2);background:var(--bg);border:1px solid var(--rule);border-radius:4px;height:32px;cursor:pointer}
+.pf-row .rm:disabled{opacity:.4;cursor:default}
+.field .chips{display:flex;flex-wrap:wrap;gap:6px}
+tfoot td{border-top:1px solid var(--rule);border-bottom:0}
