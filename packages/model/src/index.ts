@@ -145,3 +145,4 @@ export {
   type S3RateKey,
   type SpotFile,
 } from './ratefile.ts';
+export { CARGOSHIP_CHUNK_MB, resources, s3Rates, spotSnapshot } from './rates.ts';

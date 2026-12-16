@@ -13,11 +13,11 @@ import {
   presentValue,
   simLab,
   type LabParams,
-  type S3Rates,
 } from '../src/index.ts';
+import { referenceRates } from './rates.ts';
 
 const load = <T>(f: string): T => JSON.parse(readFileSync(new URL(`../../../fixtures/golden/${f}`, import.meta.url), 'utf8')) as T;
-const rates = load<{ RATE: S3Rates }>('tables.json').RATE;
+const rates = referenceRates;
 const cases = load<{ cases: { id: string; p: LabParams }[] }>('lab.json').cases.map((c) => ({ ...c, p: { ...c.p, expiredShare: 1 } }));
 
 /** Floating-point exact: a few units in the last place. */

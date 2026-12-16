@@ -18,6 +18,7 @@ import {
   type LabResult,
   type LineItem,
   type LineSeries,
+  type RateRef,
   type S3Rates,
 } from './types.ts';
 
@@ -71,10 +72,15 @@ class LineBook {
   readonly lines: LineSeries[] = [];
   constructor(private readonly months: number) {}
 
-  def(line: string, approach: Approach, component: Component, unit: string, rate: number, discount: number, stdTier?: number): LineSeries {
+  def(line: string, approach: Approach, component: Component, unit: string, rate: number, discount: number, ref?: RateRef, stdTier?: number): LineSeries {
     const quantity: number[] = [];
     for (let i = 0; i < this.months; i++) quantity.push(0);
     const s: LineSeries = { line, approach, component, unit, rate, discount, quantity, cost: [] };
+    if (ref) {
+      s.serviceCode = ref.serviceCode;
+      s.usageType = ref.usageType;
+      s.operation = ref.operation;
+    }
     if (stdTier !== undefined) s.stdTier = stdTier;
     this.lines.push(s);
     return s;
@@ -108,35 +114,36 @@ export function simLab(p: LabParams, rates: S3Rates, opts: SimOptions = {}): Lab
   // Line definitions, in the order they are summed.
   const book = new LineBook(M);
   const def = book.def.bind(book);
-  const tiers = (prefix: string, approach: Approach, discount: number) =>
-    R.stdTiers.map(([, rate], i) => def(`${prefix}.t${i + 1}`, approach, 'storage', 'GB-Mo', rate, discount, i).quantity);
-  // naive: final size × Standard list price × whole horizon
+  const ref = R.refs ?? {};
+  const tiers = (prefix: string, approach: Approach, discount: number, r?: RateRef) =>
+    R.stdTiers.map(([, rate], i) => def(`${prefix}.t${i + 1}`, approach, 'storage', 'GB-Mo', rate, discount, r, i).quantity);
+  // naive: final size × Standard list price × whole horizon (no billing line behind it)
   const naiveT = tiers('naive.storage', 'naive', disc);
-  const naiveRep = def('naive.replica.storage', 'naive', 'storage', 'GB-Mo', R.da, disc).quantity;
+  const naiveRep = def('naive.replica.storage', 'naive', 'storage', 'GB-Mo', R.replicaDa, disc).quantity;
   // std: S3 Standard on what is stored
-  const stdT = tiers('std.storage', 'std', disc);
-  const stdRep = def('std.replica.storage', 'std', 'storage', 'GB-Mo', R.da, disc).quantity;
-  const stdXfer = def('std.replica.transfer', 'std', 'storage', 'GB', R.xfer, disc).quantity;
-  const stdPut = def('std.put', 'std', 'put', 'Requests', R.putStd, disc).quantity;
+  const stdT = tiers('std.storage', 'std', disc, ref.std);
+  const stdRep = def('std.replica.storage', 'std', 'storage', 'GB-Mo', R.replicaDa, disc, ref.replicaDa).quantity;
+  const stdXfer = def('std.replica.transfer', 'std', 'storage', 'GB', R.xfer, disc, ref.xfer).quantity;
+  const stdPut = def('std.put', 'std', 'put', 'Requests', R.putStd, disc, ref.putStd).quantity;
   // it: Intelligent-Tiering; objects under 128 KB stay in Frequent (Standard rates), unmonitored
-  const itT = tiers('it.fa.storage', 'it', disc);
-  const itIa = def('it.ia.storage', 'it', 'storage', 'GB-Mo', R.ia, disc).quantity;
-  const itAia = def('it.aia.storage', 'it', 'storage', 'GB-Mo', R.aia, disc).quantity;
-  const itRep = def('it.replica.storage', 'it', 'storage', 'GB-Mo', R.da, disc).quantity;
-  const itXfer = def('it.replica.transfer', 'it', 'storage', 'GB', R.xfer, disc).quantity;
-  const itMon = def('it.monitoring', 'it', 'monitoring', 'Objects', R.mon, disc).quantity;
+  const itT = tiers('it.fa.storage', 'it', disc, ref.itFa);
+  const itIa = def('it.ia.storage', 'it', 'storage', 'GB-Mo', R.ia, disc, ref.ia).quantity;
+  const itAia = def('it.aia.storage', 'it', 'storage', 'GB-Mo', R.aia, disc, ref.aia).quantity;
+  const itRep = def('it.replica.storage', 'it', 'storage', 'GB-Mo', R.replicaDa, disc, ref.replicaDa).quantity;
+  const itXfer = def('it.replica.transfer', 'it', 'storage', 'GB', R.xfer, disc, ref.xfer).quantity;
+  const itMon = def('it.monitoring', 'it', 'monitoring', 'Objects', R.mon, disc, ref.mon).quantity;
   const itRewarm = def('it.rewarm', 'it', 'reread', 'GB', REWARM, disc).quantity;
   const itWs = def('it.ws.rewarm', 'it', 'reread', 'GB-Mo', itWsPerGB, disc).quantity;
-  const itPut = def('it.put', 'it', 'put', 'Requests', R.putStd, disc).quantity;
+  const itPut = def('it.put', 'it', 'put', 'Requests', R.putIt, disc, ref.putIt).quantity;
   // cs: CargoShip archives in GIR, cold share and lifecycle to Deep Archive
-  const csGir = def('cs.gir.storage', 'cs', 'storage', 'GB-Mo', R.gir, disc).quantity;
-  const csDa = def('cs.da.storage', 'cs', 'storage', 'GB-Mo', R.da, disc).quantity;
-  const csRep = def('cs.replica.storage', 'cs', 'storage', 'GB-Mo', R.da, disc).quantity;
-  const csXfer = def('cs.replica.transfer', 'cs', 'storage', 'GB', R.xfer, disc).quantity;
-  const csGirRet = def('cs.gir.retrieval', 'cs', 'reread', 'GB', R.girRet, disc).quantity;
-  const csDaRet = def('cs.da.retrieval', 'cs', 'reread', 'GB', R.daRet, disc).quantity;
-  const csWsRet = def('cs.ws.retrieval', 'cs', 'reread', 'GB', R.girRet, disc).quantity;
-  const csPut = def('cs.put', 'cs', 'put', 'Requests', R.putGir, disc).quantity;
+  const csGir = def('cs.gir.storage', 'cs', 'storage', 'GB-Mo', R.gir, disc, ref.gir).quantity;
+  const csDa = def('cs.da.storage', 'cs', 'storage', 'GB-Mo', R.da, disc, ref.da).quantity;
+  const csRep = def('cs.replica.storage', 'cs', 'storage', 'GB-Mo', R.replicaDa, disc, ref.replicaDa).quantity;
+  const csXfer = def('cs.replica.transfer', 'cs', 'storage', 'GB', R.xfer, disc, ref.xfer).quantity;
+  const csGirRet = def('cs.gir.retrieval', 'cs', 'reread', 'GB', R.girRet, disc, ref.girRet).quantity;
+  const csDaRet = def('cs.da.retrieval', 'cs', 'reread', 'GB', R.daRet, disc, ref.daRet).quantity;
+  const csWsRet = def('cs.ws.retrieval', 'cs', 'reread', 'GB', R.girRet, disc, ref.girRet).quantity;
+  const csPut = def('cs.put', 'cs', 'put', 'Requests', R.putGir, disc, ref.putGir).quantity;
   // campus rate on the stored volume; S3 discounts do not apply
   const campus = def('campus.storage', 'campus', 'storage', 'TB-Mo', p.campus / 12, 1).quantity;
   const tierRates = R.stdTiers;
@@ -253,7 +260,7 @@ export function simLab(p: LabParams, rates: S3Rates, opts: SimOptions = {}): Lab
     let tinyStd = 0;
     if (tiny) {
       tinyStd = stdCost(stored * dupf, R, enterprise);
-      if (p.replica) tinyStd += raw * R.da + newRaw * R.xfer;
+      if (p.replica) tinyStd += raw * R.replicaDa + newRaw * R.xfer;
       tinyStd *= disc;
     }
     itCost.push(tiny ? [tinyStd, 0, 0] : [stdCost(fa, R, enterprise), ia * R.ia, aia * R.aia]);

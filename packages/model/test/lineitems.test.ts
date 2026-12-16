@@ -2,10 +2,11 @@
 /** Line-item refactor (#11, SPEC §8): Σ line items = every displayed total, for every golden input. */
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { APPROACHES, lineItems, simLab, type Component, type LabParams, type S3Rates } from '../src/index.ts';
+import { APPROACHES, lineItems, simLab, type Component, type LabParams } from '../src/index.ts';
+import { referenceRates } from './rates.ts';
 
 const load = <T>(f: string): T => JSON.parse(readFileSync(new URL(`../../../fixtures/golden/${f}`, import.meta.url), 'utf8')) as T;
-const rates = load<{ RATE: S3Rates }>('tables.json').RATE;
+const rates = referenceRates;
 const cases = load<{ cases: { id: string; p: LabParams }[] }>('lab.json').cases.map((c) => ({ ...c, p: { ...c.p, expiredShare: 1 } }));
 
 const close = (a: number, b: number) => a === b || Math.abs(a - b) <= 1e-12 * Math.max(Math.abs(a), Math.abs(b));

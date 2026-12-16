@@ -28,7 +28,8 @@
     "dev": "npm run dev -w site",
     "preview": "npm run preview -w site",
     "rates": "tsx tools/refresh-rates.ts",
-    "rates:reference": "tsx tools/refresh-rates.ts --as-of 2026-10-15 --ec2-as-of 2026-10-12 --out rates/reference/us-east-1.json"
+    "rates:reference": "tsx tools/refresh-rates.ts --as-of 2026-10-15 --ec2-as-of 2026-10-12 --out rates/reference/us-east-1.json",
+    "rates:report": "tsx tools/rates-report.ts"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",

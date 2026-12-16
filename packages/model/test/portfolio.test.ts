@@ -14,13 +14,13 @@ import {
   type Portfolio,
   type Preset,
   type PresetIndex,
-  type S3Rates,
 } from '../src/index.ts';
+import { referenceRates } from './rates.ts';
 
 const read = <T>(f: string): T => JSON.parse(readFileSync(new URL(`../../../${f}`, import.meta.url), 'utf8')) as T;
 const index = read<PresetIndex>('presets/index.json');
 const presets = index.order.map((id) => read<Preset>(`presets/${id}.json`));
-const rates = read<{ RATE: S3Rates }>('fixtures/golden/tables.json').RATE;
+const rates = referenceRates;
 const scenario = (p: Preset): LabScenario => ({ lab: p.lab, ranges: labRanges(p.lab, p.ranges), priceChange: index.priceChangePerYear });
 const byId = (id: string) => presets.find((p) => p.id === id) as Preset;
 const rel = (a: number, b: number) => Math.abs(a - b) / Math.max(Math.abs(b), Number.MIN_VALUE);

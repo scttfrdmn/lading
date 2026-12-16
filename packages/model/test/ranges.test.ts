@@ -15,13 +15,13 @@ import {
   simLab,
   type Preset,
   type PresetIndex,
-  type S3Rates,
 } from '../src/index.ts';
+import { referenceRates } from './rates.ts';
 
 const read = <T>(f: string): T => JSON.parse(readFileSync(new URL(`../../../${f}`, import.meta.url), 'utf8')) as T;
 const index = read<PresetIndex>('presets/index.json');
 const presets = index.order.map((id) => read<Preset>(`presets/${id}.json`));
-const rates = read<{ RATE: S3Rates }>('fixtures/golden/tables.json').RATE;
+const rates = referenceRates;
 
 describe('default range rules (SPEC §4.5 table)', () => {
   it.each([
