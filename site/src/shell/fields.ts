@@ -17,12 +17,23 @@ export type CheckField = Base & { kind: 'check'; value: boolean };
 /** `value` NaN starts the field blank; a blank field reads back as NaN. */
 export type NumberField = Base & { kind: 'number'; min: number; max?: number; step: number; value: number; inputmode: 'numeric' | 'decimal' };
 export type SegField = Base & { kind: 'seg'; options: readonly (readonly [string, string])[]; value: string };
-export type Field = RangeField | SelectField | CheckField | NumberField | SegField;
+/** Free text, trimmed and cut to `maxLength`, with control characters dropped; `clean` may remove more. */
+export type TextField = Base & { kind: 'text'; value: string; maxLength: number; placeholder?: string; clean?: (s: string) => string };
+export type Field = RangeField | SelectField | CheckField | NumberField | SegField | TextField;
+
+/** A text field's value as it is kept: what `clean` leaves of the trimmed text, within its length. */
+export function cleanText(f: TextField, raw: string): string {
+  // eslint-disable-next-line no-control-regex
+  const s = raw.replace(/[\u0000-\u001f\u007f]/g, ' ').trim().slice(0, f.maxLength);
+  return (f.clean ? f.clean(s) : s).trim();
+}
 /** Two fields side by side, as the reference sets vCPUs and hours. */
 export type Pair = { kind: 'pair'; fields: [Field, Field] };
 /** Items shown only while `when` holds for the current values, e.g. one branch of a choice. */
 export type Block = { kind: 'block'; id: string; items: Item[]; when: (v: Values) => boolean };
-export type Item = Field | Pair | Block;
+/** A line the model fills in, such as a check on what was entered. */
+export type Note = { kind: 'note'; id: string };
+export type Item = Field | Pair | Block | Note;
 
 export type Group = {
   id: string;
@@ -35,7 +46,7 @@ export type Group = {
   summary?: (v: Values) => string;
 };
 
-export const fieldsOf = (items: readonly Item[]): Field[] => items.flatMap((i) => (i.kind === 'pair' ? i.fields : i.kind === 'block' ? fieldsOf(i.items) : [i]));
+export const fieldsOf = (items: readonly Item[]): Field[] => items.flatMap((i) => (i.kind === 'pair' ? i.fields : i.kind === 'block' ? fieldsOf(i.items) : i.kind === 'note' ? [] : [i]));
 export const groupFields = (groups: readonly Group[]): Field[] => groups.flatMap((g) => fieldsOf(g.items));
 
 export function defaults(groups: readonly Group[]): Values {
@@ -59,12 +70,15 @@ function fieldHtml(f: Field): string {
       return `<div class="field"><span class="lab" id="${f.id}-l">${esc(f.label)}</span><div class="seg" role="radiogroup" aria-labelledby="${f.id}-l">${f.options
         .map(([v, l]) => `<input type="radio" name="${f.id}" id="${f.id}-${v}" value="${esc(v)}"${v === f.value ? ' checked' : ''}><label for="${f.id}-${v}">${esc(l)}</label>`)
         .join('')}</div><small id="${f.id}-s">${f.small ?? ''}</small></div>`;
+    case 'text':
+      return `<div class="field"><label for="${f.id}" id="${f.id}-l">${esc(f.label)}</label><input type="text" id="${f.id}" maxlength="${f.maxLength}" value="${esc(f.value)}"${f.placeholder ? ` placeholder="${esc(f.placeholder)}"` : ''} autocomplete="off">${small}</div>`;
   }
 }
 
 function itemHtml(i: Item): string {
   if (i.kind === 'pair') return `<div class="pair">${i.fields.map(fieldHtml).join('')}</div>`;
   if (i.kind === 'block') return `<div class="sub" id="blk-${i.id}">${i.items.map(itemHtml).join('')}</div>`;
+  if (i.kind === 'note') return `<p class="note" id="${i.id}" role="status" aria-live="polite"></p>`;
   return fieldHtml(i);
 }
 
@@ -96,7 +110,12 @@ export function readValues(groups: readonly Group[]): Values {
     const e = input(f.id);
     if (!e) continue;
     if (f.kind === 'check') out[f.id] = (e as HTMLInputElement).checked;
-    else if (f.kind === 'select') out[f.id] = typeof f.value === 'number' ? Number(e.value) : e.value;
+    else if (f.kind === 'text') {
+      const t = cleanText(f, e.value);
+      // Show what is kept, so nothing is held that the reader cannot see.
+      if (t !== e.value.trim()) e.value = t;
+      out[f.id] = t;
+    } else if (f.kind === 'select') out[f.id] = typeof f.value === 'number' ? Number(e.value) : e.value;
     else out[f.id] = e.value.trim() === '' ? NaN : Number(e.value);
   }
   return out;

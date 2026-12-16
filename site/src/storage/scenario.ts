@@ -7,12 +7,14 @@
  */
 import {
   labRanges,
+  onPrem,
   onPremRanges,
   PAGE_DEFAULTS,
   rcPageValues,
   rcRanges,
   rcValue,
   type LabScenario,
+  type OnPremKey,
   type OnPremValues,
   type RangeOverrides,
   type RcPageValues,
@@ -23,12 +25,31 @@ import {
 } from '@lading/model';
 import type { Values } from '../shell/fields.ts';
 import { PRESETS, presetIndex } from './data.ts';
+import type { OnPremRangeInput } from './fields.ts';
 import { labPage } from './lab.ts';
 import { rcPage } from './recompute.ts';
 
 const presetOf = (id: string) => PRESETS.find((p) => p.id === id);
 
-export function labScenario(v: Values, presetId: string, op: OnPremValues | null): LabScenario {
+export type OnPremGiven = Partial<Record<OnPremKey, { lax: number; conservative: number; source: string }>>;
+
+/**
+ * Lax is the cheaper end and conservative the dearer one. Which end of an on-prem figure
+ * is cheaper is not always plain (a longer refresh buys fewer times but for a higher
+ * peak), so each range is placed by pricing the build-up at its two ends on the lab's
+ * stored volume, the other figures as entered.
+ */
+export function onPremGiven(given: Partial<Record<OnPremKey, OnPremRangeInput>>, op: OnPremValues, stored: ArrayLike<number>): OnPremGiven {
+  const out: OnPremGiven = {};
+  for (const [k, g] of Object.entries(given) as [OnPremKey, OnPremRangeInput][]) {
+    const at = (x: number) => onPrem({ ...op, [k]: x }, stored).equivalents.total;
+    const loCheaper = at(g.lo) <= at(g.hi);
+    out[k] = { lax: loCheaper ? g.lo : g.hi, conservative: loCheaper ? g.hi : g.lo, source: g.source };
+  }
+  return out;
+}
+
+export function labScenario(v: Values, presetId: string, op: OnPremValues | null, opRanges: OnPremGiven = {}): LabScenario {
   const lab = labPage(v);
   const preset = presetOf(presetId);
   const overrides: RangeOverrides = {};
@@ -42,7 +63,7 @@ export function labScenario(v: Values, presetId: string, op: OnPremValues | null
     replica: Boolean(v['replica']),
     ranges: labRanges(lab, overrides),
     priceChange: presetIndex.priceChangePerYear,
-    ...(op ? { onPrem: { values: op, ranges: onPremRanges(op) } } : {}),
+    ...(op ? { onPrem: { values: op, ranges: onPremRanges(op, opRanges) } } : {}),
   };
 }
 

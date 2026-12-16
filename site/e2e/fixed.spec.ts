@@ -9,6 +9,7 @@ import {
   labParamsFromPage,
   labRanges,
   onPrem,
+  onPremRanges,
   rcMonteCarlo,
   rcPageValues,
   rcRanges,
@@ -130,4 +131,64 @@ test('the on-prem build-up gets a row in the table', async ({ page }) => {
   const cells = page.locator('#fx-table [data-approach="onprem"] td');
   await expect(cells.nth(1)).toContainText(money(want.flatAnnual));
   await expect(cells.nth(4)).toContainText(money(want.perTBYrPeak ?? NaN));
+});
+
+test('on-prem ranges widen its band as the model does, with their sources, and round-trip through the URL', async ({ page }) => {
+  const OP: OnPremValues = { rawPerTB: 30, usable: 80, secondCopy: 0, refreshYears: 5, headroom: 20, supportPct: 10, fteShare: 0.1, fteCost: 150000, powerSpace: 15 };
+  await page.goto('./');
+  await page.locator('#grp-comparison summary').click();
+  await page.locator('label[for="cmp-build"]').click();
+  for (const [k, v] of Object.entries(OP)) if (k !== 'secondCopy') await page.locator(`#op${k.charAt(0).toUpperCase()}${k.slice(1)}`).fill(String(v));
+  await page.locator('#opRanges').check();
+  await page.locator('#opLoRawPerTB').fill('20');
+  await page.locator('#opHiRawPerTB').fill('45');
+  await page.locator('#opSrcRawPerTB').fill('vendor quote, 2026');
+  // Usable share: entered high-to-low; the page orders the ends itself.
+  await page.locator('#opLoUsable').fill('90');
+  await page.locator('#opHiUsable').fill('70');
+  // A range that leaves out the value entered stays fixed and says so.
+  await page.locator('#opLoSupportPct').fill('12');
+  await page.locator('#opHiSupportPct').fill('15');
+  await expect(page.locator('#op-ranges-note')).toHaveText(
+    '2 of 9 figures carry a range into the band. Support (% a year): 12–15 does not contain the value entered, 10; fixed at it.',
+  );
+  await ready(page, 'fixed');
+
+  // The model in Node, on the same draws: lax is the cheaper end.
+  const p = preset(index.order[0] ?? 'general');
+  const ranges = onPremRanges(OP, {
+    rawPerTB: { lax: 20, conservative: 45, source: 'vendor quote, 2026' },
+    usable: { lax: 90, conservative: 70, source: 'entered on the page; no source given' },
+  });
+  const mc = labMonteCarlo({ ...scenario(p), onPrem: { values: OP, ranges } }, rates, opts());
+  const band = mc.onPrem?.flatAnnual;
+  if (!band) throw new Error('no on-prem band');
+  expect(band.upper).toBeGreaterThan(band.lower);
+  const cell = page.locator('#fx-table [data-approach="onprem"] td').nth(1);
+  await expect(cell).toContainText(`${money(band.lower)}–${money(band.upper)}`);
+
+  // The working lists each range with its source.
+  await page.locator('[data-math="fx"] summary').click();
+  const raw = page.locator('#fx-math table.ranges tr', { hasText: 'On-prem: Purchase price per raw TB' });
+  await expect(raw).toContainText('$20');
+  await expect(raw).toContainText('$45');
+  await expect(raw).toContainText('vendor quote, 2026');
+  await expect(page.locator('#fx-math table.ranges tr', { hasText: 'On-prem: Usable share of raw capacity' })).toContainText('90%');
+
+  // A twelve-digit run typed into a source is removed before it reaches the URL.
+  // Built at run time, so no 12-digit literal sits in the repo (check:repo).
+  await page.locator('#opSrcUsable').fill(`ticket ${'7'.repeat(12)}`);
+  await page.locator('#opSrcUsable').dispatchEvent('input', { bubbles: true });
+  await expect(page.locator('#opSrcUsable')).toHaveValue('ticket');
+  await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
+  const url = page.url();
+  expect(url).not.toMatch(/\d{12}/);
+  expect(url).toContain('opSrcRawPerTB=vendor+quote%2C+2026');
+
+  const fresh = await page.context().newPage();
+  await fresh.goto(url);
+  await ready(fresh, 'fixed');
+  await expect(fresh.locator('#opSrcRawPerTB')).toHaveValue('vendor quote, 2026');
+  await expect(fresh.locator('#op-ranges-note')).toHaveText(await page.locator('#op-ranges-note').innerText());
+  await expect(fresh.locator('#fx-table [data-approach="onprem"] td').nth(1)).toHaveText((await cell.textContent()) ?? '');
 });
