@@ -169,6 +169,13 @@ All notable changes to this project are documented here. The format follows
   line's usage type and each offer's publication date. New entries cover
   the fixed equivalents and bands, across domains and the on-prem build-up
   (#33).
+- Settings as a file: "Download settings" writes every input, open group,
+  portfolio row, saved scenario, tier view and band setting as versioned
+  JSON (`lading-settings`, version 1), with the rate offers it was made
+  against and the totals it gave. "Load settings" reads one back through the
+  URL's checks, reports unknown fields and refused values, and when the
+  rates differ shows each total then and now. "Add rows from a settings
+  file" adds a file's inputs and saved scenarios as portfolio rows (#48).
 
 ### Changed
 

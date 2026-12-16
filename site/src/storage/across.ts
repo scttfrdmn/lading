@@ -85,7 +85,10 @@ export const ACROSS_RAIL_EXTRA = `
   <div class="chips">
     <button type="button" class="chip" id="pf-add">Add a domain</button>
     <button type="button" class="chip" id="pf-save">Add the current inputs as a row</button>
+    <button type="button" class="chip" id="pf-import">Add rows from a settings file…</button>
+    <input type="file" id="pf-file" accept=".json,application/json" aria-label="Settings file to add as portfolio rows" hidden>
   </div>
+  <div class="settings-note" id="pf-import-note" role="status" aria-live="polite"></div>
   <small id="pf-rows-s">Each lab is drawn on its own; the price change is drawn once and shared. The band settings and seed are the fixed-cost section’s.</small>
 </div>`;
 
