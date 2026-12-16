@@ -92,9 +92,20 @@ All notable changes to this project are documented here. The format follows
 - `rates/spot.json`: dated Spot snapshots, newest first, in USD per
   instance-hour for the 12 recompute instance types. The first is the
   reference artifact's, looked up 2026-10-12; hpc7g has no Spot (#25).
+- The model reads the rate files: `s3Rates()` and `resources()` turn
+  `rates/us-east-1.json` and `rates/spot.json` into model inputs, and every
+  billed line item carries its service code, usage type and operation. The
+  golden suite and all model tests run on the pinned reference rates.
+  `tools/rates-report.ts` (`npm run rates:report`) tables two rate files
+  old → new, line by line, with the change in each preset's totals, fixed
+  equivalents and keep-or-recompute figures (#24).
 
 ### Changed
 
+- Intelligent-Tiering PUTs are priced from their own line (`putIt`,
+  `Requests-INT-Tier1`) and the second copy from Deep Archive in its own
+  Region (`replicaDa`, us-west-2); both equal the rates the reference used,
+  so no total moves (#24).
 - `simLab` computes each month's cohort sums from prefix sums by arrival
   month (O(M) instead of O(M²)), writes tier quantities in place, and takes
   `{ panels: false }` to skip the display series; about 2x faster, golden

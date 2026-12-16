@@ -13,14 +13,18 @@ import {
   type Portfolio,
   type Preset,
   type PresetIndex,
+  type RateFile,
   type RcScenario,
-  type Resource,
-  type S3Rates,
+  type SpotFile,
+  resources as toResources,
+  s3Rates,
 } from '../../packages/model/src/index.ts';
 
 const read = <T>(f: string): T => JSON.parse(readFileSync(new URL(`../../${f}`, import.meta.url), 'utf8')) as T;
 const index = read<PresetIndex>('presets/index.json');
-const { RATE: rates, RES: resources } = read<{ RATE: S3Rates; RES: Resource[] }>('fixtures/golden/tables.json');
+const rateFile = read<RateFile>('rates/us-east-1.json');
+const rates = s3Rates(rateFile);
+const resources = toResources(rateFile, read<SpotFile>('rates/spot.json'));
 const preset = read<Preset>(`presets/${index.order[0] ?? ''}.json`);
 const opts: McOptions = { seed: 20261214 };
 

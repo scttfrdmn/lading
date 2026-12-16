@@ -8,11 +8,11 @@
  */
 import { expect, test } from '@playwright/test';
 import { readFileSync } from 'node:fs';
-import { DEFAULT_DRAWS, labRanges, type LabScenario, type Portfolio, type Preset, type PresetIndex, type S3Rates } from '../../packages/model/src/index.ts';
+import { DEFAULT_DRAWS, labRanges, type LabScenario, type Portfolio, type Preset, type PresetIndex, type RateFile, s3Rates } from '../../packages/model/src/index.ts';
 
 const read = <T>(f: string): T => JSON.parse(readFileSync(new URL(`../../${f}`, import.meta.url), 'utf8')) as T;
 const index = read<PresetIndex>('presets/index.json');
-const rates = read<{ RATE: S3Rates }>('fixtures/golden/tables.json').RATE;
+const rates = s3Rates(read<RateFile>('rates/us-east-1.json'));
 const scenarios = index.order.map((id) => {
   const p = read<Preset>(`presets/${id}.json`);
   return { id, scenario: { lab: p.lab, ranges: labRanges(p.lab, p.ranges), priceChange: index.priceChangePerYear } satisfies LabScenario };

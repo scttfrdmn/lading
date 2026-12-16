@@ -19,8 +19,8 @@ import {
   type OnPremValues,
   type Preset,
   type PresetIndex,
-  type S3Rates,
 } from '../src/index.ts';
+import { referenceRates } from './rates.ts';
 
 // Test figures only: the model and the page carry no on-prem defaults (SPEC §4.7).
 const v: OnPremValues = {
@@ -125,7 +125,7 @@ describe('ranges and bands', () => {
   const read = <T>(f: string): T => JSON.parse(readFileSync(new URL(`../../../${f}`, import.meta.url), 'utf8')) as T;
   const index = read<PresetIndex>('presets/index.json');
   const p = read<Preset>('presets/genomics.json');
-  const rates = read<{ RATE: S3Rates }>('fixtures/golden/tables.json').RATE;
+  const rates = referenceRates;
   const lab: LabScenario = { lab: p.lab, ranges: labRanges(p.lab, p.ranges), priceChange: index.priceChangePerYear };
 
   it('inputs without a range are fixed and say so', () => {

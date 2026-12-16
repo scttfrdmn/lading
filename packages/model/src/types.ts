@@ -1,13 +1,15 @@
 // Copyright 2026 Scott Friedman. Licensed under the Apache License, Version 2.0.
 
+import type { S3RateKey } from './ratefile.ts';
+
 /** 1 TB = 1,024 GB, as S3 bills. */
 export const GB_PER_TB = 1024;
 
 /**
  * S3 and Glacier rates the storage and recompute models read, in USD.
- * Key names follow the reference artifact's RATE table so golden tests can pass it
- * straight in; from 0.4.0 these values come from rates/us-east-1.json (#24).
- * Nothing in the model package holds a price of its own.
+ * Key names follow the reference artifact's RATE table. s3Rates() builds this from a
+ * rate file (rates/us-east-1.json, or the pinned rates/reference/us-east-1.json the
+ * golden suite uses, #24). Nothing in the model package holds a price of its own.
  */
 export type S3Rates = {
   /** S3 Standard (and IT Frequent) $/GB-month, first tier. */
@@ -32,11 +34,20 @@ export type S3Rates = {
   putStd: number;
   /** PUT to GIR, $/request. */
   putGir: number;
+  /** PUT to Intelligent-Tiering, $/request: its own usage type, Requests-INT-Tier1. */
+  putIt: number;
   /** Inter-Region transfer $/GB (replica). */
   xfer: number;
-  /** CargoShip archive chunk size, MB. */
+  /** Deep Archive $/GB-month in the second copy's Region (the reference used `da`). */
+  replicaDa: number;
+  /** CargoShip archive chunk size, MB. Not a price. */
   chunkMB: number;
+  /** Where each rate came from; line items carry it (SPEC §4.2, §6.2). Absent: lines carry none. */
+  refs?: Partial<Record<S3RateKey, RateRef>>;
 };
+
+/** The Price List fields a line item needs to be entered in the Pricing Calculator. */
+export type RateRef = { serviceCode: string; usageType: string; operation: string };
 
 /** Lab inputs, as the reference's readLab() returns them (percentages already as fractions). */
 export type LabParams = {
@@ -91,8 +102,8 @@ export type Component = 'storage' | 'monitoring' | 'reread' | 'put';
  * `rate` (year 1) and `discount` are constant over the run;
  * cost[m] = quantity[m] × rate × priceIndex[m] × discount, where priceIndex is 1 unless
  * a price change per year is simulated (campus lines are never indexed).
- * serviceCode / usageType / operation come from rates.json (#24); absent for campus,
- * naive and model-derived lines (IT re-warm).
+ * serviceCode / usageType / operation come from the rate file through S3Rates.refs
+ * (#24); absent for campus, naive and model-derived lines (IT re-warm).
  */
 export type LineSeries = {
   /** Stable id, e.g. 'it.fa.storage.t1', 'cs.gir.retrieval'. */

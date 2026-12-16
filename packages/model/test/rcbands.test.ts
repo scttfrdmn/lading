@@ -17,15 +17,14 @@ import {
   type Preset,
   type PresetIndex,
   type RcScenario,
-  type Resource,
-  type S3Rates,
 } from '../src/index.ts';
+import { referenceRates, referenceResources } from './rates.ts';
 
 const read = <T>(f: string): T => JSON.parse(readFileSync(new URL(`../../../${f}`, import.meta.url), 'utf8')) as T;
 const index = read<PresetIndex>('presets/index.json');
 const presets = index.order.map((id) => read<Preset>(`presets/${id}.json`));
-const tables = read<{ RATE: S3Rates; RES: Resource[] }>('fixtures/golden/tables.json');
-const { RATE: rates, RES: resources } = tables;
+const rates = referenceRates;
+const resources = referenceResources;
 const scenario = (p: Preset, page: { spot?: boolean } = {}): RcScenario => {
   const values = rcPageValues(p, page);
   return { values, ranges: rcRanges(values, p.recomputeRanges) };

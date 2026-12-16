@@ -16,6 +16,7 @@ import {
   type Resource,
   type S3Rates,
 } from '../src/index.ts';
+import { referenceRates, referenceResources } from './rates.ts';
 
 const REL = 1e-9;
 const load = <T>(f: string): T => JSON.parse(readFileSync(new URL(`../../../fixtures/golden/${f}`, import.meta.url), 'utf8')) as T;
@@ -31,7 +32,7 @@ type StdCase = { enterprise: boolean; gb: number; cost: number };
 const ref = (p: LabParams): LabParams => ({ ...p, expiredShare: 1 });
 
 const tables = load<Tables>('tables.json');
-const rates = tables.RATE;
+const rates = referenceRates;
 const lab = load<Cases<LabCase>>('lab.json').cases;
 const rc = load<Cases<RcCase>>('rc.json').cases;
 const std = load<Cases<StdCase>>('stdcost.json').cases;
@@ -80,7 +81,7 @@ describe('simLab matches the reference', () => {
 
 describe('recompute matches the reference', () => {
   it.each(rc.map((c) => [c.id, c] as const))('%s', (_id, c) => {
-    check(recompute(c.p, tables.RES, rates), c.out, c.id);
+    check(recompute(c.p, referenceResources, rates), c.out, c.id);
   });
 });
 
