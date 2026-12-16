@@ -2,9 +2,13 @@
 import { DEFAULT_DRAWS, MODEL_ID } from '@lading/model';
 import './fonts.ts';
 import { MonteCarloPool } from './montecarlo.ts';
+import { mountStorage } from './storage/page.ts';
 
-// Placeholder: proves the site bundles the model package. The page itself lands in 0.5.0.
+// The model this page shows; the shell is model-agnostic (CLAUDE.md rule 9).
 document.documentElement.dataset['model'] = MODEL_ID;
+const app = document.getElementById('app');
+if (!app) throw new Error('index.html has no #app');
+mountStorage(app);
 
 // Hook for the e2e checks and the worker benchmark (#14, #16, #18, #20); the page uses the same pool.
 let pool: MonteCarloPool | undefined;
