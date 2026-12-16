@@ -163,3 +163,9 @@ details.math table{font-size:12.5px}
 details.math th:first-child,details.math td:first-child{min-width:16em}
 details.math td small{color:var(--muted);font-size:11.5px}
 details.math ul{margin:0;padding-left:18px;display:flex;flex-direction:column;gap:4px;color:var(--ink2)}
+/* Rates and assumptions (#33): a line's usage type under its name; prose cells across the value columns. */
+.sheet td small{color:var(--muted);font-size:11.5px}
+.sheet td small code{font-size:11px;padding:0 3px;overflow-wrap:anywhere}
+.sheet td.wide{font-size:12.5px;color:var(--ink2)}
+.sheet th,.sheet td{padding:6px 7px}
+.sheet th:first-child,.sheet td:first-child{min-width:10em}

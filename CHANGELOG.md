@@ -161,6 +161,14 @@ All notable changes to this project are documented here. The format follows
   worked through; the ranges each band draws from, with their sources; and
   the recompute price and storage per class. Open toggles stay open as
   inputs change (#32).
+- "Rates and assumptions" and "Tools the figures assume", from the
+  reference's sections, with jump links. The prose lives in
+  `site/content/methodology.md` and `tools.md`. Every price in it is a token
+  filled from `rates/us-east-1.json`; a test fails on a typed dollar figure.
+  The S3 and compute tables are generated from the rate file, with each
+  line's usage type and each offer's publication date. New entries cover
+  the fixed equivalents and bands, across domains and the on-prem build-up
+  (#33).
 
 ### Changed
 
