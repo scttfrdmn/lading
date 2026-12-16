@@ -14,25 +14,28 @@ type Base = { id: string; label: string; small?: string };
 export type RangeField = Base & { kind: 'range'; min: number; max: number; step: number; value: number; out: (v: number) => string };
 export type SelectField = Base & { kind: 'select'; options: readonly (readonly [number | string, string])[]; value: number | string };
 export type CheckField = Base & { kind: 'check'; value: boolean };
-export type NumberField = Base & { kind: 'number'; min: number; step: number; value: number; inputmode: 'numeric' | 'decimal' };
+/** `value` NaN starts the field blank; a blank field reads back as NaN. */
+export type NumberField = Base & { kind: 'number'; min: number; max?: number; step: number; value: number; inputmode: 'numeric' | 'decimal' };
 export type SegField = Base & { kind: 'seg'; options: readonly (readonly [string, string])[]; value: string };
 export type Field = RangeField | SelectField | CheckField | NumberField | SegField;
 /** Two fields side by side, as the reference sets vCPUs and hours. */
 export type Pair = { kind: 'pair'; fields: [Field, Field] };
-export type Item = Field | Pair;
+/** Items shown only while `when` holds for the current values, e.g. one branch of a choice. */
+export type Block = { kind: 'block'; id: string; items: Item[]; when: (v: Values) => boolean };
+export type Item = Field | Pair | Block;
 
 export type Group = {
   id: string;
   title: string;
   items: Item[];
-  /** 'heading': an <h4> over the fields; 'details': a collapsible group, as the reference's Advanced. */
-  as: 'heading' | 'details';
+  /** 'heading': an <h4> over the fields; 'details': a collapsible group, as the reference's Advanced; 'plain': the fields alone. */
+  as: 'heading' | 'details' | 'plain';
   open?: boolean;
   /** What the group holds, shown on its summary line so a closed group still says it. */
   summary?: (v: Values) => string;
 };
 
-export const fieldsOf = (items: readonly Item[]): Field[] => items.flatMap((i) => (i.kind === 'pair' ? i.fields : [i]));
+export const fieldsOf = (items: readonly Item[]): Field[] => items.flatMap((i) => (i.kind === 'pair' ? i.fields : i.kind === 'block' ? fieldsOf(i.items) : [i]));
 export const groupFields = (groups: readonly Group[]): Field[] => groups.flatMap((g) => fieldsOf(g.items));
 
 export function defaults(groups: readonly Group[]): Values {
@@ -51,7 +54,7 @@ function fieldHtml(f: Field): string {
     case 'check':
       return `<label class="check"><input type="checkbox" id="${f.id}"${f.value ? ' checked' : ''}> <span id="${f.id}-l">${esc(f.label)}${f.small ? `<br><small style="font-weight:400">${f.small}</small>` : ''}</span></label>`;
     case 'number':
-      return `<div class="field"><label for="${f.id}" id="${f.id}-l">${esc(f.label)}</label><input type="number" id="${f.id}" min="${f.min}" step="${f.step}" value="${f.value}" inputmode="${f.inputmode}">${small}</div>`;
+      return `<div class="field"><label for="${f.id}" id="${f.id}-l">${esc(f.label)}</label><input type="number" id="${f.id}" min="${f.min}"${f.max === undefined ? '' : ` max="${f.max}"`} step="${f.step}"${Number.isNaN(f.value) ? '' : ` value="${f.value}"`} inputmode="${f.inputmode}">${small}</div>`;
     case 'seg':
       return `<div class="field"><span class="lab" id="${f.id}-l">${esc(f.label)}</span><div class="seg" role="radiogroup" aria-labelledby="${f.id}-l">${f.options
         .map(([v, l]) => `<input type="radio" name="${f.id}" id="${f.id}-${v}" value="${esc(v)}"${v === f.value ? ' checked' : ''}><label for="${f.id}-${v}">${esc(l)}</label>`)
@@ -60,16 +63,22 @@ function fieldHtml(f: Field): string {
 }
 
 function itemHtml(i: Item): string {
-  return i.kind === 'pair' ? `<div class="pair">${i.fields.map(fieldHtml).join('')}</div>` : fieldHtml(i);
+  if (i.kind === 'pair') return `<div class="pair">${i.fields.map(fieldHtml).join('')}</div>`;
+  if (i.kind === 'block') return `<div class="sub" id="blk-${i.id}">${i.items.map(itemHtml).join('')}</div>`;
+  return fieldHtml(i);
 }
+
+const blocksOf = (items: readonly Item[]): Block[] => items.flatMap((i) => (i.kind === 'block' ? [i, ...blocksOf(i.items)] : []));
 
 /** The rail's groups, in the reference's markup. */
 export function railHtml(groups: readonly Group[]): string {
   return groups
     .map((g, n) => {
       const body = g.items.map(itemHtml).join('');
-      if (g.as === 'heading') return `<h4${n === 0 ? ' style="border-top:0;padding-top:0"' : ''} id="grp-${g.id}">${esc(g.title)}</h4>${body}`;
-      return `<details class="adv" id="grp-${g.id}" data-group="${g.id}"${g.open ? ' open' : ''}><summary><span class="t">${esc(g.title)}</span><span class="sv" id="grp-${g.id}-sv"></span></summary><div class="inner">${body}</div></details>`;
+      const first = n === 0 ? ' style="border-top:0;padding-top:0"' : '';
+      if (g.as === 'plain') return body;
+      if (g.as === 'heading') return `<h4${first} id="grp-${g.id}">${esc(g.title)}</h4>${body}`;
+      return `<details class="adv" id="grp-${g.id}" data-group="${g.id}"${g.open ? ' open' : ''}${first}><summary><span class="t">${esc(g.title)}</span><span class="sv" id="grp-${g.id}-sv"></span></summary><div class="inner">${body}</div></details>`;
     })
     .join('');
 }
@@ -88,7 +97,7 @@ export function readValues(groups: readonly Group[]): Values {
     if (!e) continue;
     if (f.kind === 'check') out[f.id] = (e as HTMLInputElement).checked;
     else if (f.kind === 'select') out[f.id] = typeof f.value === 'number' ? Number(e.value) : e.value;
-    else out[f.id] = Number(e.value);
+    else out[f.id] = e.value.trim() === '' ? NaN : Number(e.value);
   }
   return out;
 }
@@ -106,12 +115,16 @@ export function writeValues(groups: readonly Group[], v: Values): void {
     const e = input(f.id);
     if (!e) continue;
     if (f.kind === 'check') (e as HTMLInputElement).checked = Boolean(x);
-    else e.value = String(x);
+    else e.value = typeof x === 'number' && Number.isNaN(x) ? '' : String(x);
   }
 }
 
-/** Refreshes every range output and every group summary from the current values. */
+/** Refreshes every range output, block visibility and group summary from the current values. */
 export function refreshOutputs(groups: readonly Group[], v: Values): void {
+  for (const b of groups.flatMap((g) => blocksOf(g.items))) {
+    const e = document.getElementById(`blk-${b.id}`);
+    if (e) e.hidden = !b.when(v);
+  }
   for (const f of groupFields(groups)) {
     if (f.kind !== 'range') continue;
     const o = document.getElementById(`${f.id}-o`);

@@ -6,12 +6,13 @@
  * list-price estimate, "where the bytes sit" panels and "where the money goes" table.
  * Wording and arithmetic follow the reference's renderLab.
  */
-import { labParamsFromPage, simLab, type Approach, type LabParams, type LabPageValues, type LabResult, PAGE_KEYS } from '@lading/model';
+import { labParamsFromPage, onPrem, simLab, type Approach, type LabParams, type LabPageValues, type LabResult, type OnPremResult, PAGE_KEYS } from '@lading/model';
 import { drawChart, legend, type ChartConfig } from '../shell/chart.ts';
 import { $, esc } from '../shell/dom.ts';
 import type { Values } from '../shell/fields.ts';
 import { axisMoney, money, num, rate, tb, yrs } from '../shell/format.ts';
 import { rates } from './data.ts';
+import { onPremValues, usesOnPrem } from './fields.ts';
 
 export const LAB: { k: Approach; name: string; short: string; color: string; dash?: boolean }[] = [
   { k: 'naive', name: 'Final size × Standard list price × whole horizon', short: 'List-price estimate', color: 'var(--ref)', dash: true },
@@ -35,13 +36,14 @@ export const LAB_RESULTS_HTML = `
   <div class="block">
     <h3 id="lab-bars-title">Total over the period</h3>
     <div class="bars" id="lab-bars"></div>
+    <p class="cap" id="lab-onprem" hidden></p>
     <p class="cap" id="lab-ceiling"></p>
   </div>
   <div class="block">
     <h3>Monthly bill as the data accumulates</h3>
     <div class="legend" id="lab-legend"></div>
     <div class="chart" id="lab-chart"></div>
-    <p class="cap">The dashed line is the usual estimate: final size at the Standard list price, charged from the first month.</p>
+    <p class="cap" id="lab-chart-cap">The dashed line is the usual estimate: final size at the Standard list price, charged from the first month.</p>
   </div>
   <div class="block">
     <div class="head">
@@ -70,10 +72,15 @@ type TierPanel = { name: string; rate: string; color: string; tb: number[]; cost
 let labCfg: ChartConfig | null = null;
 let tierCfgs: { xt: ChartConfig['xticks']; n: number; it: TierPanel[]; cs: TierPanel[]; p: LabParams } | null = null;
 
+const CHART_CAP = 'The dashed line is the usual estimate: final size at the Standard list price, charged from the first month.';
+const ONPREM = { name: 'On-prem build-up on the stored volume', color: 'var(--s4)' };
+
 /** Renders the results column; returns the run so other sections can reuse it. */
-export function renderLab(v: Values): { p: LabParams; o: LabResult } {
+export function renderLab(v: Values): { p: LabParams; o: LabResult; op: OnPremResult | null } {
   const p = labParams(v),
     o = simLab(p, rates),
+    opv = usesOnPrem(v) ? onPremValues(v) : null,
+    op = opv ? onPrem(opv, o.stored) : null,
     oc = simLab({ ...p, reread: 12 }, rates);
   const nv = o.naive.total,
     pct = (x: number) => Math.round((x / nv) * 100) + '%',
@@ -116,8 +123,9 @@ export function renderLab(v: Values): { p: LabParams; o: LabResult } {
       'At this file size the per-object monitoring fee is a visible share of the Intelligent-Tiering bill. Packed archives have about ' + num((rates.chunkMB * 1024) / p.objKB) + ' times fewer objects.';
   } else note.hidden = true;
   $('lab-bars-title').textContent = 'Total over ' + yrs(H) + (p.hold > 0 ? ' (' + yrs(p.years) + ' active, ' + yrs(p.hold) + ' held)' : '');
-  const rows = LAB.filter((L) => L.k !== 'campus' || p.campus > 0);
-  const maxv = Math.max(...rows.map((L) => o[L.k].total));
+  const rows = LAB.filter((L) => L.k !== 'campus' || (p.campus > 0 && !usesOnPrem(v)));
+  const maxv = Math.max(...rows.map((L) => o[L.k].total), op ? op.equivalents.total : 0);
+  const fill = (total: number, color: string) => `<div class="track"><div class="fill" style="width:${Math.max(0.3, (total / maxv) * 100).toFixed(2)}%;background:${color}"></div></div>`;
   $('lab-bars').innerHTML = rows
     .map((L) => {
       const r = o[L.k],
@@ -128,9 +136,9 @@ export function renderLab(v: Values): { p: LabParams; o: LabResult } {
           ? 'what the usual back-of-envelope figure assumes'
           : pct(r.total) + ' of the estimate · ' + money(end) + ' a month at the end of the active period · ' + money((end * 12) / Math.max(last, 1e-9)) + ' per TB-year';
       if (p.hold > 0 && L.k !== 'naive') sub += ' · ' + money(r.tail) + ' of it in the ' + yrs(p.hold) + ' held';
-      return `<div class="bar-row" data-approach="${L.k}"><span class="name">${esc(L.name)}</span><span class="amt">${money(r.total)}</span><div class="track"><div class="fill" style="width:${Math.max(0.3, (r.total / maxv) * 100).toFixed(2)}%;background:${L.color}"></div></div><span class="sub">${sub}</span></div>`;
+      return `<div class="bar-row" data-approach="${L.k}"><span class="name">${esc(L.name)}</span><span class="amt">${money(r.total)}</span>${fill(r.total, L.color)}<span class="sub">${sub}</span></div>`;
     })
-    .join('');
+    .join('') + (op ? onPremBar(op, p, o, nv, fill) : '');
   $('lab-ceiling').textContent =
     'Ceiling: if every byte older than 90 days were restored every month, Intelligent-Tiering would cost ' +
     money(oc.it.total) +
@@ -143,6 +151,8 @@ export function renderLab(v: Values): { p: LabParams; o: LabResult } {
   const series = rows.map((L) => ({ name: L.short, color: L.color, dash: !!L.dash, values: o[L.k].monthly }));
   labCfg = { n: o.M, series, xticks: xt, xlabel: 'End of year', label: 'Monthly storage bill over time for each approach', tipTitle: (j) => 'Month ' + (j + 1) };
   legend($('lab-legend'), series);
+  $('lab-chart-cap').textContent =
+    CHART_CAP + (op ? ' The on-prem build-up is left out of this chart: each hardware purchase lands in a single month. Its total is above.' : '');
   drawChart($('lab-chart'), labCfg);
   const col = (a: number[][], i: number) => a.map((t) => t[i] as number);
   const gbMo = (x: number) => rate(x) + '/GB-mo';
@@ -173,7 +183,25 @@ export function renderLab(v: Values): { p: LabParams; o: LabResult } {
     })
     .join('');
   $('lab-table').innerHTML = `<thead><tr>${cols}</tr></thead><tbody>${trs}</tbody>`;
-  return { p, o };
+  const pending = $('lab-onprem');
+  pending.hidden = !usesOnPrem(v) || op !== null;
+  pending.textContent = 'On-prem build-up: enter all eight figures under Comparison to add it here.';
+  return { p, o, op };
+}
+
+/** The on-prem build-up's bar: its total, and where the money sits by component. */
+function onPremBar(op: OnPremResult, p: LabParams, o: LabResult, nv: number, fill: (t: number, c: string) => string): string {
+  const total = op.equivalents.total,
+    sum = (a: number[], from = 0) => a.slice(from).reduce((x, y) => x + y, 0),
+    c = op.components,
+    n = op.purchases.length;
+  let sub =
+    Math.round((total / nv) * 100) +
+    '% of the estimate · ' +
+    `${n === 1 ? 'one purchase' : n + ' purchases'} ${money(sum(c.purchase))} · support ${money(sum(c.support))} · staff ${money(sum(c.staff))} · power and space ${money(sum(c.powerSpace))}` +
+    (op.equivalents.perTBYrStored === null ? '' : ' · ' + money(op.equivalents.perTBYrStored) + ' per TB-year stored');
+  if (p.hold > 0) sub += ' · ' + money(sum(op.monthly, o.N)) + ' of it in the ' + yrs(p.hold) + ' held';
+  return `<div class="bar-row" data-approach="onprem"><span class="name">${esc(ONPREM.name)}</span><span class="amt">${money(total)}</span>${fill(total, ONPREM.color)}<span class="sub">${sub}</span></div>`;
 }
 
 export function renderTier(): void {

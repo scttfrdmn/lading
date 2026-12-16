@@ -113,6 +113,13 @@ All notable changes to this project are documented here. The format follows
   (`site/src/shell/`: frame, input rails from field definitions, charts,
   formatting) mounts the storage model (`site/src/storage/`). Every preset's
   totals on the page equal the model's (#28).
+- Storage rail groups Data, Use, Lifecycle, Account, Advanced and Comparison
+  are collapsible, Data open, each closed group's summary line showing its
+  values ("5% restored a year, no working set, nothing derived"). The
+  on-prem build-up opens from Comparison in place of the campus rate: eight
+  figures, all blank until entered, then a bar with its total and its
+  purchase, support, staff, and power and space. Presets leave the on-prem
+  figures alone (#29).
 
 ### Changed
 
