@@ -21,6 +21,7 @@ import { LAB_RESULTS_HTML, redrawLab, renderLab, renderTier } from './lab.ts';
 import { FIRST_PRESET, PRESET_FIELD_IDS, labValuesFrom, rcValuesFrom } from './presetvalues.ts';
 import { RC_RESULTS_HTML, rcPage, redrawRc, renderRc } from './recompute.ts';
 import { fromParams, toParams, type UrlState } from './url.ts';
+import { contentSections } from './assumptions.ts';
 
 /**
  * Everything on the page that a person can set. `preset` is what the picker shows;
@@ -215,6 +216,8 @@ export function mountStorage(app: HTMLElement): void {
       { href: '#fixed', label: 'As a fixed cost' },
       { href: '#across', label: 'Across domains' },
       { href: '#recompute', label: 'Keep or recompute' },
+      { href: '#assumptions', label: 'Rates and assumptions' },
+      { href: '#tools', label: 'Tools the figures assume' },
     ],
     picker: { label: 'Start from a research domain', options: PRESETS.map((p) => ({ id: p.id, name: p.name })), customLabel: 'Custom values' },
     sections: [
@@ -250,6 +253,7 @@ export function mountStorage(app: HTMLElement): void {
         railHtml(RC_GROUPS) + rcChips(),
         RC_RESULTS_HTML,
       ),
+      ...contentSections(),
     ],
     footer: [
       'Sources: <a href="https://aws.amazon.com/s3/pricing/">Amazon S3 pricing</a> (billing rules), the <a href="https://aws.amazon.com/blogs/aws/new-aws-price-list-api/">AWS Price List</a> (every S3 and EC2 on-demand rate, with its publication date), <a href="https://instances.vantage.sh/">Vantage EC2 instance pricing</a> (the Spot snapshot), <a href="https://aws.amazon.com/blogs/publicsector/data-egress-waiver-available-for-eligible-researchers-and-institutions/">AWS Global Data Egress Waiver</a>, <a href="https://cargoship.app/">CargoShip documentation</a>, <a href="https://github.com/scttfrdmn/lith">lith</a>.',
