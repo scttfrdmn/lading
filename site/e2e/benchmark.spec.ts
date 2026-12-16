@@ -24,6 +24,8 @@ test.setTimeout(180_000);
 
 test('worker benchmark (SPEC §8 "Performance")', async ({ page }) => {
   await page.goto('./');
+  // The page computes its own bands on load; let them finish so they are not timed here.
+  for (const id of ['fixed', 'recompute']) await expect(page.locator(`#${id}`)).toHaveAttribute('data-bands', 'ready', { timeout: 30_000 });
   const note = (description: string) => {
     test.info().annotations.push({ type: 'benchmark', description });
     console.log(`benchmark: ${description}`);
@@ -33,7 +35,7 @@ test('worker benchmark (SPEC §8 "Performance")', async ({ page }) => {
     await window.__lading.monteCarlo(s, r, { seed: 1, draws: 16 });
     return performance.now() - t0;
   }, [scenarios[0]?.scenario as LabScenario, rates] as const);
-  note(`worker start-up and first request: ${startup.toFixed(0)} ms`);
+  note(`first request after the page's own bands (workers already started): ${startup.toFixed(0)} ms`);
   note(`pool: ${await page.evaluate(() => window.__lading.poolSize())} workers (${await page.evaluate(() => navigator.hardwareConcurrency)} cores reported)`);
 
   const wall = (draws: number, s: LabScenario) =>

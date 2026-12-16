@@ -4,20 +4,30 @@
  * shell's frame. The shell (frame, rails, charts, formatting) knows nothing about
  * storage; everything storage-specific is here and in the files beside it.
  */
-import { PAGE_DEFAULTS, PAGE_KEYS, rcPageValues, type LabPageValues, type PageKey, type Preset } from '@lading/model';
+import { DEFAULT_DRAWS, envelope, PAGE_DEFAULTS, PAGE_KEYS, rcPageValues, type LabPageValues, type PageKey, type Preset } from '@lading/model';
+import { workers } from '../pool.ts';
 import { $, esc } from '../shell/dom.ts';
 import { defaults, groupFields, railHtml, readValues, refreshOutputs, writeValues, type Values } from '../shell/fields.ts';
 import { longDate } from '../shell/format.ts';
+import { latest } from '../shell/latest.ts';
 import { pageHtml } from '../shell/page.ts';
-import { DATES, PRESETS, examples } from './data.ts';
-import { LAB_GROUPS, RC_GROUPS } from './fields.ts';
+import { DATES, PRESETS, RESOURCES, examples, rates } from './data.ts';
+import { LAB_GROUPS, RC_GROUPS, onPremValues, usesOnPrem } from './fields.ts';
+import { FIXED_GROUPS, FIXED_RESULTS_HTML, mcOptions, renderFixed, type FixedInputs } from './fixed.ts';
+import { labScenario, rcScenario } from './scenario.ts';
 import { LAB_RESULTS_HTML, redrawLab, renderLab, renderTier } from './lab.ts';
 import { RC_RESULTS_HTML, redrawRc, renderRc } from './recompute.ts';
 
-/** Everything on the page that a person can set. */
-export type StorageState = { preset: string; lab: Values; rc: Values };
+/**
+ * Everything on the page that a person can set. `preset` is what the picker shows;
+ * `basePreset` is the last preset applied, whose explicit ranges still hold for the
+ * inputs left at its values.
+ */
+export type StorageState = { preset: string; basePreset: string; lab: Values; fixed: Values; rc: Values };
 
-export const state: StorageState = { preset: PRESETS[0]?.id ?? 'custom', lab: defaults(LAB_GROUPS), rc: defaults(RC_GROUPS) };
+const first = PRESETS[0]?.id ?? 'custom';
+export const state: StorageState = { preset: first, basePreset: first, lab: defaults(LAB_GROUPS), fixed: defaults(FIXED_GROUPS), rc: defaults(RC_GROUPS) };
+let current: FixedInputs | null = null;
 
 /** What a preset or chip sets, as the reference's setLab: the lab inputs and its two checkboxes. The comparison and on-prem figures are the institution's and stay. */
 const PRESET_FIELDS = groupFields(LAB_GROUPS).filter((f) => (PAGE_KEYS as readonly string[]).includes(f.id) || f.id === 'enterprise' || f.id === 'replica');
@@ -49,13 +59,33 @@ const labChips = () =>
 const rcChips = () =>
   `<div class="presets"><h3>Examples</h3><div class="chips">${examples.recompute.map((e, i) => `<button type="button" class="chip" data-rc="${i}">${esc(e.label)}</button>`).join('')}</div></div>`;
 
+/** The bands for the latest inputs, from the worker pool; the envelope is quick and runs here. */
+const bands = latest(
+  async () => {
+    const s = labScenario(state.lab, state.basePreset, usesOnPrem(state.lab) ? onPremValues(state.lab) : null);
+    const opts = mcOptions(state.fixed);
+    const [mc, rc] = await Promise.all([workers().lab(s, rates, opts, DEFAULT_DRAWS), workers().recompute(rcScenario(state.rc, state.basePreset), RESOURCES, rates, opts)]);
+    return { mc: mc.result, rc: rc.result, env: envelope(s, rates, opts.discountRate ?? 0) };
+  },
+  (b) => {
+    if (!current) return;
+    current = { ...current, mc: b.mc, env: b.env };
+    renderFixed(state.fixed, current);
+    renderRc(state.rc, b.rc);
+  },
+);
+
 function render(): void {
   state.lab = readValues(LAB_GROUPS);
+  state.fixed = readValues(FIXED_GROUPS);
   state.rc = readValues(RC_GROUPS);
   refreshOutputs(LAB_GROUPS, state.lab);
+  refreshOutputs(FIXED_GROUPS, state.fixed);
   refreshOutputs(RC_GROUPS, state.rc);
-  renderLab(state.lab);
+  current = renderLab(state.lab);
+  renderFixed(state.fixed, current);
   renderRc(state.rc);
+  bands();
 }
 
 function markCustom(): void {
@@ -71,6 +101,7 @@ function applyPreset(id: string): void {
     return;
   }
   state.preset = d.id;
+  state.basePreset = d.id;
   $<HTMLSelectElement>('domain').value = d.id;
   writeValues(LAB_GROUPS, labValuesFrom(d.lab));
   writeValues(RC_GROUPS, rcValuesFrom(d, readValues(RC_GROUPS)));
@@ -87,6 +118,7 @@ export function mountStorage(app: HTMLElement): void {
     aside: "The point is the order of magnitude and where the money sits, not an exact bill. Enter your account's discounts under Account; the rest of the page is list price.",
     jump: [
       { href: '#storage', label: 'Storage bill over time' },
+      { href: '#fixed', label: 'As a fixed cost' },
       { href: '#recompute', label: 'Keep or recompute' },
     ],
     picker: { label: 'Start from a research domain', options: PRESETS.map((p) => ({ id: p.id, name: p.name })), customLabel: 'Custom values' },
@@ -98,6 +130,14 @@ export function mountStorage(app: HTMLElement): void {
         'Data arrives at a steady rate. Nobody declares an access pattern: the storage class reacts to what happens to the data, and the only decision made at write time is whether a file is a derived product that a pipeline can regenerate.',
         railHtml(LAB_GROUPS) + labChips(),
         LAB_RESULTS_HTML,
+      ),
+      sectionHtml(
+        'fixed',
+        'form-fixed',
+        'What it comes to as a fixed cost',
+        'S3 bills a different amount each month. Budgets, grant lines, campus rates and storage-array purchases are fixed amounts. Here each approach’s total over the whole period becomes a fixed equivalent, with a band from the inputs nobody knows exactly: how much data arrives, how cold it is, how often it is read, what happens to prices.',
+        railHtml(FIXED_GROUPS),
+        FIXED_RESULTS_HTML,
       ),
       sectionHtml(
         'recompute',
@@ -123,6 +163,9 @@ export function mountStorage(app: HTMLElement): void {
     });
     form.addEventListener('submit', (e) => e.preventDefault());
   }
+  // The fixed-cost rail reads the lab; it is not part of a preset, so it leaves the picker alone.
+  $('form-fixed').addEventListener('input', render);
+  $('form-fixed').addEventListener('submit', (e) => e.preventDefault());
   for (const id of ['tv-it', 'tv-cs', 'tm-tb', 'tm-cost']) $(id).addEventListener('change', renderTier);
   document.querySelectorAll<HTMLButtonElement>('[data-lab]').forEach((b) =>
     b.addEventListener('click', () => {

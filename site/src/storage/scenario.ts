@@ -1,0 +1,59 @@
+// Copyright 2026 Scott Friedman. Licensed under the Apache License, Version 2.0.
+/**
+ * The page's inputs → the uncertainty model's scenarios (SPEC §4.5). Ranges are the
+ * preset's explicit ones, with their sources, for inputs still at the preset's value;
+ * any input moved off it takes the default range rules around the new value, since a
+ * preset's range describes its own value and not the one typed in.
+ */
+import {
+  labRanges,
+  onPremRanges,
+  PAGE_DEFAULTS,
+  rcPageValues,
+  rcRanges,
+  rcValue,
+  type LabScenario,
+  type OnPremValues,
+  type RangeOverrides,
+  type RcPageValues,
+  type RcRangeOverrides,
+  type RcScenario,
+  type UncertainLabKey,
+  type UncertainRcKey,
+} from '@lading/model';
+import type { Values } from '../shell/fields.ts';
+import { PRESETS, presetIndex } from './data.ts';
+import { labPage } from './lab.ts';
+import { rcPage } from './recompute.ts';
+
+const presetOf = (id: string) => PRESETS.find((p) => p.id === id);
+
+export function labScenario(v: Values, presetId: string, op: OnPremValues | null): LabScenario {
+  const lab = labPage(v);
+  const preset = presetOf(presetId);
+  const overrides: RangeOverrides = {};
+  for (const [k, o] of Object.entries(preset?.ranges ?? {}) as [UncertainLabKey, NonNullable<RangeOverrides[UncertainLabKey]>][]) {
+    const at = (x: typeof lab) => x[k] ?? PAGE_DEFAULTS[k] ?? 0;
+    if (preset && at(lab) === at(preset.lab)) overrides[k] = o;
+  }
+  return {
+    lab,
+    enterprise: Boolean(v['enterprise']),
+    replica: Boolean(v['replica']),
+    ranges: labRanges(lab, overrides),
+    priceChange: presetIndex.priceChangePerYear,
+    ...(op ? { onPrem: { values: op, ranges: onPremRanges(op) } } : {}),
+  };
+}
+
+export function rcScenario(v: Values, presetId: string): RcScenario {
+  const values: RcPageValues = rcPage(v);
+  const preset = presetOf(presetId);
+  const overrides: RcRangeOverrides = {};
+  if (preset) {
+    const at = rcPageValues(preset, { horizon: values.horizon, spot: values.spot });
+    for (const [k, o] of Object.entries(preset.recomputeRanges ?? {}) as [UncertainRcKey, NonNullable<RcRangeOverrides[UncertainRcKey]>][])
+      if (rcValue(values, k) === rcValue(at, k) && values.res === at.res) overrides[k] = o;
+  }
+  return { values, ranges: rcRanges(values, overrides) };
+}

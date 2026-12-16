@@ -1,7 +1,8 @@
 // Copyright 2026 Scott Friedman. Licensed under the Apache License, Version 2.0.
 import { DEFAULT_DRAWS, MODEL_ID } from '@lading/model';
 import './fonts.ts';
-import { MonteCarloPool } from './montecarlo.ts';
+import type { MonteCarloPool } from './montecarlo.ts';
+import { workers } from './pool.ts';
 import { mountStorage } from './storage/page.ts';
 
 // The model this page shows; the shell is model-agnostic (CLAUDE.md rule 9).
@@ -11,8 +12,6 @@ if (!app) throw new Error('index.html has no #app');
 mountStorage(app);
 
 // Hook for the e2e checks and the worker benchmark (#14, #16, #18, #20); the page uses the same pool.
-let pool: MonteCarloPool | undefined;
-const workers = () => (pool ??= new MonteCarloPool());
 const hook = {
   monteCarlo: (scenario: Parameters<MonteCarloPool['lab']>[0], rates: Parameters<MonteCarloPool['lab']>[1], opts: Parameters<MonteCarloPool['lab']>[2]) =>
     workers().lab(scenario, rates, opts, opts.draws ?? DEFAULT_DRAWS),

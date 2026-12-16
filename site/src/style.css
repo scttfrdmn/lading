@@ -141,3 +141,6 @@ details.adv summary .sv{order:1;flex-basis:100%;font-size:12.5px;font-weight:400
 details.adv[open] summary .sv{display:none}
 .sub{display:flex;flex-direction:column;gap:14px}
 .sub[hidden]{display:none}
+.stat .bd,td .bd{font-family:var(--font-data);font-size:12px;font-weight:400;color:var(--muted)}
+#fx-table th:first-child,#fx-table td:first-child{min-width:9em}
+#fx-table th,#fx-table td{padding-inline:6px}

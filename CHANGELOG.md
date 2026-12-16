@@ -120,6 +120,16 @@ All notable changes to this project are documented here. The format follows
   figures, all blank until entered, then a bar with its total and its
   purchase, support, staff, and power and space. Presets leave the on-prem
   figures alone (#29).
+- "What it comes to as a fixed cost" section: stat tiles for the flat
+  annual budget and $/TB-yr at peak and stored, each with its band and
+  median; the count and three-way decision sentences; a table of the four
+  equivalents with bands for Standard, Intelligent-Tiering, CargoShip
+  archives and the on-prem build-up, with when each one's spend reaches a
+  fixed purchase; and the worst-case envelope, labelled as such. Its rail sets
+  the approach, a fixed price to compare, the 80 % / 90 % band, the
+  discount rate and the seed. Bands come from the worker pool for the
+  latest inputs only. Keep-or-recompute counts and keep periods now carry
+  their ranges, "4.7 (3.0–16) recomputes" (#76).
 
 ### Changed
 
