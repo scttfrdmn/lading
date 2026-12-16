@@ -5,6 +5,8 @@ on:
   push:
     branches: [main]
   pull_request:
+  # rates.yml dispatches CI on its refresh branch: its GITHUB_TOKEN push starts no workflow.
+  workflow_dispatch:
 
 permissions:
   contents: read

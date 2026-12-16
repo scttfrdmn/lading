@@ -1,0 +1,98 @@
+# Copyright 2026 Scott Friedman. Licensed under the Apache License, Version 2.0.
+name: rates
+
+# Weekly Price List refresh (SPEC §5, #26). If any price or offer publication date
+# changed, it opens one pull request (or updates the open one) whose body tables every
+# rate old → new and the change in each preset's totals, fixed equivalents and keep
+# years. Pull requests that touch the rate pipeline get the same refresh and report as
+# a check, without opening anything.
+#
+# Needs the repo setting "Allow GitHub Actions to create and approve pull requests".
+# Pushes made with GITHUB_TOKEN start no workflows, so CI is dispatched on the branch.
+
+on:
+  schedule:
+    - cron: '23 7 * * 1' # Mondays 07:23 UTC
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - .github/workflows/rates.yml
+      - tools/refresh-rates.ts
+      - tools/price-list.ts
+      - tools/rates-report.ts
+
+permissions:
+  contents: read
+
+concurrency:
+  group: rates-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  check:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - name: Refresh from the Price List and report old → new
+        run: |
+          cp rates/us-east-1.json "$RUNNER_TEMP/old.json"
+          npm run rates
+          npx tsx tools/rates-report.ts --old "$RUNNER_TEMP/old.json" --new rates/us-east-1.json >> "$GITHUB_STEP_SUMMARY"
+
+  refresh:
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write # push the rates/refresh branch
+      pull-requests: write # open or update its pull request
+      actions: write # dispatch ci.yml on that branch
+    env:
+      BRANCH: rates/refresh
+      BASE: ${{ github.ref_name }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - name: Refresh from the Price List
+        run: |
+          cp rates/us-east-1.json "$RUNNER_TEMP/old.json"
+          npm run rates
+      - name: Report old → new
+        id: report
+        run: |
+          npx tsx tools/rates-report.ts --old "$RUNNER_TEMP/old.json" --new rates/us-east-1.json --out "$RUNNER_TEMP/report.md"
+          cat "$RUNNER_TEMP/report.md" >> "$GITHUB_STEP_SUMMARY"
+          if git diff --quiet -- rates/us-east-1.json; then echo "changed=false" >> "$GITHUB_OUTPUT"; else echo "changed=true" >> "$GITHUB_OUTPUT"; fi
+      - name: Open or update the pull request
+        if: steps.report.outputs.changed == 'true'
+        run: |
+          day=$(date -u +%F)
+          run_url="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git switch -C "$BRANCH"
+          git add rates/us-east-1.json
+          git commit -m "Price List refresh, $day" -m "Written by .github/workflows/rates.yml (#26), run $run_url."
+          git push --force origin "$BRANCH"
+          {
+            echo "Weekly Price List refresh by \`.github/workflows/rates.yml\` (#26), [run $GITHUB_RUN_ID]($run_url). The only change is \`rates/us-east-1.json\`, written by \`tools/refresh-rates.ts\`; CI is dispatched on this branch. Scott merges."
+            echo
+            cat "$RUNNER_TEMP/report.md"
+          } > "$RUNNER_TEMP/body.md"
+          pr=$(gh pr list --head "$BRANCH" --base "$BASE" --state open --json number --jq '.[0].number // empty')
+          if [ -n "$pr" ]; then
+            gh pr edit "$pr" --title "Price List refresh, $day" --body-file "$RUNNER_TEMP/body.md"
+          else
+            gh pr create --head "$BRANCH" --base "$BASE" --title "Price List refresh, $day" --body-file "$RUNNER_TEMP/body.md" --label 'type: chore' --label 'area: rates'
+          fi
+          gh workflow run ci.yml --ref "$BRANCH"
