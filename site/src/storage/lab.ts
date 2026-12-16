@@ -22,11 +22,16 @@ export const LAB: { k: Approach; name: string; short: string; color: string; das
   { k: 'campus', name: 'Campus storage rate on the stored volume', short: 'Campus rate', color: 'var(--s4)' },
 ];
 
-/** Page values of the storage rail → the model's lab inputs. */
-export function labParams(v: Values): LabParams {
+/** The storage rail's lab inputs, by name, in page units. */
+export function labPage(v: Values): LabPageValues {
   const page: LabPageValues = {};
   for (const k of PAGE_KEYS) if (typeof v[k] === 'number') page[k] = v[k] as number;
-  return { ...labParamsFromPage(page), enterprise: Boolean(v['enterprise']), replica: Boolean(v['replica']) };
+  return page;
+}
+
+/** Page values of the storage rail → the model's lab inputs. */
+export function labParams(v: Values): LabParams {
+  return { ...labParamsFromPage(labPage(v)), enterprise: Boolean(v['enterprise']), replica: Boolean(v['replica']) };
 }
 
 export const LAB_RESULTS_HTML = `
