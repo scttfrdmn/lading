@@ -137,6 +137,12 @@ All notable changes to this project are documented here. The format follows
   against tiers per lab, and a table of each domain's equivalents, bands and
   recompute count. The portfolio reruns only when its rows, payer account or
   band settings change (#77).
+- Charts: cumulative spend by approach with its band shaded, against the
+  fixed purchase (dashed) and the flat annual budget (dotted), with the
+  on-prem line when entered; a tornado of the one-at-a-time swings in
+  $/TB-yr at peak, largest first; and an interval plot of every domain's and
+  the institution's band on one axis. Each has an accessible label, a hover
+  and keyboard-focus tooltip and a caption saying how to read it (#31).
 
 ### Changed
 
