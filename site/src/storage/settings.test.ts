@@ -76,11 +76,11 @@ describe('settings file', () => {
 
   it('says which rates a file was made against when they differ from the page’s', () => {
     const f = file();
-    f.rates.offers = f.rates.offers.map((o) => (o.serviceCode === 'AmazonS3' ? { ...o, publicationDate: '2026-10-15T00:00:00Z' } : o));
+    f.rates.offers = f.rates.offers.map((o) => (o.serviceCode === 'AmazonS3' && o.region === 'us-east-1' ? { ...o, publicationDate: '2026-10-15T00:00:00Z' } : o));
     f.rates.spot = '2026-01-01';
     const r = load(f);
     if (!r.ok) throw new Error(r.error);
-    const s3 = rateFile.offers.find((o) => o.serviceCode === 'AmazonS3');
+    const s3 = rateFile.offers.find((o) => o.serviceCode === 'AmazonS3' && o.region === 'us-east-1');
     expect(r.report.rates).toEqual([
       { what: 'AmazonS3 us-east-1', was: '2026-10-15T00:00:00Z', now: s3?.publicationDate },
       { what: 'Spot snapshot', was: '2026-01-01', now: spot.asOf },

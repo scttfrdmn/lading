@@ -55,6 +55,9 @@ export const S3_RATE_KEYS = [
   'toDa',
   'xfer',
   'replicaDa',
+  // What calculator.aws charges beside the model's lines (#95); the model uses neither.
+  'xferMpr',
+  'replicaStd',
 ] as const;
 export type S3RateKey = (typeof S3_RATE_KEYS)[number];
 
@@ -95,6 +98,11 @@ export type RateFile = {
    */
   asOf?: { s3: string; ec2: string };
   offers: OfferRef[];
+  /**
+   * Keys with no line in the offers in effect on `asOf` (a line AWS added later), left
+   * out of `s3`. Only a file built for past dates has any; the model uses none of them.
+   */
+  absent?: S3RateKey[];
   s3: Record<S3RateKey, RateLine>;
   ec2: Ec2Line[];
 };
