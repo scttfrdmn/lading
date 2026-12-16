@@ -13,7 +13,7 @@
  * --old-spot / --new-spot give a snapshot date.
  */
 import { readFileSync, writeFileSync } from 'node:fs';
-import { dirname, join } from 'node:path';
+import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
 import {
@@ -37,7 +37,8 @@ import {
 } from '../packages/model/src/index.ts';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
-const read = <T>(f: string): T => JSON.parse(readFileSync(join(ROOT, f), 'utf8')) as T;
+/** Paths are relative to the repo root unless absolute. */
+const read = <T>(f: string): T => JSON.parse(readFileSync(resolve(ROOT, f), 'utf8')) as T;
 
 const APPROACH_NAME: Record<Approach, string> = {
   naive: 'Naive (Standard at final size)',
@@ -183,7 +184,7 @@ function main() {
     ...(values['old-spot'] ? { oldSpot: values['old-spot'] } : {}),
     ...(values['new-spot'] ? { newSpot: values['new-spot'] } : {}),
   });
-  if (values.out) writeFileSync(join(ROOT, values.out), r.markdown);
+  if (values.out) writeFileSync(resolve(ROOT, values.out), r.markdown);
   else process.stdout.write(r.markdown);
 }
 

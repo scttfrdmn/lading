@@ -99,6 +99,11 @@ All notable changes to this project are documented here. The format follows
   `tools/rates-report.ts` (`npm run rates:report`) tables two rate files
   old → new, line by line, with the change in each preset's totals, fixed
   equivalents and keep-or-recompute figures (#24).
+- `.github/workflows/rates.yml`: weekly Price List refresh. When a price or
+  an offer publication date changes it opens one pull request (or updates
+  the open one) on `rates/refresh`, with the old → new report as its body,
+  and dispatches CI on it. Pull requests that touch the rate pipeline run
+  the refresh and report as a check (#26).
 
 ### Changed
 
