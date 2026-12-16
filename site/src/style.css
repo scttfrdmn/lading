@@ -156,3 +156,10 @@ tfoot td{border-top:1px solid var(--rule);border-bottom:0}
 .hchart svg{display:block;width:100%;height:auto}
 .hchart .row:focus-visible{outline:none}
 .hchart .row:focus-visible .hit{stroke:var(--accent);stroke-width:2}
+details.math{grid-column:1 / -1;font-size:13px}
+details.math summary{cursor:pointer;color:var(--accent);font-size:12.5px;width:max-content}
+details.math .math-body{display:flex;flex-direction:column;gap:8px;padding:8px 0 4px;overflow-x:auto}
+details.math table{font-size:12.5px}
+details.math th:first-child,details.math td:first-child{min-width:16em}
+details.math td small{color:var(--muted);font-size:11.5px}
+details.math ul{margin:0;padding-left:18px;display:flex;flex-direction:column;gap:4px;color:var(--ink2)}

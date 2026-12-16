@@ -24,7 +24,6 @@ import {
   type LabScenario,
   type OneAtATime,
   tornado,
-  type UncertainInput,
   type McOptions,
   type McResult,
   type OnPremResult,
@@ -32,9 +31,11 @@ import {
 import { drawChart, legend, type ChartConfig, type Series } from '../shell/chart.ts';
 import { $, esc } from '../shell/dom.ts';
 import { drawTornado, type TornadoConfig } from '../shell/hcharts.ts';
+import { mathHtml } from '../shell/math.ts';
 import type { Group, Values } from '../shell/fields.ts';
-import { dur, mos, money, num, tb, yrs } from '../shell/format.ts';
-import { FILE_SIZES } from './fields.ts';
+import { dur, money, num, tb, yrs } from '../shell/format.ts';
+import { inputAt, inputName } from './inputs.ts';
+import { fixedMath } from './math.ts';
 import { LAB } from './lab.ts';
 
 /** The approaches the section compares (SPEC §4.5 "Table by approach"). */
@@ -127,6 +128,7 @@ export const FIXED_RESULTS_HTML = `
     </div>
     <p class="outcome" id="fx-count"></p>
     <p class="outcome" id="fx-decision"></p>
+    <div id="fx-math"></div>
     <p class="cap" id="fx-status" aria-live="polite"></p>
   </div>
   <div class="block">
@@ -166,29 +168,7 @@ const PENDING = 'band: computing…';
  */
 export type FixedInputs = { p: LabParams; o: LabResult; op: OnPremResult | null; s: LabScenario; oat: OneAtATime; env: Envelope; mc?: McResult };
 
-const fileLabel = (v: number) => {
-  const l = FILE_SIZES.find(([k]) => k === v)?.[1] ?? num(v) + ' KB';
-  const cut = l.indexOf(' (');
-  return cut < 0 ? l : l.slice(0, cut);
-};
-
-/** The uncertain inputs as the rail names them, and their values as it shows them. */
-const INPUT: Record<UncertainInput, [string, (v: number) => string]> = {
-  backlog: ['Existing data migrated', (v) => tb(v)],
-  tbYr: ['New data per year', (v) => tb(v) + ' a year'],
-  growth: ['Growth in new data', (v) => num(v) + '% a year'],
-  cold: ['Share untouched 6+ months', (v) => num(v) + '%'],
-  reread: ['Older data restored per year', (v) => num(v, v < 10 && v % 1 ? 1 : 0) + '%'],
-  wsReads: ['Full reads of the working set', (v) => num(v, v % 1 ? 1 : 0) + '× a year'],
-  ratio: ['CargoShip compression', (v) => v.toFixed(2) + ' : 1'],
-  expiredShare: ['Derived data deleted at expiry', (v) => num(v) + '%'],
-  expire: ['Expiry age of derived data', (v) => mos(Math.round(v))],
-  dup: ['Duplicates and old versions', (v) => num(v) + '%'],
-  objKB: ['Typical file size', fileLabel],
-  daYears: ['Deep Archive after', (v) => (v === 0 ? 'never' : yrs(v))],
-  priceChange: ['S3 price change', (v) => (v > 0 ? '+' : '') + num(v) + '% a year'],
-};
-const at = (k: UncertainInput, v: number) => INPUT[k][1](v);
+const at = inputAt;
 
 let chartCfg: ChartConfig | null = null,
   tornadoCfg: TornadoConfig | null = null;
@@ -234,6 +214,7 @@ export function renderFixed(v: Values, x: FixedInputs): void {
     decision += `Fixed storage priced below ${L}/TB-yr costs less than S3 even if the lab's data behaves at the lax end. Between ${L} and ${C}, it depends on which end the data falls toward. Above ${C}, S3 costs less even at the conservative end.`;
   } else if (e.perTBYrPeak !== null && !x.mc) decision = 'The thresholds follow once the band is computed.';
   $('fx-decision').innerHTML = decision;
+  $('fx-math').innerHTML = mathHtml('fx', fixedMath(NAME[a], e, r, x.s, x.mc));
 
   // Table by approach, with on-prem when it is entered.
   const purchase = price > 0 && e.peakTB > 0 ? fixedPurchase(price, e.peakTB, H * 12) : null;
@@ -299,7 +280,7 @@ export function renderFixed(v: Values, x: FixedInputs): void {
       base: t.base,
       color: color(a),
       rows: moving.map((w) => ({
-        name: INPUT[w.input][0],
+        name: inputName(w.input),
         atLax: w.atLax as number,
         atConservative: w.atConservative as number,
         tip: [`Lax: ${at(w.input, w.lax)} gives ${money(w.atLax as number)}`, `Conservative: ${at(w.input, w.conservative)} gives ${money(w.atConservative as number)}`],

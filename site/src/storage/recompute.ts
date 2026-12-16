@@ -6,9 +6,11 @@
 import { recompute, rcParamsFromPage, type RcBands, type RcPageValues, type RcResult, type StorageClass } from '@lading/model';
 import { drawChart, legend, type ChartConfig } from '../shell/chart.ts';
 import { $, esc } from '../shell/dom.ts';
+import { mathHtml } from '../shell/math.ts';
 import type { Values } from '../shell/fields.ts';
 import { dur, longDate, money, num, yrs } from '../shell/format.ts';
 import { DATES, RESOURCES, rates } from './data.ts';
+import { rcMath } from './math.ts';
 
 export const CLS: { k: StorageClass; name: string; color: string; minM?: number }[] = [
   { k: 'std', name: 'S3 Standard', color: 'var(--s1)' },
@@ -30,6 +32,7 @@ export const RC_RESULTS_HTML = `
     </div>
     <p class="outcome" id="rc-count"></p>
     <p class="outcome" id="rc-outcome"></p>
+    <div id="rc-math"></div>
     <p class="cap" id="rc-status" aria-live="polite"></p>
   </div>
   <div class="block">
@@ -97,6 +100,7 @@ export function renderRc(v: Values, bands?: RcBands): RcResult {
     out = '<strong>Keep with instant access for ' + kb('gir') + '</strong>, move to Glacier Deep Archive until year ' + (keep.da >= 15 ? '15 or later' : keep.da) + ', then delete and recompute on request.';
   else out = '<strong>Keep for ' + kb('gir') + '</strong> in a cold class with instant access. Storage stays below the expected recompute cost for that long.';
   $('rc-outcome').innerHTML = out;
+  $('rc-math').innerHTML = mathHtml('rc', rcMath(p, o, res));
   const xf = timesText;
   let cnt: string;
   if (times.gir < 1)

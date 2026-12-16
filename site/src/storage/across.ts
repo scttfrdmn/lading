@@ -19,6 +19,7 @@ import {
 } from '@lading/model';
 import { $, esc } from '../shell/dom.ts';
 import { drawIntervals, type IntervalConfig, type IntervalRow } from '../shell/hcharts.ts';
+import { mathHtml } from '../shell/math.ts';
 import type { Group, Values } from '../shell/fields.ts';
 import { money, num, yrs } from '../shell/format.ts';
 import { PRESETS, RESOURCES, presetIndex, rates } from './data.ts';
@@ -116,6 +117,7 @@ export const ACROSS_RESULTS_HTML = `
     <p class="outcome" id="pf-summary"></p>
     <p class="outcome" id="pf-pooling"></p>
     <p class="outcome" id="pf-tiers"></p>
+    <div id="pf-math"></div>
     <p class="cap" id="pf-status" aria-live="polite"></p>
   </div>
   <div class="block">
@@ -157,7 +159,7 @@ export function renderAcross(v: Values, rows: readonly AcrossRow[], saved: reado
   $('across').dataset['bands'] = b ? 'ready' : 'pending';
   if (!b) {
     $('pf-status').textContent = 'Computing the portfolio…';
-    for (const id of ['pf-summary', 'pf-pooling', 'pf-tiers', 'pf-intervals-cap']) $(id).textContent = '';
+    for (const id of ['pf-summary', 'pf-pooling', 'pf-tiers', 'pf-intervals-cap', 'pf-math']) $(id).textContent = '';
     $('pf-intervals').innerHTML = '';
     intervalCfg = null;
     return;
@@ -185,6 +187,17 @@ export function renderAcross(v: Values, rows: readonly AcrossRow[], saved: reado
         : `With the volume tiers priced on all the labs’ bytes together, as one payer account is billed, the total is <strong>${money(total.base)}</strong>; priced lab by lab it would be ${money(per.base)}, ${money(saving)} (${num((saving / per.base) * 100, 1)}%) more.`;
   } else $('pf-tiers').textContent = '';
 
+  const lo = Math.round(((1 - b.confidence) / 2) * 100),
+    hi = Math.round(((1 + b.confidence) / 2) * 100);
+  $('pf-math').innerHTML = mathHtml(
+    'pf',
+    '<ul>' +
+      `<li>Each lab is drawn on its own from its row’s ranges (${num(b.draws)} draws, seed ${b.seed}); the price change per year is drawn once per draw and shared by every lab.</li>` +
+      '<li>S3 Standard and Frequent Access volume tiers are priced each month on the bytes of all labs together, as one payer account is billed; each row carries its share pro rata to its bytes. The per-lab total prices each lab’s bytes on their own.</li>' +
+      `<li>A row’s flat annual budget = its labs’ total ÷ its horizon in years; per TB-year at peak = that total ÷ (its peak TB × its years). The institution runs to the longest horizon, ${yrs(b.months / 12)}; months after a row’s horizon cost it nothing.</li>` +
+      `<li>Pooling = (P${hi} − P${lo}) ÷ median of the institution total, over the lab-weighted mean of the same for one lab of each row${pool === null ? '' : `: ${num(pool, 2)}`}.</li>` +
+      '</ul>',
+  );
   const H = yrs(Number(rc['horizon']));
   const trs = b.rows
     .map((r, i) => {

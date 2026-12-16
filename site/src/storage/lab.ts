@@ -9,10 +9,12 @@
 import { labParamsFromPage, onPrem, simLab, type Approach, type LabParams, type LabPageValues, type LabResult, type OnPremResult, PAGE_KEYS } from '@lading/model';
 import { drawChart, legend, type ChartConfig } from '../shell/chart.ts';
 import { $, esc } from '../shell/dom.ts';
+import { mathHtml } from '../shell/math.ts';
 import type { Values } from '../shell/fields.ts';
 import { axisMoney, money, num, rate, tb, yrs } from '../shell/format.ts';
 import { rates } from './data.ts';
 import { onPremValues, usesOnPrem } from './fields.ts';
+import { approachMath, onPremMath } from './math.ts';
 
 export const LAB: { k: Approach; name: string; short: string; color: string; dash?: boolean }[] = [
   { k: 'naive', name: 'Final size × Standard list price × whole horizon', short: 'List-price estimate', color: 'var(--ref)', dash: true },
@@ -70,6 +72,7 @@ export const LAB_RESULTS_HTML = `
   <div class="block">
     <h3>Where the money goes</h3>
     <div class="scroll"><table id="lab-table"></table></div>
+    <p class="cap">Each column sums the lines of that kind; every line, with its quantity, rate and source, is under “Show the math” beneath its bar above.</p>
   </div>
 </div>`;
 
@@ -141,7 +144,7 @@ export function renderLab(v: Values): { p: LabParams; o: LabResult; op: OnPremRe
           ? 'what the usual back-of-envelope figure assumes'
           : pct(r.total) + ' of the estimate · ' + money(end) + ' a month at the end of the active period · ' + money((end * 12) / Math.max(last, 1e-9)) + ' per TB-year';
       if (p.hold > 0 && L.k !== 'naive') sub += ' · ' + money(r.tail) + ' of it in the ' + yrs(p.hold) + ' held';
-      return `<div class="bar-row" data-approach="${L.k}"><span class="name">${esc(L.name)}</span><span class="amt">${money(r.total)}</span>${fill(r.total, L.color)}<span class="sub">${sub}</span></div>`;
+      return `<div class="bar-row" data-approach="${L.k}"><span class="name">${esc(L.name)}</span><span class="amt">${money(r.total)}</span>${fill(r.total, L.color)}<span class="sub">${sub}</span>${mathHtml('lab-' + L.k, approachMath(o, L.k))}</div>`;
     })
     .join('') + (op ? onPremBar(op, p, o, nv, fill) : '');
   $('lab-ceiling').textContent =
@@ -206,7 +209,7 @@ function onPremBar(op: OnPremResult, p: LabParams, o: LabResult, nv: number, fil
     `${n === 1 ? 'one purchase' : n + ' purchases'} ${money(sum(c.purchase))} · support ${money(sum(c.support))} · staff ${money(sum(c.staff))} · power and space ${money(sum(c.powerSpace))}` +
     (op.equivalents.perTBYrStored === null ? '' : ' · ' + money(op.equivalents.perTBYrStored) + ' per TB-year stored');
   if (p.hold > 0) sub += ' · ' + money(sum(op.monthly, o.N)) + ' of it in the ' + yrs(p.hold) + ' held';
-  return `<div class="bar-row" data-approach="onprem"><span class="name">${esc(ONPREM.name)}</span><span class="amt">${money(total)}</span>${fill(total, ONPREM.color)}<span class="sub">${sub}</span></div>`;
+  return `<div class="bar-row" data-approach="onprem"><span class="name">${esc(ONPREM.name)}</span><span class="amt">${money(total)}</span>${fill(total, ONPREM.color)}<span class="sub">${sub}</span>${mathHtml('lab-onprem', onPremMath(op))}</div>`;
 }
 
 export function renderTier(): void {

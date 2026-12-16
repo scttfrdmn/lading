@@ -148,6 +148,13 @@ All notable changes to this project are documented here. The format follows
   and base preset, open groups, portfolio rows and saved scenarios, the tier
   view, and the band settings and seed. It is kept current without new
   history entries; every value read back is checked against its field (#30).
+- "Show the math" toggles under each bar, the fixed-cost section, the
+  portfolio and the recompute workbench: the billing lines with quantity,
+  rate, its Price List usage type and offer publication date, discount and
+  cost, summing to the bar; the on-prem purchases; the fixed equivalents
+  worked through; the ranges each band draws from, with their sources; and
+  the recompute price and storage per class. Open toggles stay open as
+  inputs change (#32).
 
 ### Changed
 
