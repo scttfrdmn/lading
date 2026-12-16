@@ -93,3 +93,19 @@ export type RateFile = {
   s3: Record<S3RateKey, RateLine>;
   ec2: Ec2Line[];
 };
+
+/**
+ * rates/spot.json (#25). The Price List has no Spot prices, so these are dated
+ * snapshots typed by hand: the only such prices in the repo. Newest first.
+ */
+export type SpotFile = {
+  region: string;
+  note: string;
+  snapshots: {
+    /** YYYY-MM-DD the prices were looked up; shown on the page. */
+    asOf: string;
+    source: string;
+    /** USD per instance-hour by instance type; null where the instance is not offered as Spot. */
+    prices: Record<string, number | null>;
+  }[];
+};

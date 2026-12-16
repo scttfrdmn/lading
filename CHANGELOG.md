@@ -89,6 +89,9 @@ All notable changes to this project are documented here. The format follows
   `--as-of` reads the offer versions in effect on a past date;
   `rates/reference/us-east-1.json` is the reference artifact's rates rebuilt
   that way, and CI checks it regenerates byte-identically (#23).
+- `rates/spot.json`: dated Spot snapshots, newest first, in USD per
+  instance-hour for the 12 recompute instance types. The first is the
+  reference artifact's, looked up 2026-10-12; hpc7g has no Spot (#25).
 
 ### Changed
 

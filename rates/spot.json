@@ -1,0 +1,24 @@
+{
+  "region": "us-east-1",
+  "note": "The AWS Price List has no Spot prices (SPEC §5). These are dated snapshots, newest first, and the only hand-typed prices in the repo; the page uses the newest and shows its asOf date. Prices are USD per instance-hour, Linux; the recompute model divides by the instance's vCPU or GPU count from rates/us-east-1.json.",
+  "snapshots": [
+    {
+      "asOf": "2026-10-12",
+      "source": "Vantage EC2 instance pricing (https://instances.vantage.sh/), us-east-1 Linux Spot, looked up 2026-10-12, as recorded in the reference artifact (reference/lab-storage-cost-model.html, RES). hpc7g is not offered as Spot.",
+      "prices": {
+        "c8g.16xlarge": 0.733,
+        "c7g.16xlarge": 0.681,
+        "hpc7g.16xlarge": null,
+        "m9g.16xlarge": 1.235,
+        "c8i.16xlarge": 1.312,
+        "c8a.16xlarge": 1.093,
+        "g6.xlarge": 0.607,
+        "g6e.xlarge": 1.834,
+        "g7e.2xlarge": 2.283,
+        "p5.48xlarge": 33.805,
+        "p5en.48xlarge": 40.77,
+        "p6-b200.48xlarge": 81.572
+      }
+    }
+  ]
+}

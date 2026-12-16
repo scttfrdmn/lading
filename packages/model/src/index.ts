@@ -143,4 +143,5 @@ export {
   type RateLine,
   type RateTier,
   type S3RateKey,
+  type SpotFile,
 } from './ratefile.ts';
