@@ -38,7 +38,8 @@ const scenario = (p: Preset): LabScenario => ({ lab: p.lab, enterprise: false, r
 const opts = (o: Partial<McOptions> = {}): McOptions => ({ seed: 1, confidence: 0.8, discountRate: 0, draws: DEFAULT_DRAWS, ...o });
 const ready = (page: Page, id: string) => expect(page.locator(`#${id}`)).toHaveAttribute('data-bands', 'ready', { timeout: 30_000 });
 
-for (const id of ['general', 'genomics']) {
+// Every preset (SPEC §8 via #35): totals, fixed equivalents and their bands, and the recompute bands.
+for (const id of index.order) {
   test(`${id}: tiles, sentences and table equal the model, bands equal the Monte Carlo`, async ({ page }) => {
     await page.goto('./');
     await page.selectOption('#domain', id);

@@ -176,6 +176,17 @@ All notable changes to this project are documented here. The format follows
   URL's checks, reports unknown fields and refused values, and when the
   rates differ shows each total then and now. "Add rows from a settings
   file" adds a file's inputs and saved scenarios as portfolio rows (#48).
+- Site checks (Playwright) against SPEC §8 "Static", "Shareable" and
+  "Accessible":
+  - every preset's fixed equivalents and bands equal the model;
+  - no request leaves the origin through a whole session (every preset,
+    toggle, chart, the settings file and the rate sheet), and the built files
+    load nothing from elsewhere;
+  - Tab reaches every control with a visible focus ring, and sliders,
+    checkboxes, segmented choices, groups, buttons, links and chart rows
+    work from the keyboard;
+  - light and dark use the reference's colours, with text at AA contrast;
+  - every chart and chart row is labelled (#35).
 
 ### Changed
 
