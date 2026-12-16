@@ -11,9 +11,32 @@ export type Series = {
   name: string;
   color: string;
   values: readonly number[];
-  dash?: boolean;
+  /** true: dashed (a reference line); 'dot': dotted (a second reference). */
+  dash?: boolean | 'dot';
   area?: boolean;
+  /** A band drawn as a shaded area behind the line: lower and upper at the listed x indices. */
+  band?: { at: readonly number[]; lower: readonly number[]; upper: readonly number[] };
 };
+
+const dashArray = (d: Series['dash']) => (d === 'dot' ? ' stroke-dasharray="1.5 4"' : d ? ' stroke-dasharray="6 5"' : '');
+const swatchStyle = (d: Series['dash']) => (d === 'dot' ? ';border-top-style:dotted' : d ? ';border-top-style:dashed' : '');
+
+/** A band's lower and upper at x index j, linear between its points and flat beyond them. */
+function bandAt(b: NonNullable<Series['band']>, j: number): [number, number] | null {
+  const n = b.at.length;
+  if (!n) return null;
+  if (j <= (b.at[0] as number)) return [b.lower[0] as number, b.upper[0] as number];
+  for (let i = 1; i < n; i++) {
+    const a0 = b.at[i - 1] as number,
+      a1 = b.at[i] as number;
+    if (j <= a1) {
+      const t = (j - a0) / (a1 - a0 || 1);
+      const lerp = (v: readonly number[]) => (v[i - 1] as number) + t * ((v[i] as number) - (v[i - 1] as number));
+      return [lerp(b.lower), lerp(b.upper)];
+    }
+  }
+  return [b.lower[n - 1] as number, b.upper[n - 1] as number];
+}
 
 export type ChartConfig = {
   n: number;
@@ -57,7 +80,10 @@ export function drawChart(host: HTMLElement, cfg: ChartConfig): void {
     }
     all = tops.slice();
   } else {
-    for (const s of cfg.series) for (const v of s.values) if (v > 0 && Number.isFinite(v)) all.push(v);
+    for (const s of cfg.series) {
+      for (const v of s.values) if (v > 0 && Number.isFinite(v)) all.push(v);
+      for (const v of s.band?.upper ?? []) if (v > 0 && Number.isFinite(v)) all.push(v);
+    }
   }
   if (!all.length || Math.max(...all) <= 0) all = [1];
   let y: (v: number) => number;
@@ -102,10 +128,21 @@ export function drawChart(host: HTMLElement, cfg: ChartConfig): void {
     }
   } else {
     for (const se of cfg.series) {
+      if (!se.band || !se.band.at.length) continue;
+      const b = se.band,
+        pts = [0, ...b.at.filter((a) => a > 0)];
+      const up = pts.map((j) => bandAt(b, j)?.[1] ?? 0),
+        lo = pts.map((j) => bandAt(b, j)?.[0] ?? 0);
+      let d = '';
+      pts.forEach((j, i) => (d += (i ? 'L' : 'M') + f(x(j)) + ' ' + f(y(up[i] as number))));
+      for (let i = pts.length - 1; i >= 0; i--) d += 'L' + f(x(pts[i] as number)) + ' ' + f(y(lo[i] as number));
+      s += `<path d="${d}Z" fill="${se.color}" fill-opacity="0.13" stroke="none"/>`;
+    }
+    for (const se of cfg.series) {
       let d = '';
       se.values.forEach((v, j) => (d += (j ? 'L' : 'M') + f(x(j)) + ' ' + f(y(v))));
       if (se.area) s += `<path d="${d}L${f(x(se.values.length - 1))} ${f(y(0))}L${f(x(0))} ${f(y(0))}Z" fill="${se.color}" fill-opacity="0.16" stroke="none"/>`;
-      s += `<path d="${d}" fill="none" stroke="${se.color}" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"${se.dash ? ' stroke-dasharray="6 5"' : ''}/>`;
+      s += `<path d="${d}" fill="none" stroke="${se.color}" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"${dashArray(se.dash)}/>`;
     }
   }
   s += `<line class="cross" x1="0" x2="0" y1="${m.t}" y2="${m.t + ih}" stroke="var(--ink2)" stroke-width="1" visibility="hidden"/>`;
@@ -126,8 +163,9 @@ export function drawChart(host: HTMLElement, cfg: ChartConfig): void {
     for (const se of list) {
       const sw = stack
         ? `<i class="box" style="background:${se.color}"></i>`
-        : `<i style="border-top-color:${se.color}${se.dash ? ';border-top-style:dashed' : ''}"></i>`;
-      h += `<div>${sw}${esc(se.name)}<span class="v">${fmt(se.values[j] as number)}</span></div>`;
+        : `<i style="border-top-color:${se.color}${swatchStyle(se.dash)}"></i>`;
+      const bd = se.band ? bandAt(se.band, j) : null;
+      h += `<div>${sw}${esc(se.name)}<span class="v">${fmt(se.values[j] as number)}${bd ? ` <small>(${fmt(bd[0])}–${fmt(bd[1])})</small>` : ''}</span></div>`;
     }
     if (stack) h += `<div>Total<span class="v">${fmt(tops[j] as number)}</span></div>`;
     tip.innerHTML = h;
@@ -153,7 +191,7 @@ export function legend(host: HTMLElement, series: readonly Series[], boxes = fal
     .map((se) =>
       boxes
         ? `<span><i class="box" style="background:${se.color}"></i>${esc(se.name)}</span>`
-        : `<span><i${se.dash ? ' class="dash"' : ''} style="border-top-color:${se.color}"></i>${esc(se.name)}</span>`,
+        : `<span><i${se.dash === 'dot' ? ' class="dot"' : se.dash ? ' class="dash"' : ''} style="border-top-color:${se.color}"></i>${esc(se.name)}</span>`,
     )
     .join('');
 }

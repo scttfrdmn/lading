@@ -150,3 +150,9 @@ details.adv[open] summary .sv{display:none}
 .pf-row .rm:disabled{opacity:.4;cursor:default}
 .field .chips{display:flex;flex-wrap:wrap;gap:6px}
 tfoot td{border-top:1px solid var(--rule);border-bottom:0}
+.legend i.dot{border-top-style:dotted}
+.tip small{font-size:11px;color:var(--muted)}
+.hchart{position:relative;width:100%;min-width:0}
+.hchart svg{display:block;width:100%;height:auto}
+.hchart .row:focus-visible{outline:none}
+.hchart .row:focus-visible .hit{stroke:var(--accent);stroke-width:2}

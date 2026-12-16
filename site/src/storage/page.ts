@@ -4,7 +4,7 @@
  * shell's frame. The shell (frame, rails, charts, formatting) knows nothing about
  * storage; everything storage-specific is here and in the files beside it.
  */
-import { DEFAULT_DRAWS, envelope, PAGE_DEFAULTS, PAGE_KEYS, rcPageValues, type LabPageValues, type PageKey, type PortfolioBands, type Preset } from '@lading/model';
+import { DEFAULT_DRAWS, envelope, oneAtATime, PAGE_DEFAULTS, PAGE_KEYS, rcPageValues, type LabPageValues, type PageKey, type PortfolioBands, type Preset } from '@lading/model';
 import { workers } from '../pool.ts';
 import { $, esc } from '../shell/dom.ts';
 import { defaults, groupFields, railHtml, readValues, refreshOutputs, writeValues, type Values } from '../shell/fields.ts';
@@ -13,8 +13,8 @@ import { latest } from '../shell/latest.ts';
 import { pageHtml } from '../shell/page.ts';
 import { DATES, PRESETS, RESOURCES, examples, rates } from './data.ts';
 import { LAB_GROUPS, RC_GROUPS, onPremValues, usesOnPrem } from './fields.ts';
-import { FIXED_GROUPS, FIXED_RESULTS_HTML, mcOptions, renderFixed, type FixedInputs } from './fixed.ts';
-import { ACROSS_GROUPS, ACROSS_RAIL_EXTRA, ACROSS_RESULTS_HTML, defaultRows, portfolioOf, readRows, renderAcross, rowsHtml, type AcrossRow, type SavedScenario } from './across.ts';
+import { FIXED_GROUPS, FIXED_RESULTS_HTML, mcOptions, redrawFixed, renderFixed, type FixedInputs } from './fixed.ts';
+import { ACROSS_GROUPS, ACROSS_RAIL_EXTRA, ACROSS_RESULTS_HTML, defaultRows, portfolioOf, readRows, redrawAcross, renderAcross, rowsHtml, type AcrossRow, type SavedScenario } from './across.ts';
 import { labScenario, rcScenario } from './scenario.ts';
 import { LAB_RESULTS_HTML, redrawLab, renderLab, renderTier } from './lab.ts';
 import { RC_RESULTS_HTML, rcPage, redrawRc, renderRc } from './recompute.ts';
@@ -81,14 +81,14 @@ const rcChips = () =>
 /** The bands for the latest inputs, from the worker pool; the envelope is quick and runs here. */
 const bands = latest(
   async () => {
-    const s = labScenario(state.lab, state.basePreset, usesOnPrem(state.lab) ? onPremValues(state.lab) : null);
+    if (!current) throw new Error('bands before the first render');
     const opts = mcOptions(state.fixed);
-    const [mc, rc] = await Promise.all([workers().lab(s, rates, opts, DEFAULT_DRAWS), workers().recompute(rcScenario(state.rc, state.basePreset), RESOURCES, rates, opts)]);
-    return { mc: mc.result, rc: rc.result, env: envelope(s, rates, opts.discountRate ?? 0) };
+    const [mc, rc] = await Promise.all([workers().lab(current.s, rates, opts, DEFAULT_DRAWS), workers().recompute(rcScenario(state.rc, state.basePreset), RESOURCES, rates, opts)]);
+    return { mc: mc.result, rc: rc.result };
   },
   (b) => {
     if (!current) return;
-    current = { ...current, mc: b.mc, env: b.env };
+    current = { ...current, mc: b.mc };
     renderFixed(state.fixed, current);
     renderRc(state.rc, b.rc);
   },
@@ -132,7 +132,11 @@ function render(): void {
   refreshOutputs(FIXED_GROUPS, state.fixed);
   refreshOutputs(ACROSS_GROUPS, state.across);
   refreshOutputs(RC_GROUPS, state.rc);
-  current = renderLab(state.lab);
+  const lab = renderLab(state.lab);
+  const s = labScenario(state.lab, state.basePreset, usesOnPrem(state.lab) ? onPremValues(state.lab) : null);
+  const r = mcOptions(state.fixed).discountRate ?? 0;
+  const oat = oneAtATime(s, rates, r);
+  current = { ...lab, s, oat, env: envelope(s, rates, r, oat) };
   renderFixed(state.fixed, current);
   renderRc(state.rc);
   across();
@@ -285,6 +289,8 @@ export function mountStorage(app: HTMLElement): void {
     if (Math.abs(w - lastW) < 2) return;
     lastW = w;
     redrawLab();
+    redrawFixed();
+    redrawAcross();
     redrawRc();
   }).observe($('lab-chart'));
 }

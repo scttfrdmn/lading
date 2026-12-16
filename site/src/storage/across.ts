@@ -18,10 +18,12 @@ import {
   type RcPageValues,
 } from '@lading/model';
 import { $, esc } from '../shell/dom.ts';
+import { drawIntervals, type IntervalConfig, type IntervalRow } from '../shell/hcharts.ts';
 import type { Group, Values } from '../shell/fields.ts';
 import { money, num, yrs } from '../shell/format.ts';
 import { PRESETS, RESOURCES, presetIndex, rates } from './data.ts';
 import { FIXED_APPROACHES } from './fixed.ts';
+import { LAB } from './lab.ts';
 import { labScenario } from './scenario.ts';
 
 const NAME: Record<(typeof FIXED_APPROACHES)[number], string> = { std: 'Standard', it: 'Intelligent-Tiering', cs: 'CargoShip archives' };
@@ -114,6 +116,11 @@ export const ACROSS_RESULTS_HTML = `
     <p class="cap" id="pf-status" aria-live="polite"></p>
   </div>
   <div class="block">
+    <h3>Per TB-year of peak capacity, by domain</h3>
+    <div class="hchart" id="pf-intervals"></div>
+    <p class="cap" id="pf-intervals-cap"></p>
+  </div>
+  <div class="block">
     <h3>By domain</h3>
     <div class="scroll"><table id="pf-table"></table></div>
     <p class="cap" id="pf-table-cap"></p>
@@ -135,6 +142,11 @@ function rcCount(id: string, saved: readonly SavedScenario[], rc: Values): strin
   return `${times(o.times.gir)} · ${times(o.times.da)}`;
 }
 
+let intervalCfg: IntervalConfig | null = null;
+export function redrawAcross(): void {
+  if (intervalCfg) drawIntervals($('pf-intervals'), intervalCfg);
+}
+
 export function renderAcross(v: Values, rows: readonly AcrossRow[], saved: readonly SavedScenario[], rc: Values, b: PortfolioBands | null): void {
   const a = (FIXED_APPROACHES as readonly string[]).includes(String(v['pfApproach'])) ? (String(v['pfApproach']) as (typeof FIXED_APPROACHES)[number]) : 'it';
   const labs = rows.reduce((s, r) => s + r.labs, 0);
@@ -142,7 +154,9 @@ export function renderAcross(v: Values, rows: readonly AcrossRow[], saved: reado
   $('across').dataset['bands'] = b ? 'ready' : 'pending';
   if (!b) {
     $('pf-status').textContent = 'Computing the portfolio…';
-    for (const id of ['pf-summary', 'pf-pooling', 'pf-tiers']) $(id).textContent = '';
+    for (const id of ['pf-summary', 'pf-pooling', 'pf-tiers', 'pf-intervals-cap']) $(id).textContent = '';
+    $('pf-intervals').innerHTML = '';
+    intervalCfg = null;
     return;
   }
   const conf = Math.round(b.confidence * 100) + '%';
@@ -187,4 +201,29 @@ export function renderAcross(v: Values, rows: readonly AcrossRow[], saved: reado
       ? ' Where a base value sits outside its band, the ranges reach further toward one end than the other, and the sum of several independent labs gathers around their average outcome rather than around everything at its base value.'
       : '');
   $('pf-status').textContent = `Bands from ${num(b.draws)} draws, seed ${b.seed}.`;
+
+  // Interval plot: each domain's band on one axis, per TB so domains of any size compare.
+  const hue = LAB.find((L) => L.k === a)?.color ?? 'var(--ref)';
+  const iv = (name: string, x: Band | null, strong: boolean): IntervalRow[] =>
+    x
+      ? [
+          {
+            name,
+            lower: x.lower,
+            upper: x.upper,
+            median: x.median,
+            base: x.base,
+            color: strong ? 'var(--ink)' : hue,
+            strong,
+            tip: [`Band: ${money(x.lower)}–${money(x.upper)} (${conf} of draws)`, `Median: ${money(x.median)}`, `Base: ${money(x.base)}`],
+          },
+        ]
+      : [];
+  const ivRows = [...b.rows.flatMap((r) => iv(`${nameOf(r.id, saved)}${r.labs > 1 ? ` × ${num(r.labs)}` : ''}`, r.bands[a].perTBYrPeak, false)), ...iv('Institution', peak, true)];
+  intervalCfg = ivRows.length ? { label: `S3 ${NAME[a]} cost per TB-year of peak capacity for each domain and the institution, with bands`, rows: ivRows } : null;
+  if (intervalCfg) drawIntervals($('pf-intervals'), intervalCfg);
+  else $('pf-intervals').innerHTML = '';
+  $('pf-intervals-cap').textContent =
+    `Each line runs across the band from ${conf} of draws; the dot is the median and the tick the base value. ` +
+    'Per TB-year of capacity at peak, so domains of different sizes share one axis.'
 }
