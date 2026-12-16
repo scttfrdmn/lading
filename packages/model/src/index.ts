@@ -135,3 +135,12 @@ export {
   type OnPremScenario,
   type OnPremValues,
 } from './onprem.ts';
+export {
+  S3_RATE_KEYS,
+  type Ec2Line,
+  type OfferRef,
+  type RateFile,
+  type RateLine,
+  type RateTier,
+  type S3RateKey,
+} from './ratefile.ts';

@@ -81,6 +81,14 @@ All notable changes to this project are documented here. The format follows
   S3 Standard list price ($0.15 per GB-month at launch in 2006, $0.023 from
   December 2016, unchanged since); base and conservative stay 0, cited in
   `presets/index.json` (#21).
+- `tools/refresh-rates.ts` (`npm run rates`): every S3, Deep Archive,
+  inter-Region transfer and EC2 on-demand rate the model uses, read from the
+  AWS Price List bulk offer files with service code, SKU, rate code, usage
+  type, operation, unit, tiers, publication date and version, into
+  `rates/us-east-1.json`. The 300 MB EC2 CSV is streamed, never stored.
+  `--as-of` reads the offer versions in effect on a past date;
+  `rates/reference/us-east-1.json` is the reference artifact's rates rebuilt
+  that way, and CI checks it regenerates byte-identically (#23).
 
 ### Changed
 
