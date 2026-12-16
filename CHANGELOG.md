@@ -194,6 +194,19 @@ All notable changes to this project are documented here. The format follows
   the value entered stays fixed and the note says why. The rail gains a
   text field kind, which drops control characters and, in source fields,
   any run of twelve or more digits (#81).
+- calculator.aws form map in `tools/calc-aws/form-map.json`. It covers the S3
+  form's Standard, Intelligent-Tiering, Glacier Instant Retrieval, Deep
+  Archive and Data Transfer sections: field names, order, defaults and
+  dropdown options. `npm run calc:map` reads them from the live site at a
+  person's pace, saving nothing; it compares them with the map, or rewrites
+  the map with `--write`. Also in the map:
+  - where each model line is entered;
+  - the summary page, groups, Share and Export;
+  - 18 behaviours measured on the site, each with its evidence and what it
+    means for the export.
+
+  A test checks that every model line has an entry pointing at a field the
+  form has (#37).
 
 ### Changed
 
