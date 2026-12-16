@@ -107,6 +107,12 @@ All notable changes to this project are documented here. The format follows
 - IBM Plex Sans, Mono and Sans Condensed, self-hosted from the
   `@fontsource` packages (Latin subset, the reference's weights), with the
   SIL Open Font License files in `/fonts/` (#34).
+- The page: header with the basis line dated from the rate files, the
+  domain picker, the storage and keep-or-recompute workbenches and the
+  footer, in the reference's markup and stylesheet. A model-agnostic shell
+  (`site/src/shell/`: frame, input rails from field definitions, charts,
+  formatting) mounts the storage model (`site/src/storage/`). Every preset's
+  totals on the page equal the model's (#28).
 
 ### Changed
 

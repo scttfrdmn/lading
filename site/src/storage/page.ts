@@ -1,0 +1,153 @@
+// Copyright 2026 Scott Friedman. Licensed under the Apache License, Version 2.0.
+/**
+ * The storage model's page: its sections, presets and example chips, mounted in the
+ * shell's frame. The shell (frame, rails, charts, formatting) knows nothing about
+ * storage; everything storage-specific is here and in the files beside it.
+ */
+import { PAGE_DEFAULTS, rcPageValues, type LabPageValues, type PageKey, type Preset } from '@lading/model';
+import { $, esc } from '../shell/dom.ts';
+import { defaults, groupFields, railHtml, readValues, refreshOutputs, writeValues, type Values } from '../shell/fields.ts';
+import { longDate } from '../shell/format.ts';
+import { pageHtml } from '../shell/page.ts';
+import { DATES, PRESETS, examples } from './data.ts';
+import { LAB_GROUPS, RC_GROUPS } from './fields.ts';
+import { LAB_RESULTS_HTML, redrawLab, renderLab, renderTier } from './lab.ts';
+import { RC_RESULTS_HTML, redrawRc, renderRc } from './recompute.ts';
+
+/** Everything on the page that a person can set. */
+export type StorageState = { preset: string; lab: Values; rc: Values };
+
+export const state: StorageState = { preset: PRESETS[0]?.id ?? 'custom', lab: defaults(LAB_GROUPS), rc: defaults(RC_GROUPS) };
+
+const LAB_FIELDS = groupFields(LAB_GROUPS);
+
+/** A preset's or chip's named values → every lab field, as the reference's setLab: what it leaves out is 0 or the page default, and the checkboxes clear. */
+export function labValuesFrom(page: LabPageValues): Values {
+  return Object.fromEntries(LAB_FIELDS.map((f) => [f.id, f.kind === 'check' ? false : (page[f.id as PageKey] ?? PAGE_DEFAULTS[f.id as PageKey] ?? 0)]));
+}
+
+export function rcValuesFrom(p: Pick<Preset, 'recompute' | 'reuse'>, keep: Values): Values {
+  const r = rcPageValues(p, { horizon: Number(keep['horizon']), spot: keep['price'] === 'spot' });
+  return { ...keep, res: r.res, count: r.count, hours: r.hours, outGB: r.gb, p1: r.p1, decay: r.decay };
+}
+
+const sectionHtml = (id: string, form: string, title: string, intro: string, rail: string, results: string) => `
+  <section id="${id}">
+    <div class="sec-head">
+      <h2>${esc(title)}</h2>
+      <p>${intro}</p>
+    </div>
+    <div class="bench">
+      <form class="controls" id="${form}" autocomplete="off">${rail}</form>
+      ${results}
+    </div>
+  </section>`;
+
+const labChips = () =>
+  `<div class="presets"><h3>Examples</h3><div class="chips">${examples.lab.map((e) => `<button type="button" class="chip" data-lab="${esc(e.id)}">${esc(e.label)}</button>`).join('')}</div></div>`;
+const rcChips = () =>
+  `<div class="presets"><h3>Examples</h3><div class="chips">${examples.recompute.map((e, i) => `<button type="button" class="chip" data-rc="${i}">${esc(e.label)}</button>`).join('')}</div></div>`;
+
+function render(): void {
+  state.lab = readValues(LAB_GROUPS);
+  state.rc = readValues(RC_GROUPS);
+  refreshOutputs(LAB_GROUPS, state.lab);
+  refreshOutputs(RC_GROUPS, state.rc);
+  renderLab(state.lab);
+  renderRc(state.rc);
+}
+
+function markCustom(): void {
+  state.preset = 'custom';
+  $<HTMLSelectElement>('domain').value = 'custom';
+  $('domain-note').textContent = 'Custom values. Pick a domain to reset both models to its starting point.';
+}
+
+function applyPreset(id: string): void {
+  const d = PRESETS.find((x) => x.id === id);
+  if (!d) {
+    markCustom();
+    return;
+  }
+  state.preset = d.id;
+  $<HTMLSelectElement>('domain').value = d.id;
+  writeValues(LAB_GROUPS, labValuesFrom(d.lab));
+  writeValues(RC_GROUPS, rcValuesFrom(d, readValues(RC_GROUPS)));
+  $('domain-note').textContent =
+    d.note + (d.source === 'illustrative' ? ' These are illustrative starting values, not measurements; adjust any of them below.' : ` Values from: ${d.source}.`);
+  render();
+}
+
+export function mountStorage(app: HTMLElement): void {
+  app.innerHTML = pageHtml({
+    title: 'Lab Storage Cost Model',
+    lede: 'What a research lab pays to keep data in Amazon S3 when the bill follows what is actually stored and how it is actually used, and when it costs less to recompute a result than to keep it. Change the inputs to match a lab; every assumption is listed at the end.',
+    basis: `S3 rates from the AWS Price List for US East (N. Virginia), published ${longDate(DATES.s3)} · EC2 on-demand rates from the Price List, published ${longDate(DATES.ec2)} · Spot prices as of ${longDate(DATES.spot)} · 1 TB = 1,024 GB, as S3 bills · egress at $0 under the Global Data Egress Waiver`,
+    aside: "The point is the order of magnitude and where the money sits, not an exact bill. Enter your account's discounts under Account; the rest of the page is list price.",
+    jump: [
+      { href: '#storage', label: 'Storage bill over time' },
+      { href: '#recompute', label: 'Keep or recompute' },
+    ],
+    picker: { label: 'Start from a research domain', options: PRESETS.map((p) => ({ id: p.id, name: p.name })), customLabel: 'Custom values' },
+    sections: [
+      sectionHtml(
+        'storage',
+        'form-lab',
+        'Storage bill for a growing lab',
+        'Data arrives at a steady rate. Nobody declares an access pattern: the storage class reacts to what happens to the data, and the only decision made at write time is whether a file is a derived product that a pipeline can regenerate.',
+        railHtml(LAB_GROUPS) + labChips(),
+        LAB_RESULTS_HTML,
+      ),
+      sectionHtml(
+        'recompute',
+        'form-rc',
+        'Keep a result, or recompute it',
+        'Storage cost grows with age; recomputing is paid once. A result is worth keeping for another year while the chance it is needed, times the cost to regenerate it, is more than that year of storage.',
+        railHtml(RC_GROUPS) + rcChips(),
+        RC_RESULTS_HTML,
+      ),
+    ],
+    footer: [
+      'Sources: <a href="https://aws.amazon.com/s3/pricing/">Amazon S3 pricing</a> (billing rules), the <a href="https://aws.amazon.com/blogs/aws/new-aws-price-list-api/">AWS Price List</a> (every S3 and EC2 on-demand rate, with its publication date), <a href="https://instances.vantage.sh/">Vantage EC2 instance pricing</a> (the Spot snapshot), <a href="https://aws.amazon.com/blogs/publicsector/data-egress-waiver-available-for-eligible-researchers-and-institutions/">AWS Global Data Egress Waiver</a>, <a href="https://cargoship.app/">CargoShip documentation</a>, <a href="https://github.com/scttfrdmn/lith">lith</a>.',
+      'An estimate for discussion, not a quote. Check current prices before budgeting. Source and issues: <a href="https://github.com/scttfrdmn/lading">github.com/scttfrdmn/lading</a>.',
+    ],
+  });
+
+  $('domain').addEventListener('change', () => applyPreset($<HTMLSelectElement>('domain').value));
+  for (const id of ['form-lab', 'form-rc']) {
+    const form = $(id);
+    form.addEventListener('input', () => {
+      markCustom();
+      render();
+    });
+    form.addEventListener('submit', (e) => e.preventDefault());
+  }
+  for (const id of ['tv-it', 'tv-cs', 'tm-tb', 'tm-cost']) $(id).addEventListener('change', renderTier);
+  document.querySelectorAll<HTMLButtonElement>('[data-lab]').forEach((b) =>
+    b.addEventListener('click', () => {
+      const ex = examples.lab.find((e) => e.id === b.dataset['lab']);
+      if (!ex) return;
+      writeValues(LAB_GROUPS, labValuesFrom(ex.lab));
+      markCustom();
+      render();
+    }),
+  );
+  document.querySelectorAll<HTMLButtonElement>('[data-rc]').forEach((b) =>
+    b.addEventListener('click', () => {
+      const ex = examples.recompute[Number(b.dataset['rc'])];
+      if (!ex) return;
+      writeValues(RC_GROUPS, { res: ex.resource, count: ex.count, hours: ex.hours, outGB: ex.gb });
+      markCustom();
+      render();
+    }),
+  );
+  applyPreset(state.preset);
+  let lastW = 0;
+  new ResizeObserver(() => {
+    const w = $('lab-chart').clientWidth;
+    if (Math.abs(w - lastW) < 2) return;
+    lastW = w;
+    redrawLab();
+    redrawRc();
+  }).observe($('lab-chart'));
+}
