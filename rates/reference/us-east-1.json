@@ -182,6 +182,25 @@
       "publicationDate": "2026-09-11T12:45:07Z",
       "version": "20260911124507"
     },
+    "itAa": {
+      "serviceCode": "AmazonS3",
+      "region": "us-east-1",
+      "sku": "UDS7BPFBC39U3TCH",
+      "usageType": "TimedStorage-INT-AA-ByteHrs",
+      "operation": "",
+      "unit": "GB-Mo",
+      "description": "$0.0036 per Gigabyte Month for TimedStorage-INT-AA-ByteHrs:IntelligentTieringAAStorage in US East (N. Virginia)",
+      "tiers": [
+        {
+          "from": 0,
+          "to": null,
+          "price": 0.0036,
+          "rateCode": "UDS7BPFBC39U3TCH.JRTCKXETXF.6YS6EN2CT7"
+        }
+      ],
+      "publicationDate": "2026-11-09T15:43:10Z",
+      "version": "20261109154310"
+    },
     "itDaa": {
       "serviceCode": "AmazonS3",
       "region": "us-east-1",

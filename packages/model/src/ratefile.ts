@@ -33,6 +33,7 @@ export const S3_RATE_KEYS = [
   'aia',
   'gir',
   'da',
+  'itAa',
   'itDaa',
   'gfr',
   'zia',

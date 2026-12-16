@@ -52,11 +52,12 @@ export const S3_LINES: Record<S3RateKey, LineSelector> = {
   aia: s3('TimedStorage-INT-AIA-ByteHrs'),
   gir: s3('TimedStorage-GIR-ByteHrs'),
   da: gda('TimedStorage-GDA-ByteHrs'),
+  itAa: s3('TimedStorage-INT-AA-ByteHrs'),
   itDaa: s3('TimedStorage-INT-DAA-ByteHrs'),
   gfr: s3('TimedStorage-GlacierByteHrs'),
   zia: s3('TimedStorage-ZIA-ByteHrs'),
   xz: s3('TimedStorage-XZ-ByteHrs'),
-  // Quoted on the reference sheet (#87); the model does not use these four.
+  // Quoted on the reference sheet (#87), as are itAa above; the model does not use these.
   sia: s3('TimedStorage-SIA-ByteHrs'),
   girRet: s3('Retrieval-GIR'),
   iaRet: s3('Retrieval-SIA'),
