@@ -130,6 +130,13 @@ All notable changes to this project are documented here. The format follows
   discount rate and the seed. Bands come from the worker pool for the
   latest inputs only. Keep-or-recompute counts and keep periods now carry
   their ranges, "4.7 (3.0–16) recomputes" (#76).
+- "Across an institution's labs" section: rows of domain presets or saved
+  scenarios, each with a number of labs, added and removed in its rail.
+  Shows the institution's flat annual budget and $/TB-yr at peak with their
+  bands, the pooling measure, the total with volume tiers on the aggregate
+  against tiers per lab, and a table of each domain's equivalents, bands and
+  recompute count. The portfolio reruns only when its rows, payer account or
+  band settings change (#77).
 
 ### Changed
 
