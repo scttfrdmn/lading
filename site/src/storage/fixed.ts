@@ -44,6 +44,8 @@ const NAME: Record<FixedApproach, string> = { std: 'Standard', it: 'Intelligent-
 const color = (a: FixedApproach) => LAB.find((L) => L.k === a)?.color ?? 'var(--ref)';
 const ONPREM_COLOR = 'var(--s4)';
 export const DEFAULT_SEED = 1;
+/** The generator takes 32-bit seeds; capping there also keeps a seed from ever reading as a 12-digit account ID in a shared URL. */
+export const MAX_SEED = 4294967295;
 
 export const FIXED_GROUPS: Group[] = [
   {
@@ -105,6 +107,7 @@ export const FIXED_GROUPS: Group[] = [
         id: 'fxSeed',
         label: 'Random seed',
         min: 1,
+        max: MAX_SEED,
         step: 1,
         value: DEFAULT_SEED,
         inputmode: 'numeric',
@@ -149,7 +152,7 @@ export const FIXED_RESULTS_HTML = `
 </div>`;
 
 export function mcOptions(v: Values): McOptions {
-  const seed = Math.max(1, Math.round(Number(v['fxSeed'])));
+  const seed = Math.min(MAX_SEED, Math.max(1, Math.round(Number(v['fxSeed']))));
   return { seed: Number.isFinite(seed) ? seed : DEFAULT_SEED, confidence: (Number(v['fxConf']) / 100) as Confidence, discountRate: Number(v['fxRate']) / 100 };
 }
 

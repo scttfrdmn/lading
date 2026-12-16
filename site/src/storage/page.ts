@@ -4,20 +4,23 @@
  * shell's frame. The shell (frame, rails, charts, formatting) knows nothing about
  * storage; everything storage-specific is here and in the files beside it.
  */
-import { DEFAULT_DRAWS, envelope, oneAtATime, PAGE_DEFAULTS, PAGE_KEYS, rcPageValues, type LabPageValues, type PageKey, type PortfolioBands, type Preset } from '@lading/model';
+import { DEFAULT_DRAWS, envelope, oneAtATime, type PortfolioBands } from '@lading/model';
 import { workers } from '../pool.ts';
 import { $, esc } from '../shell/dom.ts';
-import { defaults, groupFields, railHtml, readValues, refreshOutputs, writeValues, type Values } from '../shell/fields.ts';
+import { defaults, railHtml, readValues, refreshOutputs, writeValues, type Values } from '../shell/fields.ts';
 import { longDate } from '../shell/format.ts';
 import { latest } from '../shell/latest.ts';
 import { pageHtml } from '../shell/page.ts';
+import { openGroups, readUrl, setOpenGroups, writeUrl } from '../shell/url.ts';
 import { DATES, PRESETS, RESOURCES, examples, rates } from './data.ts';
 import { LAB_GROUPS, RC_GROUPS, onPremValues, usesOnPrem } from './fields.ts';
 import { FIXED_GROUPS, FIXED_RESULTS_HTML, mcOptions, redrawFixed, renderFixed, type FixedInputs } from './fixed.ts';
 import { ACROSS_GROUPS, ACROSS_RAIL_EXTRA, ACROSS_RESULTS_HTML, defaultRows, portfolioOf, readRows, redrawAcross, renderAcross, rowsHtml, type AcrossRow, type SavedScenario } from './across.ts';
 import { labScenario, rcScenario } from './scenario.ts';
 import { LAB_RESULTS_HTML, redrawLab, renderLab, renderTier } from './lab.ts';
+import { FIRST_PRESET, PRESET_FIELD_IDS, labValuesFrom, rcValuesFrom } from './presetvalues.ts';
 import { RC_RESULTS_HTML, rcPage, redrawRc, renderRc } from './recompute.ts';
+import { fromParams, toParams, type UrlState } from './url.ts';
 
 /**
  * Everything on the page that a person can set. `preset` is what the picker shows;
@@ -35,10 +38,9 @@ export type StorageState = {
   rc: Values;
 };
 
-const first = PRESETS[0]?.id ?? 'custom';
 export const state: StorageState = {
-  preset: first,
-  basePreset: first,
+  preset: FIRST_PRESET,
+  basePreset: FIRST_PRESET,
   lab: defaults(LAB_GROUPS),
   fixed: defaults(FIXED_GROUPS),
   across: defaults(ACROSS_GROUPS),
@@ -48,17 +50,22 @@ export const state: StorageState = {
 };
 let current: FixedInputs | null = null;
 
-/** What a preset or chip sets, as the reference's setLab: the lab inputs and its two checkboxes. The comparison and on-prem figures are the institution's and stay. */
-const PRESET_FIELDS = groupFields(LAB_GROUPS).filter((f) => (PAGE_KEYS as readonly string[]).includes(f.id) || f.id === 'enterprise' || f.id === 'replica');
+/** The tier panels' two choices, which sit outside the rails. */
+const checked = (name: string, fallback: string) => document.querySelector<HTMLInputElement>(`input[name="${name}"]:checked`)?.value ?? fallback;
 
-/** A preset's or chip's named values → those fields: what it leaves out is 0 or the page default, and the checkboxes clear. */
-export function labValuesFrom(page: LabPageValues): Values {
-  return Object.fromEntries(PRESET_FIELDS.map((f) => [f.id, f.kind === 'check' ? false : (page[f.id as PageKey] ?? PAGE_DEFAULTS[f.id as PageKey] ?? 0)]));
+function urlState(): UrlState {
+  return { ...state, open: openGroups(), tierView: checked('tierview', 'it'), tierMeasure: checked('tiermeasure', 'tb') };
 }
 
-export function rcValuesFrom(p: Pick<Preset, 'recompute' | 'reuse'>, keep: Values): Values {
-  const r = rcPageValues(p, { horizon: Number(keep['horizon']), spot: keep['price'] === 'spot' });
-  return { ...keep, res: r.res, count: r.count, hours: r.hours, outGB: r.gb, p1: r.p1, decay: r.decay };
+/** Keeps the URL current: once per frame at most, without adding history entries. */
+let urlPending = false;
+function syncUrl(): void {
+  if (urlPending) return;
+  urlPending = true;
+  requestAnimationFrame(() => {
+    urlPending = false;
+    writeUrl(toParams(urlState()));
+  });
 }
 
 const sectionHtml = (id: string, form: string, title: string, intro: string, rail: string, results: string) => `
@@ -141,6 +148,7 @@ function render(): void {
   renderRc(state.rc);
   across();
   bands();
+  syncUrl();
 }
 
 function drawRows(): void {
@@ -151,6 +159,34 @@ function markCustom(): void {
   state.preset = 'custom';
   $<HTMLSelectElement>('domain').value = 'custom';
   $('domain-note').textContent = 'Custom values. Pick a domain to reset both models to its starting point.';
+}
+
+function presetNote(id: string): void {
+  const d = PRESETS.find((x) => x.id === id);
+  if (!d) return;
+  $('domain-note').textContent =
+    d.note + (d.source === 'illustrative' ? ' These are illustrative starting values, not measurements; adjust any of them below.' : ` Values from: ${d.source}.`);
+}
+
+/** Puts a state read from the URL on the page. */
+function restore(u: UrlState): void {
+  state.preset = u.preset;
+  state.basePreset = u.basePreset;
+  state.saved = u.saved;
+  state.rows = u.rows;
+  writeValues(LAB_GROUPS, u.lab);
+  writeValues(FIXED_GROUPS, u.fixed);
+  writeValues(ACROSS_GROUPS, u.across);
+  writeValues(RC_GROUPS, u.rc);
+  drawRows();
+  setOpenGroups(u.open);
+  for (const id of [`tv-${u.tierView}`, `tm-${u.tierMeasure}`]) $<HTMLInputElement>(id).checked = true;
+  if (u.preset === 'custom') markCustom();
+  else {
+    $<HTMLSelectElement>('domain').value = u.preset;
+    presetNote(u.preset);
+  }
+  render();
 }
 
 function applyPreset(id: string): void {
@@ -164,8 +200,7 @@ function applyPreset(id: string): void {
   $<HTMLSelectElement>('domain').value = d.id;
   writeValues(LAB_GROUPS, labValuesFrom(d.lab));
   writeValues(RC_GROUPS, rcValuesFrom(d, readValues(RC_GROUPS)));
-  $('domain-note').textContent =
-    d.note + (d.source === 'illustrative' ? ' These are illustrative starting values, not measurements; adjust any of them below.' : ` Values from: ${d.source}.`);
+  presetNote(d.id);
   render();
 }
 
@@ -257,13 +292,20 @@ export function mountStorage(app: HTMLElement): void {
     let n = state.saved.length + 1;
     while (state.saved.some((x) => x.name === `Custom ${n}`)) n++;
     const name = `Custom ${n}`;
-    state.saved = [...state.saved, { name, scenario: labScenario(state.lab, state.basePreset, null), rc: rcPage(state.rc) }];
+    const values = Object.fromEntries(PRESET_FIELD_IDS.map((k) => [k, state.lab[k] as Values[string]]));
+    state.saved = [...state.saved, { name, base: state.basePreset, values, scenario: labScenario(values, state.basePreset, null), rc: rcPage(state.rc) }];
     state.rows = [...readRows(), { id: name, labs: 1 }];
     drawRows();
     render();
   });
   drawRows();
-  for (const id of ['tv-it', 'tv-cs', 'tm-tb', 'tm-cost']) $(id).addEventListener('change', renderTier);
+  for (const id of ['tv-it', 'tv-cs', 'tm-tb', 'tm-cost'])
+    $(id).addEventListener('change', () => {
+      renderTier();
+      syncUrl();
+    });
+  // Open and closed groups are part of the URL; toggle does not bubble, so listen in capture.
+  document.addEventListener('toggle', syncUrl, true);
   document.querySelectorAll<HTMLButtonElement>('[data-lab]').forEach((b) =>
     b.addEventListener('click', () => {
       const ex = examples.lab.find((e) => e.id === b.dataset['lab']);
@@ -282,7 +324,9 @@ export function mountStorage(app: HTMLElement): void {
       render();
     }),
   );
-  applyPreset(state.preset);
+  const fromUrl = fromParams(readUrl());
+  if (fromUrl) restore(fromUrl);
+  else applyPreset(state.preset);
   let lastW = 0;
   new ResizeObserver(() => {
     const w = $('lab-chart').clientWidth;

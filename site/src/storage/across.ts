@@ -30,8 +30,11 @@ const NAME: Record<(typeof FIXED_APPROACHES)[number], string> = { std: 'Standard
 
 /** A row: a preset by id, or a saved scenario by name, and its number of labs. */
 export type AcrossRow = { id: string; labs: number };
-/** A scenario saved from the page's current inputs, with its recompute job. */
-export type SavedScenario = { name: string; scenario: LabScenario; rc: RcPageValues };
+/**
+ * A scenario saved from the page's current inputs: the storage rail's lab values and the
+ * preset they started from (which together give its ranges), and its recompute job.
+ */
+export type SavedScenario = { name: string; base: string; values: Values; scenario: LabScenario; rc: RcPageValues };
 
 export const ACROSS_GROUPS: Group[] = [
   {
