@@ -14,6 +14,8 @@ export type PageSpec = {
   aside: string;
   jump: { href: string; label: string }[];
   picker: { label: string; options: { id: string; name: string }[]; customLabel: string };
+  /** Controls under the picker that act on the whole page, such as saving its settings. */
+  actions?: string;
   /** Section markup, in page order. */
   sections: string[];
   footer: string[];
@@ -32,6 +34,7 @@ export function pageHtml(s: PageSpec): string {
     <label for="domain">${esc(s.picker.label)}</label>
     <select id="domain">${s.picker.options.map((o) => `<option value="${esc(o.id)}">${esc(o.name)}</option>`).join('')}<option value="custom">${esc(s.picker.customLabel)}</option></select>
     <p id="domain-note"></p>
+    ${s.actions ?? ''}
   </div>
   ${s.sections.join('\n')}
   <footer>${s.footer.map((f) => `<span>${f}</span>`).join('')}</footer>`;

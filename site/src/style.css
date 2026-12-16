@@ -169,3 +169,10 @@ details.math ul{margin:0;padding-left:18px;display:flex;flex-direction:column;ga
 .sheet td.wide{font-size:12.5px;color:var(--ink2)}
 .sheet th,.sheet td{padding:6px 7px}
 .sheet th:first-child,.sheet td:first-child{min-width:10em}
+/* Settings file (#48). */
+.settings{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.settings small{color:var(--muted);font-size:12px;flex-basis:100%}
+.settings-note{font-size:13px;color:var(--ink2);display:flex;flex-direction:column;gap:6px}
+.settings-note:empty{display:none}
+.settings-note p,.settings-note ul{margin:0}
+.settings-note table{max-width:36em}

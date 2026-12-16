@@ -7,7 +7,7 @@
 import { DEFAULT_DRAWS, envelope, oneAtATime, type PortfolioBands } from '@lading/model';
 import { workers } from '../pool.ts';
 import { $, esc } from '../shell/dom.ts';
-import { defaults, railHtml, readValues, refreshOutputs, writeValues, type Values } from '../shell/fields.ts';
+import { defaults, railHtml, readValues, refreshOutputs, writeValues, type Value, type Values } from '../shell/fields.ts';
 import { longDate } from '../shell/format.ts';
 import { latest } from '../shell/latest.ts';
 import { pageHtml } from '../shell/page.ts';
@@ -17,11 +17,13 @@ import { LAB_GROUPS, RC_GROUPS, onPremValues, usesOnPrem } from './fields.ts';
 import { FIXED_GROUPS, FIXED_RESULTS_HTML, mcOptions, redrawFixed, renderFixed, type FixedInputs } from './fixed.ts';
 import { ACROSS_GROUPS, ACROSS_RAIL_EXTRA, ACROSS_RESULTS_HTML, defaultRows, portfolioOf, readRows, redrawAcross, renderAcross, rowsHtml, type AcrossRow, type SavedScenario } from './across.ts';
 import { labScenario, rcScenario } from './scenario.ts';
-import { LAB_RESULTS_HTML, redrawLab, renderLab, renderTier } from './lab.ts';
+import { LAB, LAB_RESULTS_HTML, redrawLab, renderLab, renderTier } from './lab.ts';
 import { FIRST_PRESET, PRESET_FIELD_IDS, labValuesFrom, rcValuesFrom } from './presetvalues.ts';
 import { RC_RESULTS_HTML, rcPage, redrawRc, renderRc } from './recompute.ts';
 import { fromParams, toParams, type UrlState } from './url.ts';
 import { contentSections } from './assumptions.ts';
+import { fromSettings, settingsJson, toSettings } from './settings.ts';
+import { SETTINGS_HTML, reportHtml } from './settingsview.ts';
 
 /**
  * Everything on the page that a person can set. `preset` is what the picker shows;
@@ -190,6 +192,76 @@ function restore(u: UrlState): void {
   render();
 }
 
+/** Each approach's total over the horizon, as the bars show it. */
+const totalsNow = (): Record<string, number> => {
+  const o = current?.o;
+  return o ? Object.fromEntries(LAB.map((L) => [L.k, o[L.k].total])) : {};
+};
+
+/** Calls `use` with the text of the file chosen in `input`, then clears it so the same file can be chosen again. */
+function onFile(input: HTMLInputElement, use: (text: string) => void): void {
+  input.addEventListener('change', () => {
+    const f = input.files?.[0];
+    input.value = '';
+    if (f) void f.text().then(use);
+  });
+}
+
+/** The settings file (#48): download, load in place of the page's state, or add its scenarios as portfolio rows. */
+function wireSettings(): void {
+  $('settings-save').addEventListener('click', () => {
+    const f = toSettings(urlState(), totalsNow());
+    const url = URL.createObjectURL(new Blob([settingsJson(f)], { type: 'application/json' }));
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `lading-settings-${f.made}.json`;
+    document.body.append(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 0);
+  });
+  $('settings-load').addEventListener('click', () => $<HTMLInputElement>('settings-file').click());
+  onFile($<HTMLInputElement>('settings-file'), (text) => {
+    const r = fromSettings(text);
+    if (!r.ok) {
+      $('settings-note').innerHTML = `<p><b>Could not load the file.</b> ${esc(r.error)}</p>`;
+      return;
+    }
+    restore(r.state);
+    $('settings-note').innerHTML = reportHtml(r.report, totalsNow());
+  });
+  $('pf-import').addEventListener('click', () => $<HTMLInputElement>('pf-file').click());
+  onFile($<HTMLInputElement>('pf-file'), (text) => {
+    const r = fromSettings(text);
+    if (!r.ok) {
+      $('pf-import-note').innerHTML = `<p><b>Could not read the file.</b> ${esc(r.error)}</p>`;
+      return;
+    }
+    const u = r.state;
+    const names = new Set(state.saved.map((x) => x.name));
+    const fresh = () => {
+      let n = 1;
+      while (names.has(`Custom ${n}`)) n++;
+      names.add(`Custom ${n}`);
+      return `Custom ${n}`;
+    };
+    // The file's own inputs, then each scenario it had saved, with its lab count there.
+    const values = Object.fromEntries(PRESET_FIELD_IDS.map((k) => [k, u.lab[k] as Value]));
+    const added: SavedScenario[] = [{ name: fresh(), base: u.basePreset, values, scenario: labScenario(values, u.basePreset, null), rc: rcPage(u.rc) }];
+    const labs = [1];
+    for (const x of u.saved) {
+      added.push({ ...x, name: fresh() });
+      labs.push(u.rows.find((row) => row.id === x.name)?.labs ?? 1);
+    }
+    state.saved = [...state.saved, ...added];
+    state.rows = [...readRows(), ...added.map((x, i) => ({ id: x.name, labs: labs[i] ?? 1 }))];
+    drawRows();
+    render();
+    const list = added.map((x, i) => (i === 0 ? `${x.name} (its inputs)` : x.name)).join(', ');
+    $('pf-import-note').innerHTML = reportHtml({ ...r.report, rates: [], totals: {}, migratedFrom: r.report.migratedFrom }, {}, `Added ${added.length === 1 ? 'a row' : `${added.length} rows`}, ${list}, from the settings`);
+  });
+}
+
 function applyPreset(id: string): void {
   const d = PRESETS.find((x) => x.id === id);
   if (!d) {
@@ -220,6 +292,7 @@ export function mountStorage(app: HTMLElement): void {
       { href: '#tools', label: 'Tools the figures assume' },
     ],
     picker: { label: 'Start from a research domain', options: PRESETS.map((p) => ({ id: p.id, name: p.name })), customLabel: 'Custom values' },
+    actions: SETTINGS_HTML,
     sections: [
       sectionHtml(
         'storage',
@@ -302,6 +375,7 @@ export function mountStorage(app: HTMLElement): void {
     drawRows();
     render();
   });
+  wireSettings();
   drawRows();
   for (const id of ['tv-it', 'tv-cs', 'tm-tb', 'tm-cost'])
     $(id).addEventListener('change', () => {
