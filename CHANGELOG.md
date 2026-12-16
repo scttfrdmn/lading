@@ -104,6 +104,12 @@ All notable changes to this project are documented here. The format follows
   the open one) on `rates/refresh`, with the old → new report as its body,
   and dispatches CI on it. Pull requests that touch the rate pipeline run
   the refresh and report as a check (#26).
+- The rate files carry the five Price List lines the reference's rate sheet
+  quotes but the model does not use: Standard-IA and Intelligent-Tiering
+  Archive Access storage, One Zone-IA and Express One Zone retrieval, and
+  Glacier Flexible Retrieval bulk restores.
+  The reference had borrowed or typed them. The rates report lists a line
+  new to the rate file as added (#87).
 - IBM Plex Sans, Mono and Sans Condensed, self-hosted from the
   `@fontsource` packages (Latin subset, the reference's weights), with the
   SIL Open Font License files in `/fonts/` (#34).

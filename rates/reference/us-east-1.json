@@ -182,6 +182,25 @@
       "publicationDate": "2026-09-11T12:45:07Z",
       "version": "20260911124507"
     },
+    "itAa": {
+      "serviceCode": "AmazonS3",
+      "region": "us-east-1",
+      "sku": "UDS7BPFBC39U3TCH",
+      "usageType": "TimedStorage-INT-AA-ByteHrs",
+      "operation": "",
+      "unit": "GB-Mo",
+      "description": "$0.0036 per Gigabyte Month for TimedStorage-INT-AA-ByteHrs:IntelligentTieringAAStorage in US East (N. Virginia)",
+      "tiers": [
+        {
+          "from": 0,
+          "to": null,
+          "price": 0.0036,
+          "rateCode": "UDS7BPFBC39U3TCH.JRTCKXETXF.6YS6EN2CT7"
+        }
+      ],
+      "publicationDate": "2026-11-09T15:43:10Z",
+      "version": "20261109154310"
+    },
     "itDaa": {
       "serviceCode": "AmazonS3",
       "region": "us-east-1",
@@ -258,6 +277,25 @@
       "publicationDate": "2026-11-09T15:43:10Z",
       "version": "20261109154310"
     },
+    "sia": {
+      "serviceCode": "AmazonS3",
+      "region": "us-east-1",
+      "sku": "379GYJUQ5WFBUYGM",
+      "usageType": "TimedStorage-SIA-ByteHrs",
+      "operation": "",
+      "unit": "GB-Mo",
+      "description": "$0.0125 per GB-Month of storage used in Standard-Infrequent Access",
+      "tiers": [
+        {
+          "from": 0,
+          "to": null,
+          "price": 0.0125,
+          "rateCode": "379GYJUQ5WFBUYGM.JRTCKXETXF.6YS6EN2CT7"
+        }
+      ],
+      "publicationDate": "2026-11-09T15:43:10Z",
+      "version": "20261109154310"
+    },
     "girRet": {
       "serviceCode": "AmazonS3",
       "region": "us-east-1",
@@ -296,6 +334,44 @@
       "publicationDate": "2026-11-09T15:43:10Z",
       "version": "20261109154310"
     },
+    "ziaRet": {
+      "serviceCode": "AmazonS3",
+      "region": "us-east-1",
+      "sku": "2C7JEQ54QWYYWGZ6",
+      "usageType": "Retrieval-ZIA",
+      "operation": "",
+      "unit": "GB",
+      "description": "$0.01 per GB - flat fee for all bytes retrieved in One Zone-Infrequent Access",
+      "tiers": [
+        {
+          "from": 0,
+          "to": null,
+          "price": 0.01,
+          "rateCode": "2C7JEQ54QWYYWGZ6.JRTCKXETXF.6YS6EN2CT7"
+        }
+      ],
+      "publicationDate": "2026-11-09T15:43:10Z",
+      "version": "20261109154310"
+    },
+    "xzRet": {
+      "serviceCode": "AmazonS3",
+      "region": "us-east-1",
+      "sku": "T9AETT96P7QHQ78Y",
+      "usageType": "Retrieval-XZ",
+      "operation": "",
+      "unit": "GB",
+      "description": "$0.0006 per GB for Object Retrieval in Express One Zone",
+      "tiers": [
+        {
+          "from": 0,
+          "to": null,
+          "price": 0.0006,
+          "rateCode": "T9AETT96P7QHQ78Y.JRTCKXETXF.6YS6EN2CT7"
+        }
+      ],
+      "publicationDate": "2026-11-09T15:43:10Z",
+      "version": "20261109154310"
+    },
     "gfrRet": {
       "serviceCode": "AmazonS3",
       "region": "us-east-1",
@@ -310,6 +386,25 @@
           "to": null,
           "price": 0.01,
           "rateCode": "RWFBVGMQR3SY34J8.JRTCKXETXF.6YS6EN2CT7"
+        }
+      ],
+      "publicationDate": "2026-11-09T15:43:10Z",
+      "version": "20261109154310"
+    },
+    "gfrRetBulk": {
+      "serviceCode": "AmazonS3",
+      "region": "us-east-1",
+      "sku": "DJVU2QGWTTYMPVET",
+      "usageType": "Bulk-Retrieval-Bytes",
+      "operation": "RestoreObject",
+      "unit": "GB",
+      "description": "$0.00 per GB - Bulk retrieval",
+      "tiers": [
+        {
+          "from": 0,
+          "to": null,
+          "price": 0,
+          "rateCode": "DJVU2QGWTTYMPVET.JRTCKXETXF.6YS6EN2CT7"
         }
       ],
       "publicationDate": "2026-11-09T15:43:10Z",

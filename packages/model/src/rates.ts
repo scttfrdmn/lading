@@ -20,8 +20,9 @@ function flat(file: RateFile, k: S3RateKey): number {
 export function s3Rates(file: RateFile): S3Rates {
   const tiers = file.s3.std.tiers;
   if (!tiers.length) throw new Error('std: no tiers');
+  // A file written before a key was added (#87) has no line for it; the model prices none of those.
   const refs = Object.fromEntries(
-    S3_RATE_KEYS.map((k) => {
+    S3_RATE_KEYS.filter((k) => k in file.s3).map((k) => {
       const l = file.s3[k];
       return [k, { serviceCode: l.serviceCode, usageType: l.usageType, operation: l.operation } satisfies RateRef];
     }),
