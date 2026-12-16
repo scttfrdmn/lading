@@ -1,0 +1,1061 @@
+{
+  "format": "lading-calc-form-map",
+  "version": 1,
+  "forms": {
+    "observed": "2026-12-16",
+    "site": "https://calculator.aws/",
+    "start": {
+      "url": "https://calculator.aws/#/addService",
+      "defaultRegion": "US East (Ohio)",
+      "regions": {
+        "us-east-1": "US East (N. Virginia)",
+        "us-west-2": "US West (Oregon)"
+      }
+    },
+    "s3": {
+      "search": "Amazon S3",
+      "configure": "Configure Amazon Simple Storage Service (S3)",
+      "url": "https://calculator.aws/#/createCalculator/S3",
+      "description": {
+        "role": "textbox",
+        "name": "Description - optional"
+      },
+      "features": [
+        {
+          "name": "S3 Standard",
+          "on": true,
+          "locked": false
+        },
+        {
+          "name": "S3 Intelligent - Tiering",
+          "on": false,
+          "locked": false
+        },
+        {
+          "name": "S3 Standard - Infrequent Access",
+          "on": false,
+          "locked": false
+        },
+        {
+          "name": "S3 Glacier Flexible Retrieval",
+          "on": false,
+          "locked": false
+        },
+        {
+          "name": "S3 Glacier Deep Archive",
+          "on": false,
+          "locked": false
+        },
+        {
+          "name": "S3 Management and Insights",
+          "on": false,
+          "locked": false
+        },
+        {
+          "name": "S3 Annotations",
+          "on": false,
+          "locked": false
+        },
+        {
+          "name": "S3 One Zone - Infrequent Access",
+          "on": false,
+          "locked": false
+        },
+        {
+          "name": "S3 Vectors",
+          "on": false,
+          "locked": false
+        },
+        {
+          "name": "S3 Object Lambda",
+          "on": false,
+          "locked": false
+        },
+        {
+          "name": "S3 Glacier Instant Retrieval",
+          "on": false,
+          "locked": false
+        },
+        {
+          "name": "Data Transfer",
+          "on": true,
+          "locked": false
+        },
+        {
+          "name": "S3 Express One Zone",
+          "on": false,
+          "locked": false
+        },
+        {
+          "name": "S3 Access Grants",
+          "on": false,
+          "locked": false
+        },
+        {
+          "name": "S3 Files",
+          "on": false,
+          "locked": false
+        },
+        {
+          "name": "S3 Tables",
+          "on": false,
+          "locked": false
+        }
+      ],
+      "sections": [
+        {
+          "id": "standard",
+          "feature": "S3 Standard",
+          "group": "S3 Standard S3 Standard Info",
+          "calc": "Show calculations for S3 Standard",
+          "fields": [
+            {
+              "role": "spinbutton",
+              "name": "S3 Standard storage Value"
+            },
+            {
+              "role": "button",
+              "name": "Unit S3 Standard storage",
+              "value": "GB per month",
+              "options": [
+                "GB per month",
+                "TB per month"
+              ]
+            },
+            {
+              "role": "button",
+              "name": "How will data be moved into S3 Standard?",
+              "value": "The specified amount of data is already stored in S3 Standard",
+              "options": [
+                "The specified amount of data is already stored in S3 Standard",
+                "PUT, COPY, POST requests to S3 Standard"
+              ]
+            },
+            {
+              "role": "textbox",
+              "name": "PUT, COPY, POST, LIST requests to S3 Standard Enter amount of requests"
+            },
+            {
+              "role": "textbox",
+              "name": "GET, SELECT, and all other requests from S3 Standard Enter amount of requests"
+            },
+            {
+              "role": "spinbutton",
+              "name": "Data returned by S3 Select Value"
+            },
+            {
+              "role": "button",
+              "name": "Data returned by S3 Select Unit",
+              "value": "GB per month",
+              "options": [
+                "GB per month",
+                "TB per month"
+              ]
+            },
+            {
+              "role": "spinbutton",
+              "name": "Data scanned by S3 Select Value"
+            },
+            {
+              "role": "button",
+              "name": "Data scanned by S3 Select Unit",
+              "value": "GB per month",
+              "options": [
+                "GB per month",
+                "TB per month"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "intelligentTiering",
+          "feature": "S3 Intelligent - Tiering",
+          "group": "S3 Intelligent - Tiering (S3 INT) S3 Intelligent - Tiering (S3 INT) Info",
+          "calc": "Show calculations for S3 Intelligent - Tiering (S3 INT)",
+          "fields": [
+            {
+              "role": "spinbutton",
+              "name": "S3 INT storage Value"
+            },
+            {
+              "role": "button",
+              "name": "Unit S3 INT storage",
+              "value": "GB per month",
+              "options": [
+                "GB per month",
+                "TB per month"
+              ]
+            },
+            {
+              "role": "spinbutton",
+              "name": "S3 INT Average Object Size Value",
+              "value": "16"
+            },
+            {
+              "role": "button",
+              "name": "S3 INT Average Object Size Unit",
+              "value": "MB",
+              "options": [
+                "Bytes",
+                "KB",
+                "MB"
+              ]
+            },
+            {
+              "role": "button",
+              "name": "How will data be moved into S3 INT?",
+              "value": "The specified amount of data is already stored in S3 INT",
+              "options": [
+                "The specified amount of data is already stored in S3 INT",
+                "PUT, COPY, POST requests to S3 INT",
+                "Lifecycle Transitions into S3 INT"
+              ]
+            },
+            {
+              "role": "spinbutton",
+              "name": "Percentage of Storage in INT-Frequent Access Tier",
+              "value": "100"
+            },
+            {
+              "role": "spinbutton",
+              "name": "Percentage of Storage in INT-Infrequent Access Tier (% of storage that hasn't been accessed in the last 30 days)"
+            },
+            {
+              "role": "spinbutton",
+              "name": "Percentage of Storage in INT-Archive Instant Access Tier (% of storage that hasn't been accessed in the last 90 days)"
+            },
+            {
+              "role": "spinbutton",
+              "name": "Percentage of Storage in INT-Archive Access Tier (% of storage that hasn't been accessed for a minimum of 90 days)"
+            },
+            {
+              "role": "spinbutton",
+              "name": "Percentage of Storage in INT-Deep Archive Access Tier (% of storage that hasn't been accessed for a minimum of 180 days)"
+            },
+            {
+              "role": "textbox",
+              "name": "PUT, COPY, POST, LIST requests to S3 INT Enter amount of requests"
+            },
+            {
+              "role": "textbox",
+              "name": "GET, SELECT, and all other requests from S3 INT Enter amount of requests"
+            },
+            {
+              "role": "textbox",
+              "name": "Lifecycle Transition requests Enter amount of requests"
+            },
+            {
+              "role": "spinbutton",
+              "name": "Data returned by S3 Select Value"
+            },
+            {
+              "role": "button",
+              "name": "Data returned by S3 Select Unit",
+              "value": "GB per month",
+              "options": [
+                "GB per month",
+                "TB per month"
+              ]
+            },
+            {
+              "role": "spinbutton",
+              "name": "Data scanned by S3 Select Value"
+            },
+            {
+              "role": "button",
+              "name": "Data scanned by S3 Select Unit",
+              "value": "GB per month",
+              "options": [
+                "GB per month",
+                "TB per month"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "glacierInstant",
+          "feature": "S3 Glacier Instant Retrieval",
+          "group": "S3 Glacier Instant Retrieval S3 Glacier Instant Retrieval Info",
+          "calc": "Show calculations for S3 Glacier Instant Retrieval",
+          "fields": [
+            {
+              "role": "spinbutton",
+              "name": "S3 Glacier Instant Retrieval storage Value"
+            },
+            {
+              "role": "button",
+              "name": "Unit S3 Glacier Instant Retrieval storage",
+              "value": "GB per month",
+              "options": [
+                "GB per month",
+                "TB per month"
+              ]
+            },
+            {
+              "role": "button",
+              "name": "How will data be moved into S3 Glacier Instant Retrieval?",
+              "value": "The specified amount of data is already stored in S3 Glacier Instant Retrieval",
+              "options": [
+                "The specified amount of data is already stored in S3 Glacier Instant Retrieval",
+                "PUT, COPY, POST, Lifecycle requests to S3 Glacier Instant Retrieval"
+              ]
+            },
+            {
+              "role": "textbox",
+              "name": "PUT, COPY, POST, LIST requests to S3 Glacier Instant Retrieval Enter amount of requests"
+            },
+            {
+              "role": "textbox",
+              "name": "GET, SELECT, and all other requests from S3 Glacier Instant Retrieval Enter amount of requests"
+            },
+            {
+              "role": "textbox",
+              "name": "Lifecycle Transition requests Enter amount of requests"
+            },
+            {
+              "role": "spinbutton",
+              "name": "Data Retrievals Value"
+            },
+            {
+              "role": "button",
+              "name": "Data Retrievals Unit",
+              "value": "GB per month",
+              "options": [
+                "GB per month",
+                "TB per month"
+              ]
+            },
+            {
+              "role": "spinbutton",
+              "name": "Data returned by S3 Select Value"
+            },
+            {
+              "role": "button",
+              "name": "Data returned by S3 Select Unit",
+              "value": "GB per month",
+              "options": [
+                "GB per month",
+                "TB per month"
+              ]
+            },
+            {
+              "role": "spinbutton",
+              "name": "Data scanned by S3 Select Value"
+            },
+            {
+              "role": "button",
+              "name": "Data scanned by S3 Select Unit",
+              "value": "GB per month",
+              "options": [
+                "GB per month",
+                "TB per month"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "deepArchive",
+          "feature": "S3 Glacier Deep Archive",
+          "group": "S3 Glacier Deep Archive S3 Glacier Deep Archive Info",
+          "calc": "Show calculations for S3 Glacier Deep Archive",
+          "fields": [
+            {
+              "role": "spinbutton",
+              "name": "S3 Glacier Deep Archive storage Value"
+            },
+            {
+              "role": "button",
+              "name": "Unit S3 Glacier Deep Archive storage",
+              "value": "GB per month",
+              "options": [
+                "GB per month",
+                "TB per month"
+              ]
+            },
+            {
+              "role": "spinbutton",
+              "name": "S3 Glacier Deep Archive Average Object Size Value",
+              "value": "16"
+            },
+            {
+              "role": "button",
+              "name": "S3 Glacier Deep Archive Average Object Size Unit",
+              "value": "MB",
+              "options": [
+                "Bytes",
+                "KB",
+                "MB"
+              ]
+            },
+            {
+              "role": "button",
+              "name": "How will data be moved into S3 Glacier Deep Archive?",
+              "value": "The specified amount of data is already stored in S3 Glacier Deep Archive",
+              "options": [
+                "The specified amount of data is already stored in S3 Glacier Deep Archive",
+                "PUT, COPY, POST, Lifecycle requests to S3 Glacier Deep Archive"
+              ]
+            },
+            {
+              "role": "textbox",
+              "name": "PUT, COPY, POST, LIST requests to S3 Glacier Deep Archive Enter amount of requests"
+            },
+            {
+              "role": "textbox",
+              "name": "Lifecycle Transitions into S3 Glacier Deep Archive Enter amount of requests"
+            },
+            {
+              "role": "textbox",
+              "name": "Restore requests (Standard) Enter amount of requests"
+            },
+            {
+              "role": "textbox",
+              "name": "Restore requests (Bulk) Enter amount of requests"
+            },
+            {
+              "role": "spinbutton",
+              "name": "Data retrievals (Standard) Value"
+            },
+            {
+              "role": "button",
+              "name": "Data retrievals (Standard) Unit",
+              "value": "GB per month",
+              "options": [
+                "GB per month",
+                "TB per month"
+              ]
+            },
+            {
+              "role": "spinbutton",
+              "name": "Data retrievals (Bulk) Value"
+            },
+            {
+              "role": "button",
+              "name": "Data retrievals (Bulk) Unit",
+              "value": "GB per month",
+              "options": [
+                "GB per month",
+                "TB per month"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "dataTransfer",
+          "feature": "Data Transfer",
+          "group": "Data Transfer Data Transfer Info",
+          "calc": "Show calculations for Data Transfer",
+          "fields": [
+            {
+              "role": "button",
+              "name": "Inbound Data Transfer Data transfer from",
+              "value": "Data transfer from",
+              "options": [
+                "Internet (free)",
+                "All other regions (free)"
+              ]
+            },
+            {
+              "role": "spinbutton",
+              "name": "Enter Amount Enter amount"
+            },
+            {
+              "role": "button",
+              "name": "Inbound Data Transfer Data amount",
+              "value": "TB per month",
+              "options": [
+                "GB per month",
+                "TB per month"
+              ]
+            },
+            {
+              "role": "button",
+              "name": "Outbound Data Transfer Data transfer to",
+              "value": "Data transfer to",
+              "options": [
+                "Internet (0.05 USD - 0.09 USD per GB)",
+                "AWS European Sovereign Cloud (Germany) (0.05 USD per GB)",
+                "Asia Pacific (Thailand) (0.08 USD per GB)",
+                "Europe (Ireland) (0.02 USD - 0.03 USD per GB)",
+                "Senegal (Dakar) (0.05 USD per GB)",
+                "South America (Chile) (0.09 USD per GB)",
+                "US East (Lenexa) (free)",
+                "US East (Ohio) (0.01 USD - 0.02 USD per GB)",
+                "US East (Verizon) - Nashville (free)",
+                "US East (Verizon) - Tampa (free)",
+                "US West (N. California) (0.02 USD - 0.03 USD per GB)",
+                "US West (Oregon) (0.02 USD - 0.03 USD per GB)",
+                "All other regions (0.02 USD per GB)"
+              ]
+            },
+            {
+              "role": "spinbutton",
+              "name": "Enter Amount Enter amount",
+              "nth": 1
+            },
+            {
+              "role": "button",
+              "name": "Outbound Data Transfer Data amount",
+              "value": "TB per month",
+              "options": [
+                "GB per month",
+                "TB per month"
+              ]
+            }
+          ]
+        }
+      ],
+      "footer": [
+        "Show Details",
+        "Cancel",
+        "Save and view summary",
+        "Save and add service"
+      ]
+    }
+  },
+  "measuredOn": "2026-12-16",
+  "services": {
+    "std": {
+      "form": "s3",
+      "region": "us-east-1",
+      "features": [
+        "S3 Standard",
+        "Data Transfer"
+      ],
+      "settings": [
+        {
+          "section": "standard",
+          "field": "Unit S3 Standard storage",
+          "value": "GB per month"
+        },
+        {
+          "section": "standard",
+          "field": "How will data be moved into S3 Standard?",
+          "value": "The specified amount of data is already stored in S3 Standard"
+        },
+        {
+          "section": "dataTransfer",
+          "field": "Outbound Data Transfer Data transfer to",
+          "value": "US West (Oregon)",
+          "note": "only with the replica"
+        },
+        {
+          "section": "dataTransfer",
+          "field": "Outbound Data Transfer Data amount",
+          "value": "GB per month"
+        }
+      ],
+      "note": "The Standard approach in the lab's Region. Data Transfer is switched on only with the replica."
+    },
+    "it": {
+      "form": "s3",
+      "region": "us-east-1",
+      "features": [
+        "S3 Intelligent - Tiering",
+        "Data Transfer"
+      ],
+      "settings": [
+        {
+          "section": "intelligentTiering",
+          "field": "Unit S3 INT storage",
+          "value": "GB per month"
+        },
+        {
+          "section": "intelligentTiering",
+          "field": "S3 INT Average Object Size Value",
+          "value": "objKB",
+          "note": "the lab's file size, so the calculator's object count ⌈GB ÷ size⌉ is the model's monitored objects"
+        },
+        {
+          "section": "intelligentTiering",
+          "field": "S3 INT Average Object Size Unit",
+          "value": "KB"
+        },
+        {
+          "section": "intelligentTiering",
+          "field": "How will data be moved into S3 INT?",
+          "value": "The specified amount of data is already stored in S3 INT"
+        },
+        {
+          "section": "intelligentTiering",
+          "field": "Percentage of Storage in INT-Frequent Access Tier",
+          "value": "Frequent share",
+          "note": "of the month's IT GB, a whole percent; the three shares are rounded by largest remainder to sum to 100"
+        },
+        {
+          "section": "intelligentTiering",
+          "field": "Percentage of Storage in INT-Infrequent Access Tier (% of storage that hasn't been accessed in the last 30 days)",
+          "value": "Infrequent share",
+          "note": "a whole percent"
+        },
+        {
+          "section": "intelligentTiering",
+          "field": "Percentage of Storage in INT-Archive Instant Access Tier (% of storage that hasn't been accessed in the last 90 days)",
+          "value": "Archive Instant Access share",
+          "note": "a whole percent"
+        },
+        {
+          "section": "intelligentTiering",
+          "field": "Percentage of Storage in INT-Archive Access Tier (% of storage that hasn't been accessed for a minimum of 90 days)",
+          "value": "0"
+        },
+        {
+          "section": "intelligentTiering",
+          "field": "Percentage of Storage in INT-Deep Archive Access Tier (% of storage that hasn't been accessed for a minimum of 180 days)",
+          "value": "0"
+        },
+        {
+          "section": "dataTransfer",
+          "field": "Outbound Data Transfer Data transfer to",
+          "value": "US West (Oregon)",
+          "note": "only with the replica"
+        },
+        {
+          "section": "dataTransfer",
+          "field": "Outbound Data Transfer Data amount",
+          "value": "GB per month"
+        }
+      ],
+      "note": "The Intelligent-Tiering approach. With files under 128 KB the model keeps them in Frequent, unmonitored, at Standard rates, and the calculator refuses an average object size under 0.000128 GB, so those lines go to S3 Standard instead (see `alt` on the it lines) and Intelligent-Tiering stays off. Data Transfer is switched on only with the replica."
+    },
+    "cs": {
+      "form": "s3",
+      "region": "us-east-1",
+      "features": [
+        "S3 Glacier Instant Retrieval",
+        "S3 Glacier Deep Archive",
+        "Data Transfer"
+      ],
+      "settings": [
+        {
+          "section": "glacierInstant",
+          "field": "Unit S3 Glacier Instant Retrieval storage",
+          "value": "GB per month"
+        },
+        {
+          "section": "glacierInstant",
+          "field": "How will data be moved into S3 Glacier Instant Retrieval?",
+          "value": "The specified amount of data is already stored in S3 Glacier Instant Retrieval"
+        },
+        {
+          "section": "deepArchive",
+          "field": "Unit S3 Glacier Deep Archive storage",
+          "value": "GB per month"
+        },
+        {
+          "section": "deepArchive",
+          "field": "S3 Glacier Deep Archive Average Object Size Value",
+          "value": "CARGOSHIP_CHUNK_MB",
+          "note": "200 MB; CargoShip archives are chunked"
+        },
+        {
+          "section": "deepArchive",
+          "field": "S3 Glacier Deep Archive Average Object Size Unit",
+          "value": "MB"
+        },
+        {
+          "section": "deepArchive",
+          "field": "How will data be moved into S3 Glacier Deep Archive?",
+          "value": "The specified amount of data is already stored in S3 Glacier Deep Archive"
+        },
+        {
+          "section": "dataTransfer",
+          "field": "Outbound Data Transfer Data transfer to",
+          "value": "US West (Oregon)",
+          "note": "only with the replica"
+        },
+        {
+          "section": "dataTransfer",
+          "field": "Outbound Data Transfer Data amount",
+          "value": "GB per month"
+        }
+      ],
+      "note": "The CargoShip approach: packed archives in Glacier Instant Retrieval, moving to Deep Archive. S3 Standard is switched off; Data Transfer is switched on only with the replica."
+    },
+    "replica": {
+      "form": "s3",
+      "region": "us-west-2",
+      "features": [
+        "S3 Glacier Deep Archive"
+      ],
+      "settings": [
+        {
+          "section": "deepArchive",
+          "field": "Unit S3 Glacier Deep Archive storage",
+          "value": "GB per month"
+        },
+        {
+          "section": "deepArchive",
+          "field": "S3 Glacier Deep Archive Average Object Size Value",
+          "value": "objKB, or CARGOSHIP_CHUNK_MB for cs",
+          "note": "loose files for the std and it approaches; archives for cs"
+        },
+        {
+          "section": "deepArchive",
+          "field": "S3 Glacier Deep Archive Average Object Size Unit",
+          "value": "KB",
+          "note": "MB for cs"
+        },
+        {
+          "section": "deepArchive",
+          "field": "How will data be moved into S3 Glacier Deep Archive?",
+          "value": "The specified amount of data is already stored in S3 Glacier Deep Archive"
+        }
+      ],
+      "note": "The second copy in US West (Oregon), present only when the replica is on. S3 Standard and Data Transfer are switched off."
+    }
+  },
+  "lines": {
+    "naive.storage.t*": {
+      "entered": false,
+      "reason": "naive is the explorer's 'what people expect' figure, not an approach; an estimate holds one of std, it or cs (SPEC §6.2)"
+    },
+    "naive.replica.storage": {
+      "entered": false,
+      "reason": "part of naive, which is not exported"
+    },
+    "std.storage.t*": {
+      "service": "std",
+      "section": "standard",
+      "field": "S3 Standard storage Value",
+      "unit": "GB per month",
+      "how": "sum of the tier quantities; the calculator applies the volume tiers itself, within this service entry"
+    },
+    "std.put": {
+      "service": "std",
+      "section": "standard",
+      "field": "PUT, COPY, POST, LIST requests to S3 Standard Enter amount of requests",
+      "how": "rounded to a whole number; the calculator truncates fractions"
+    },
+    "std.replica.storage": {
+      "service": "replica",
+      "section": "deepArchive",
+      "field": "S3 Glacier Deep Archive storage Value",
+      "unit": "GB per month",
+      "how": "as is; the calculator adds 40 KB of per-object overhead that the model does not (#93)"
+    },
+    "std.replica.transfer": {
+      "service": "std",
+      "section": "dataTransfer",
+      "field": "Enter Amount Enter amount",
+      "nth": 1,
+      "unit": "GB per month",
+      "how": "outbound to US West (Oregon); the calculator prices it at $0.05/GB where the model uses $0.02 (see measured: transfer-to-oregon)"
+    },
+    "it.fa.storage.t*": {
+      "service": "it",
+      "section": "intelligentTiering",
+      "field": "S3 INT storage Value",
+      "unit": "GB per month",
+      "how": "S3 INT storage is the sum of the Frequent tiers, Infrequent and Archive Instant Access; the Frequent share sets the Frequent percentage",
+      "alt": {
+        "when": "objKB < 128",
+        "service": "it",
+        "section": "standard",
+        "field": "S3 Standard storage Value",
+        "unit": "GB per month"
+      }
+    },
+    "it.ia.storage": {
+      "service": "it",
+      "section": "intelligentTiering",
+      "field": "S3 INT storage Value",
+      "unit": "GB per month",
+      "how": "in the S3 INT storage sum; its share sets the Infrequent percentage"
+    },
+    "it.aia.storage": {
+      "service": "it",
+      "section": "intelligentTiering",
+      "field": "S3 INT storage Value",
+      "unit": "GB per month",
+      "how": "in the S3 INT storage sum; its share sets the Archive Instant Access percentage"
+    },
+    "it.monitoring": {
+      "service": "it",
+      "section": "intelligentTiering",
+      "field": "S3 INT Average Object Size Value",
+      "how": "objects are not entered; the calculator derives ⌈GB ÷ average object size⌉, so the object size is set to objKB"
+    },
+    "it.rewarm": {
+      "entered": false,
+      "reason": "the model's cost of moving re-read cold objects back to Frequent; the calculator prices only the tier percentages, so this is an itemized difference in the reconciliation (#39)"
+    },
+    "it.ws.rewarm": {
+      "entered": false,
+      "reason": "the working set's re-warming, as it.rewarm; itemized in the reconciliation (#39)"
+    },
+    "it.put": {
+      "service": "it",
+      "section": "intelligentTiering",
+      "field": "PUT, COPY, POST, LIST requests to S3 INT Enter amount of requests",
+      "how": "rounded to a whole number",
+      "alt": {
+        "when": "objKB < 128",
+        "service": "it",
+        "section": "standard",
+        "field": "PUT, COPY, POST, LIST requests to S3 Standard Enter amount of requests"
+      }
+    },
+    "it.replica.storage": {
+      "service": "replica",
+      "section": "deepArchive",
+      "field": "S3 Glacier Deep Archive storage Value",
+      "unit": "GB per month",
+      "how": "as std.replica.storage"
+    },
+    "it.replica.transfer": {
+      "service": "it",
+      "section": "dataTransfer",
+      "field": "Enter Amount Enter amount",
+      "nth": 1,
+      "unit": "GB per month",
+      "how": "as std.replica.transfer"
+    },
+    "cs.gir.storage": {
+      "service": "cs",
+      "section": "glacierInstant",
+      "field": "S3 Glacier Instant Retrieval storage Value",
+      "unit": "GB per month",
+      "how": "as is"
+    },
+    "cs.da.storage": {
+      "service": "cs",
+      "section": "deepArchive",
+      "field": "S3 Glacier Deep Archive storage Value",
+      "unit": "GB per month",
+      "how": "as is; the calculator adds per-object overhead, about 0.1% at 200 MB chunks (#93)"
+    },
+    "cs.replica.storage": {
+      "service": "replica",
+      "section": "deepArchive",
+      "field": "S3 Glacier Deep Archive storage Value",
+      "unit": "GB per month",
+      "how": "as is, with the chunk size as object size"
+    },
+    "cs.replica.transfer": {
+      "service": "cs",
+      "section": "dataTransfer",
+      "field": "Enter Amount Enter amount",
+      "nth": 1,
+      "unit": "GB per month",
+      "how": "as std.replica.transfer"
+    },
+    "cs.gir.retrieval": {
+      "service": "cs",
+      "section": "glacierInstant",
+      "field": "Data Retrievals Value",
+      "unit": "GB per month",
+      "how": "summed with cs.ws.retrieval"
+    },
+    "cs.ws.retrieval": {
+      "service": "cs",
+      "section": "glacierInstant",
+      "field": "Data Retrievals Value",
+      "unit": "GB per month",
+      "how": "summed with cs.gir.retrieval"
+    },
+    "cs.da.retrieval": {
+      "service": "cs",
+      "section": "deepArchive",
+      "field": "Data retrievals (Standard) Value",
+      "unit": "GB per month",
+      "how": "Standard retrieval, the model's daRet"
+    },
+    "cs.put": {
+      "service": "cs",
+      "section": "glacierInstant",
+      "field": "PUT, COPY, POST, LIST requests to S3 Glacier Instant Retrieval Enter amount of requests",
+      "how": "rounded to a whole number"
+    },
+    "campus.storage": {
+      "entered": false,
+      "reason": "campus storage is not an AWS service"
+    }
+  },
+  "summary": {
+    "url": "https://calculator.aws/#/estimate",
+    "figures": {
+      "text": "Upfront cost 0.00 USD Monthly cost 1,454.73 USD Total 12 months cost 17,456.76 USD Includes upfront cost",
+      "labels": [
+        "Upfront cost",
+        "Monthly cost",
+        "Total 12 months cost"
+      ],
+      "format": "two decimals, thousands separated by commas, then ' USD'",
+      "twelveMonths": "12 × monthly + upfront"
+    },
+    "name": {
+      "edit": {
+        "role": "link",
+        "name": "Edit My Estimate"
+      },
+      "box": {
+        "role": "textbox",
+        "name": "Enter Name"
+      },
+      "save": {
+        "role": "button",
+        "name": "Save"
+      },
+      "default": "My Estimate"
+    },
+    "table": {
+      "columns": [
+        "Service Name",
+        "Status",
+        "Upfront cost",
+        "Monthly cost",
+        "Description",
+        "Region",
+        "Config Summary"
+      ],
+      "serviceRow": "a service's row holds its monthly figure, its description, its Region and a config summary listing the non-default fields with their values",
+      "groupRow": "a group's row holds the group's monthly subtotal and 'Services (n), Groups (m)' in the Description column"
+    },
+    "groups": {
+      "create": {
+        "role": "button",
+        "name": "Create group"
+      },
+      "dialog": "Create group",
+      "box": {
+        "role": "textbox",
+        "name": "Group name e.g., \"My service group\"",
+        "value": "My service group"
+      },
+      "confirm": {
+        "role": "button",
+        "name": "Create group"
+      },
+      "into": "creating a group opens the group's view; 'Add service' from there puts the new service in that group. 'Move to' moves selected services."
+    },
+    "export": {
+      "button": "Export",
+      "items": [
+        "CSV",
+        "PDF",
+        "JSON"
+      ],
+      "dialog": "Export My Estimate to json",
+      "confirm": "OK",
+      "publishes": true
+    },
+    "share": {
+      "button": "Share",
+      "dialog": "Save estimate",
+      "confirm": "Agree and continue",
+      "publishes": true
+    }
+  },
+  "measured": [
+    {
+      "id": "bot-check",
+      "finding": "No CAPTCHA or bot check on any visit.",
+      "evidence": "19 browser sessions on 2026-12-16 (headless Chromium; pauses of 1.5 to 3 s, typing at 110 to 120 ms a key), each page checked for one; the last three were map-forms.ts runs (two --write, one compare).",
+      "effect": "none"
+    },
+    {
+      "id": "default-region",
+      "finding": "The add-service page opens on US East (Ohio), not N. Virginia.",
+      "evidence": "button \"Choose a Region US East (Ohio)\" on #/addService",
+      "effect": "the automation picks the Region every time (forms.start.regions)"
+    },
+    {
+      "id": "last-feature-on",
+      "finding": "The S3 form keeps at least one feature switched on: the last one on is covered by its wrapper and cannot be switched off. S3 Standard and Data Transfer start on; either can be switched off while another feature is on.",
+      "evidence": "S3 Standard on, Deep Archive on, Data Transfer off, then S3 Standard off: Deep Archive's switch is covered (elementFromPoint is its wrapper, class 'prevented') and a click is refused",
+      "effect": "the automation switches on the features it needs before switching off the defaults; features[].locked is read in the form's opening state, where nothing is locked"
+    },
+    {
+      "id": "movement-default",
+      "finding": "Each storage class asks how data is moved in; the default, 'The specified amount of data is already stored in …', adds no PUT or lifecycle charges.",
+      "evidence": "working for GIR with 1,000 PUTs entered shows only those 1,000 PUTs",
+      "effect": "lading keeps the default and enters its own PUT counts"
+    },
+    {
+      "id": "tiers-per-service",
+      "finding": "S3 Standard volume tiers, and Intelligent-Tiering Frequent's, are applied within each service entry; the estimate total is the sum of the entries.",
+      "evidence": "102,400 GB in Standard: 51,200 GB x 0.023 + 51,200 GB x 0.022; two services of 1,000 and 2,000 GB: 23.00 + 46.00 = 69.00 USD monthly",
+      "effect": "one service per approach keeps the model's tiering; a portfolio entered as one service per row prices each row's tiers apart, unlike the model's aggregate tiers"
+    },
+    {
+      "id": "int-percent-whole",
+      "finding": "Intelligent-Tiering tier percentages must be whole numbers. Decimals are flagged 'cannot be in decimal' and truncated in the working. Over 100% is flagged. Under 100% leaves the rest unbilled.",
+      "evidence": "33.3 / 33.3 / 33.4 is priced as 33 / 33 / 33: 330 + 330 + 330 GB of 1,000 GB",
+      "effect": "shares are rounded to whole percents summing to 100; the rounding is an itemized difference"
+    },
+    {
+      "id": "int-object-floor",
+      "finding": "The Intelligent-Tiering average object size cannot be under 0.000128 GB. A smaller value is flagged, the working falls back to the 16 MB default, and the service cannot be saved.",
+      "evidence": "0.0625 MB, 0.124 MB, 0.125 MB: \"S3 INT Average Object Size can't be less than 0.000128 GB.\"; 0.2 MB accepted (5,120,000 objects for 1,000 GB)",
+      "effect": "labs with files under 128 KB enter the it approach as S3 Standard (lines[].alt); files from 128 KB to 134 KB (0.000128 GB, as the calculator converts at 1,048,576 KB to the GB) are monitored in the model but cannot be entered"
+    },
+    {
+      "id": "int-objects",
+      "finding": "Intelligent-Tiering monitoring is ⌈GB ÷ average object size⌉ objects at 0.0000025 USD each. MB convert to GB at 1/1024 and KB at 9.5367432e-7 (1/1048576, rounded); Deep Archive counts objects the same way.",
+      "evidence": "1,234.567 GB / 0.00146484375 GB = 842,797.7387, rounded up to 842,798 objects x 0.0000025 = 2.107 USD; 1024 KB x 9.5367432e-7 = 0.00097656250368 GB, so 1,000 GB is 1,023,999.9961, rounded up to 1,024,000 objects",
+      "effect": "object size = objKB reproduces the model's monitored count, to within the rounding up"
+    },
+    {
+      "id": "int-archive-overhead",
+      "finding": "The Intelligent-Tiering working lists metadata overhead for Archive Access and Deep Archive Access, but charges it only when those tiers hold a share.",
+      "evidence": "with 0% in both: 'Archive Access Tier cost: 0 USD', 'Deep Archive Access Tier cost: 0 USD', and the total omits the overhead",
+      "effect": "none for lading, which leaves both at 0"
+    },
+    {
+      "id": "da-overhead",
+      "finding": "Glacier Deep Archive adds 32 KB per object at the Deep Archive rate and 8 KB per object at the Standard rate (tiered on its own), for ⌈GB ÷ average object size⌉ objects (default 16 MB).",
+      "evidence": "US West (Oregon), 1,000 GB of 1 MB objects: 1,024,000 objects; 31.25 GB x 0.00099 + 7.8125 GB x 0.023 + 1,000 GB x 0.00099 = 1.200625 USD",
+      "effect": "the model has no such line; itemized until #93 adds it",
+      "issue": 93
+    },
+    {
+      "id": "transfer-to-oregon",
+      "finding": "Outbound transfer from US East (N. Virginia) to US West (Oregon) is priced at 0.02 + 0.03 USD per GB, in both the S3 form's Data Transfer section and the AWS Data Transfer service. The 0.03 matches USE1-USW2-MultipathResilience-Out-Bytes, which the Price List also lists as InterRegion Outbound. The model uses USE1-USW2-AWS-Out-Bytes at 0.02.",
+      "evidence": "'US West (Oregon): Tiered pricing for 1000 GB: 1000 GB x 0.02 USD per GB = 20.00 USD 1000 GB x 0.03 USD per GB = 30.00 USD Data Transfer cost (monthly): 50.00 USD'; AWSDataTransfer offer 20261210232859, us-east-1",
+      "effect": "the replica's transfer reads back 2.5 times the model's; itemized in the reconciliation (#39)"
+    },
+    {
+      "id": "requests-whole",
+      "finding": "Request counts are truncated to whole numbers.",
+      "evidence": "1234.5 PUT requests priced as 1,234",
+      "effect": "lading rounds counts before entering them"
+    },
+    {
+      "id": "gb-decimals",
+      "finding": "Storage GB keeps decimals, at least six.",
+      "evidence": "1,234.567891 GB x 0.023 USD; total tier cost = 28.3951 USD",
+      "effect": "GB are entered to six decimals"
+    },
+    {
+      "id": "rates-match",
+      "finding": "Every rate in the working matches rates/us-east-1.json except the extra transfer line: Standard tiers 0.023 / 0.022 at 51,200 GB, INT Frequent tiers the same, INT Infrequent 0.0125, INT Archive Instant Access 0.004, monitoring 0.0000025, Standard and INT PUT 0.000005, GIR 0.004, GIR PUT 0.00002, GIR retrieval 0.03, Deep Archive 0.00099 in both Regions, Deep Archive Standard retrieval 0.02, INT Archive Access 0.0036.",
+      "evidence": "'Show calculations' text for each section on 2026-12-16; rate file offers of 2026-12-10 to 2026-12-14",
+      "effect": "none"
+    },
+    {
+      "id": "not-representable",
+      "finding": "The forms have no field for an EDP or PPA discount, for billing Standard from the top tier (an enterprise payer), or for a yearly price change.",
+      "evidence": "no such field in any section's aria tree",
+      "effect": "the read-back is compared at list prices from the first tier; the reconciliation itemizes discount, enterprise and price change"
+    },
+    {
+      "id": "text-limits",
+      "finding": "Neither the service description nor the estimate name has a maxlength; 300 and 120 characters were accepted without an error.",
+      "evidence": "description box held 300 characters; the summary's Description cell showed a 200-character description in full; the name box held 120",
+      "effect": "the scenario URL fits in the description"
+    },
+    {
+      "id": "share-publishes",
+      "finding": "Share and every Export (JSON tried) first store the estimate on AWS public servers behind a public, obscure URL; the dialog must be agreed to.",
+      "evidence": "dialogs 'Save estimate' (Agree and continue) and 'Export My Estimate to json' (OK): 'Your data will be stored on AWS public servers. The calculator will generate an obscure, but publicly accessible URL.'",
+      "effect": "exporting is publishing; the automation reads figures from the summary page, and an estimate is shared only when a link is wanted (#38, #40)"
+    },
+    {
+      "id": "display",
+      "finding": "Money is shown to two decimals; the working carries more digits. 'Show Details' opens every section's working and lists each feature's monthly figure in the footer.",
+      "evidence": "'Total tier cost = 28.395 USD' beside 'S3 Standard cost (monthly): 28.40 USD'; footer 'Data Transfer cost (Monthly): 50.00'",
+      "effect": "the read-back is good to a cent per service"
+    }
+  ]
+}
