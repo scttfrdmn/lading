@@ -33,6 +33,7 @@ import {
   type Preset,
   type PresetIndex,
   type RateFile,
+  type S3RateKey,
   type SpotFile,
 } from '../packages/model/src/index.ts';
 
@@ -77,8 +78,18 @@ export function report(oldFile: RateFile, newFile: RateFile, spot: SpotFile, opt
   let total = 0,
     moves = 0;
   for (const k of S3_RATE_KEYS) {
-    const o = oldFile.s3[k],
-      n = newFile.s3[k];
+    const o = oldFile.s3[k] as RateFile['s3'][S3RateKey] | undefined,
+      n = newFile.s3[k] as RateFile['s3'][S3RateKey] | undefined;
+    if (!o || !n) {
+      // A line added to (or dropped from) the rate file's keys, e.g. #87.
+      const l = (n ?? o) as RateFile['s3'][S3RateKey];
+      for (const t of l.tiers) {
+        total++;
+        moves++;
+        rows.push(`| \`${k}\` | ${l.serviceCode} ${l.usageType}${l.operation ? ` / ${l.operation}` : ''}${range(t.from, t.to, l.unit)} (${n ? 'new line' : 'line removed'}) | ${l.unit} | ${n ? '—' : price(t.price)} | ${n ? price(t.price) : '—'} | ${n ? 'added' : 'removed'} |`);
+      }
+      continue;
+    }
     const moved = o.sku !== n.sku || o.usageType !== n.usageType || o.operation !== n.operation;
     const tiers = Math.max(o.tiers.length, n.tiers.length);
     for (let i = 0; i < tiers; i++) {
