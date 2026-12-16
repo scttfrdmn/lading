@@ -69,7 +69,7 @@ tools/calc-aws/     Playwright calculator.aws filler, `lading-calc` bin (#38)
 reference/          the v3 artifact, unchanged (test oracle; no header added)
 fixtures/golden/    generated from reference/ by make-golden.ts
 presets/            domain presets with {lax, base, conservative} ranges and source
-rates/              us-east-1.json (Price List), spot.json (dated), bcm-mapping.json
+rates/              us-east-1.json (Price List), reference/us-east-1.json (pinned), spot.json (dated), bcm-mapping.json
 results/            dated raw run output, e.g. YYYY-MM-DD-reconciliation-calc.json
 .github/workflows/  ci.yml, pages.yml, later rates.yml and calc-smoke.yml
 ```
@@ -85,6 +85,8 @@ npm test                    # Vitest
 npm run build               # site → site/dist
 npm run test:e2e            # Playwright against vite preview (npx playwright install chromium once)
 npm run dev                 # local dev server
+npm run rates               # current Price List offers → rates/us-east-1.json
+npm run rates:reference     # the reference's rates, rebuilt from the offers in effect then
 ```
 
 TypeScript is pinned to ~6.0 until typescript-eslint supports TS 7 (#4).

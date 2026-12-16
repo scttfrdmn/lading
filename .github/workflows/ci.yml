@@ -34,4 +34,6 @@ jobs:
       - run: npx playwright install --with-deps chromium
       - name: Golden fixtures regenerate byte-identically from the reference
         run: npm run golden && git diff --exit-code --stat fixtures/
+      - name: Pinned reference rates rebuild from the Price List offers in effect then
+        run: npm run rates:reference && git diff --exit-code --stat rates/reference/
       - run: npm run test:e2e

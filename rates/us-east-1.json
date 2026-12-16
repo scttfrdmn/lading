@@ -1,0 +1,711 @@
+{
+  "format": 1,
+  "region": "us-east-1",
+  "source": "AWS Price List bulk API, https://pricing.us-east-1.amazonaws.com; written by tools/refresh-rates.ts",
+  "offers": [
+    {
+      "serviceCode": "AmazonEC2",
+      "region": "us-east-1",
+      "version": "20261214215958",
+      "publicationDate": "2026-12-14T21:59:58Z",
+      "url": "/offers/v1.0/aws/AmazonEC2/20261214215958/us-east-1/index.csv"
+    },
+    {
+      "serviceCode": "AmazonS3",
+      "region": "us-east-1",
+      "version": "20261214230727",
+      "publicationDate": "2026-12-14T23:07:27Z",
+      "url": "/offers/v1.0/aws/AmazonS3/20261214230727/us-east-1/index.json"
+    },
+    {
+      "serviceCode": "AmazonS3GlacierDeepArchive",
+      "region": "us-east-1",
+      "version": "20261210175534",
+      "publicationDate": "2026-12-10T17:55:34Z",
+      "url": "/offers/v1.0/aws/AmazonS3GlacierDeepArchive/20261210175534/us-east-1/index.json"
+    },
+    {
+      "serviceCode": "AmazonS3GlacierDeepArchive",
+      "region": "us-west-2",
+      "version": "20261210175534",
+      "publicationDate": "2026-12-10T17:55:34Z",
+      "url": "/offers/v1.0/aws/AmazonS3GlacierDeepArchive/20261210175534/us-west-2/index.json"
+    },
+    {
+      "serviceCode": "AWSDataTransfer",
+      "region": "us-east-1",
+      "version": "20261210232859",
+      "publicationDate": "2026-12-10T23:28:59Z",
+      "url": "/offers/v1.0/aws/AWSDataTransfer/20261210232859/us-east-1/index.json"
+    }
+  ],
+  "s3": {
+    "std": {
+      "serviceCode": "AmazonS3",
+      "region": "us-east-1",
+      "sku": "WP9ANXZGBYYSGJEA",
+      "usageType": "TimedStorage-ByteHrs",
+      "operation": "",
+      "unit": "GB-Mo",
+      "description": "$0.023 per GB - first 50 TB / month of storage used",
+      "tiers": [
+        {
+          "from": 0,
+          "to": 51200,
+          "price": 0.023,
+          "rateCode": "WP9ANXZGBYYSGJEA.JRTCKXETXF.PGHJ3S3EYE"
+        },
+        {
+          "from": 51200,
+          "to": 512000,
+          "price": 0.022,
+          "rateCode": "WP9ANXZGBYYSGJEA.JRTCKXETXF.D42MF2PVJS"
+        },
+        {
+          "from": 512000,
+          "to": null,
+          "price": 0.021,
+          "rateCode": "WP9ANXZGBYYSGJEA.JRTCKXETXF.PXJDJ3YRG3"
+        }
+      ],
+      "publicationDate": "2026-12-14T23:07:27Z",
+      "version": "20261214230727"
+    },
+    "itFa": {
+      "serviceCode": "AmazonS3",
+      "region": "us-east-1",
+      "sku": "T5CD4UDRVV44YE2T",
+      "usageType": "TimedStorage-INT-FA-ByteHrs",
+      "operation": "",
+      "unit": "GB-Mo",
+      "description": "$0.023 per GB - first 50 TB / month of storage used in Intelligent-Tiering, Frequent Access Tier",
+      "tiers": [
+        {
+          "from": 0,
+          "to": 51200,
+          "price": 0.023,
+          "rateCode": "T5CD4UDRVV44YE2T.JRTCKXETXF.PGHJ3S3EYE"
+        },
+        {
+          "from": 51200,
+          "to": 512000,
+          "price": 0.022,
+          "rateCode": "T5CD4UDRVV44YE2T.JRTCKXETXF.D42MF2PVJS"
+        },
+        {
+          "from": 512000,
+          "to": null,
+          "price": 0.021,
+          "rateCode": "T5CD4UDRVV44YE2T.JRTCKXETXF.PXJDJ3YRG3"
+        }
+      ],
+      "publicationDate": "2026-12-14T23:07:27Z",
+      "version": "20261214230727"
+    },
+    "ia": {
+      "serviceCode": "AmazonS3",
+      "region": "us-east-1",
+      "sku": "M7WA952JTYFHTE64",
+      "usageType": "TimedStorage-INT-IA-ByteHrs",
+      "operation": "",
+      "unit": "GB-Mo",
+      "description": "$0.0125 per GB-Month of storage used in Intelligent-Tiering, Infrequent Access Tier",
+      "tiers": [
+        {
+          "from": 0,
+          "to": null,
+          "price": 0.0125,
+          "rateCode": "M7WA952JTYFHTE64.JRTCKXETXF.6YS6EN2CT7"
+        }
+      ],
+      "publicationDate": "2026-12-14T23:07:27Z",
+      "version": "20261214230727"
+    },
+    "aia": {
+      "serviceCode": "AmazonS3",
+      "region": "us-east-1",
+      "sku": "J5H5J7F2H2NJEZZN",
+      "usageType": "TimedStorage-INT-AIA-ByteHrs",
+      "operation": "",
+      "unit": "GB-Mo",
+      "description": "$0.004 per GB-Month of storage used in Intelligent-Tiering, Archive Instant Access tier",
+      "tiers": [
+        {
+          "from": 0,
+          "to": null,
+          "price": 0.004,
+          "rateCode": "J5H5J7F2H2NJEZZN.JRTCKXETXF.6YS6EN2CT7"
+        }
+      ],
+      "publicationDate": "2026-12-14T23:07:27Z",
+      "version": "20261214230727"
+    },
+    "gir": {
+      "serviceCode": "AmazonS3",
+      "region": "us-east-1",
+      "sku": "NMJQ7TNW84EMBGZM",
+      "usageType": "TimedStorage-GIR-ByteHrs",
+      "operation": "",
+      "unit": "GB-Mo",
+      "description": "$0.004 per GB-Month of storage used in Glacier Instant Retrieval",
+      "tiers": [
+        {
+          "from": 0,
+          "to": null,
+          "price": 0.004,
+          "rateCode": "NMJQ7TNW84EMBGZM.JRTCKXETXF.6YS6EN2CT7"
+        }
+      ],
+      "publicationDate": "2026-12-14T23:07:27Z",
+      "version": "20261214230727"
+    },
+    "da": {
+      "serviceCode": "AmazonS3GlacierDeepArchive",
+      "region": "us-east-1",
+      "sku": "SKAKWE8C8SPXCVHA",
+      "usageType": "TimedStorage-GDA-ByteHrs",
+      "operation": "",
+      "unit": "GB-Mo",
+      "description": "$0.00099 per GB-Month for storage used in Glacier Deep Archive in US East (N. Virginia)",
+      "tiers": [
+        {
+          "from": 0,
+          "to": null,
+          "price": 0.00099,
+          "rateCode": "SKAKWE8C8SPXCVHA.JRTCKXETXF.6YS6EN2CT7"
+        }
+      ],
+      "publicationDate": "2026-12-10T17:55:34Z",
+      "version": "20261210175534"
+    },
+    "itDaa": {
+      "serviceCode": "AmazonS3",
+      "region": "us-east-1",
+      "sku": "82TFRVR9729PGTNP",
+      "usageType": "TimedStorage-INT-DAA-ByteHrs",
+      "operation": "",
+      "unit": "GB-Mo",
+      "description": "$0.00099 per Gigabyte Month for TimedStorage-INT-DAA-ByteHrs:IntelligentTieringDAAStorage in US East (N. Virginia)",
+      "tiers": [
+        {
+          "from": 0,
+          "to": null,
+          "price": 0.00099,
+          "rateCode": "82TFRVR9729PGTNP.JRTCKXETXF.6YS6EN2CT7"
+        }
+      ],
+      "publicationDate": "2026-12-14T23:07:27Z",
+      "version": "20261214230727"
+    },
+    "gfr": {
+      "serviceCode": "AmazonS3",
+      "region": "us-east-1",
+      "sku": "ZGASJWMFVH7NM8RK",
+      "usageType": "TimedStorage-GlacierByteHrs",
+      "operation": "",
+      "unit": "GB-Mo",
+      "description": "$0.0036 per GB / month of storage used - Amazon Glacier",
+      "tiers": [
+        {
+          "from": 0,
+          "to": null,
+          "price": 0.0036,
+          "rateCode": "ZGASJWMFVH7NM8RK.JRTCKXETXF.6YS6EN2CT7"
+        }
+      ],
+      "publicationDate": "2026-12-14T23:07:27Z",
+      "version": "20261214230727"
+    },
+    "zia": {
+      "serviceCode": "AmazonS3",
+      "region": "us-east-1",
+      "sku": "KRY2B57FKTA8GJW7",
+      "usageType": "TimedStorage-ZIA-ByteHrs",
+      "operation": "",
+      "unit": "GB-Mo",
+      "description": "$0.01 per GB-Month of storage used in One Zone-Infrequent Access",
+      "tiers": [
+        {
+          "from": 0,
+          "to": null,
+          "price": 0.01,
+          "rateCode": "KRY2B57FKTA8GJW7.JRTCKXETXF.6YS6EN2CT7"
+        }
+      ],
+      "publicationDate": "2026-12-14T23:07:27Z",
+      "version": "20261214230727"
+    },
+    "xz": {
+      "serviceCode": "AmazonS3",
+      "region": "us-east-1",
+      "sku": "CFF4F5FZYKV2GKYD",
+      "usageType": "TimedStorage-XZ-ByteHrs",
+      "operation": "",
+      "unit": "GB-Mo",
+      "description": "$0.11 per GB-Mo of Storage in Express One Zone",
+      "tiers": [
+        {
+          "from": 0,
+          "to": null,
+          "price": 0.11,
+          "rateCode": "CFF4F5FZYKV2GKYD.JRTCKXETXF.6YS6EN2CT7"
+        }
+      ],
+      "publicationDate": "2026-12-14T23:07:27Z",
+      "version": "20261214230727"
+    },
+    "girRet": {
+      "serviceCode": "AmazonS3",
+      "region": "us-east-1",
+      "sku": "CN3DWKRWAMMHWCA3",
+      "usageType": "Retrieval-GIR",
+      "operation": "",
+      "unit": "GB",
+      "description": "$0.03 per GB - flat fee for all bytes retrieved in Glacier Instant Retrieval",
+      "tiers": [
+        {
+          "from": 0,
+          "to": null,
+          "price": 0.03,
+          "rateCode": "CN3DWKRWAMMHWCA3.JRTCKXETXF.6YS6EN2CT7"
+        }
+      ],
+      "publicationDate": "2026-12-14T23:07:27Z",
+      "version": "20261214230727"
+    },
+    "iaRet": {
+      "serviceCode": "AmazonS3",
+      "region": "us-east-1",
+      "sku": "7594RTQEE8ND34GA",
+      "usageType": "Retrieval-SIA",
+      "operation": "",
+      "unit": "GB",
+      "description": "$0.01 per GB - flat fee for all bytes retrieved in Standard-Infrequent Access",
+      "tiers": [
+        {
+          "from": 0,
+          "to": null,
+          "price": 0.01,
+          "rateCode": "7594RTQEE8ND34GA.JRTCKXETXF.6YS6EN2CT7"
+        }
+      ],
+      "publicationDate": "2026-12-14T23:07:27Z",
+      "version": "20261214230727"
+    },
+    "gfrRet": {
+      "serviceCode": "AmazonS3",
+      "region": "us-east-1",
+      "sku": "RWFBVGMQR3SY34J8",
+      "usageType": "Standard-Retrieval-Bytes",
+      "operation": "RestoreObject",
+      "unit": "GB",
+      "description": "$0.01 per GB - Standard retrieval fee",
+      "tiers": [
+        {
+          "from": 0,
+          "to": null,
+          "price": 0.01,
+          "rateCode": "RWFBVGMQR3SY34J8.JRTCKXETXF.6YS6EN2CT7"
+        }
+      ],
+      "publicationDate": "2026-12-14T23:07:27Z",
+      "version": "20261214230727"
+    },
+    "daRet": {
+      "serviceCode": "AmazonS3GlacierDeepArchive",
+      "region": "us-east-1",
+      "sku": "X3ZPM3MNWP6594U3",
+      "usageType": "Standard-Retrieval-Bytes",
+      "operation": "DeepArchiveRestoreObject",
+      "unit": "GB",
+      "description": "$0.02 per GB Standard retrieval fee from Glacier Deep Archive in US East (N. Virginia)",
+      "tiers": [
+        {
+          "from": 0,
+          "to": null,
+          "price": 0.02,
+          "rateCode": "X3ZPM3MNWP6594U3.JRTCKXETXF.6YS6EN2CT7"
+        }
+      ],
+      "publicationDate": "2026-12-10T17:55:34Z",
+      "version": "20261210175534"
+    },
+    "daRetBulk": {
+      "serviceCode": "AmazonS3GlacierDeepArchive",
+      "region": "us-east-1",
+      "sku": "2B8ZACNN7SPBKWVF",
+      "usageType": "Bulk-Retrieval-Bytes",
+      "operation": "DeepArchiveRestoreObject",
+      "unit": "GB",
+      "description": "$0.0025 per GB Bulk retrieval fee from Glacier Deep Archive in US East (N. Virginia)",
+      "tiers": [
+        {
+          "from": 0,
+          "to": null,
+          "price": 0.0025,
+          "rateCode": "2B8ZACNN7SPBKWVF.JRTCKXETXF.6YS6EN2CT7"
+        }
+      ],
+      "publicationDate": "2026-12-10T17:55:34Z",
+      "version": "20261210175534"
+    },
+    "mon": {
+      "serviceCode": "AmazonS3",
+      "region": "us-east-1",
+      "sku": "7DR3RFK9W2W43KSC",
+      "usageType": "Monitoring-Automation-INT",
+      "operation": "",
+      "unit": "Objects",
+      "description": "$0.0025 per 1,000 Objects per month in Intelligent-Tiering",
+      "tiers": [
+        {
+          "from": 0,
+          "to": null,
+          "price": 0.0000025,
+          "rateCode": "7DR3RFK9W2W43KSC.JRTCKXETXF.6YS6EN2CT7"
+        }
+      ],
+      "publicationDate": "2026-12-14T23:07:27Z",
+      "version": "20261214230727"
+    },
+    "putStd": {
+      "serviceCode": "AmazonS3",
+      "region": "us-east-1",
+      "sku": "E9YHNFENF4XQBZR6",
+      "usageType": "Requests-Tier1",
+      "operation": "",
+      "unit": "Requests",
+      "description": "$0.005 per 1,000 PUT, COPY, POST, or LIST requests",
+      "tiers": [
+        {
+          "from": 0,
+          "to": null,
+          "price": 0.000005,
+          "rateCode": "E9YHNFENF4XQBZR6.JRTCKXETXF.6YS6EN2CT7"
+        }
+      ],
+      "publicationDate": "2026-12-14T23:07:27Z",
+      "version": "20261214230727"
+    },
+    "putIt": {
+      "serviceCode": "AmazonS3",
+      "region": "us-east-1",
+      "sku": "CH95C5M2W4QQF3RY",
+      "usageType": "Requests-INT-Tier1",
+      "operation": "",
+      "unit": "Requests",
+      "description": "$0.005 per 1,000 PUT, COPY, POST, or LIST requests to Intelligent-Tiering",
+      "tiers": [
+        {
+          "from": 0,
+          "to": null,
+          "price": 0.000005,
+          "rateCode": "CH95C5M2W4QQF3RY.JRTCKXETXF.6YS6EN2CT7"
+        }
+      ],
+      "publicationDate": "2026-12-14T23:07:27Z",
+      "version": "20261214230727"
+    },
+    "getStd": {
+      "serviceCode": "AmazonS3",
+      "region": "us-east-1",
+      "sku": "ZWQ6Q48CRJXX4FXE",
+      "usageType": "Requests-Tier2",
+      "operation": "",
+      "unit": "Requests",
+      "description": "$0.004 per 10,000 GET and all other requests",
+      "tiers": [
+        {
+          "from": 0,
+          "to": null,
+          "price": 4e-7,
+          "rateCode": "ZWQ6Q48CRJXX4FXE.JRTCKXETXF.6YS6EN2CT7"
+        }
+      ],
+      "publicationDate": "2026-12-14T23:07:27Z",
+      "version": "20261214230727"
+    },
+    "putGir": {
+      "serviceCode": "AmazonS3",
+      "region": "us-east-1",
+      "sku": "YAXYB5WAVB7U5BRN",
+      "usageType": "Requests-GIR-Tier1",
+      "operation": "",
+      "unit": "Requests",
+      "description": "$0.02 per 1,000 PUT, COPY, POST or LIST requests to Glacier Instant Retrieval",
+      "tiers": [
+        {
+          "from": 0,
+          "to": null,
+          "price": 0.00002,
+          "rateCode": "YAXYB5WAVB7U5BRN.JRTCKXETXF.6YS6EN2CT7"
+        }
+      ],
+      "publicationDate": "2026-12-14T23:07:27Z",
+      "version": "20261214230727"
+    },
+    "toDa": {
+      "serviceCode": "AmazonS3GlacierDeepArchive",
+      "region": "us-east-1",
+      "sku": "XCCX33UM7XVT7XUE",
+      "usageType": "Requests-Tier3",
+      "operation": "S3-GDATransition",
+      "unit": "Requests",
+      "description": "$0.05 per 1,000 Lifecycle requests to Glacier Deep Archive in US East (N. Virginia)",
+      "tiers": [
+        {
+          "from": 0,
+          "to": null,
+          "price": 0.00005,
+          "rateCode": "XCCX33UM7XVT7XUE.JRTCKXETXF.6YS6EN2CT7"
+        }
+      ],
+      "publicationDate": "2026-12-10T17:55:34Z",
+      "version": "20261210175534"
+    },
+    "xfer": {
+      "serviceCode": "AWSDataTransfer",
+      "region": "us-east-1",
+      "sku": "XGXYRYWGNXSSEUVT",
+      "usageType": "USE1-USW2-AWS-Out-Bytes",
+      "operation": "",
+      "unit": "GB",
+      "description": "$0.02 per GB - US East (Northern Virginia) data transfer to US West (Oregon)",
+      "tiers": [
+        {
+          "from": 0,
+          "to": null,
+          "price": 0.02,
+          "rateCode": "XGXYRYWGNXSSEUVT.JRTCKXETXF.6YS6EN2CT7"
+        }
+      ],
+      "publicationDate": "2026-12-10T23:28:59Z",
+      "version": "20261210232859"
+    },
+    "replicaDa": {
+      "serviceCode": "AmazonS3GlacierDeepArchive",
+      "region": "us-west-2",
+      "sku": "GAB5ASMFMUMWZB8X",
+      "usageType": "USW2-TimedStorage-GDA-ByteHrs",
+      "operation": "",
+      "unit": "GB-Mo",
+      "description": "$0.00099 per GB-Month for storage used in Glacier Deep Archive in US West (Oregon)",
+      "tiers": [
+        {
+          "from": 0,
+          "to": null,
+          "price": 0.00099,
+          "rateCode": "GAB5ASMFMUMWZB8X.JRTCKXETXF.6YS6EN2CT7"
+        }
+      ],
+      "publicationDate": "2026-12-10T17:55:34Z",
+      "version": "20261210175534"
+    }
+  },
+  "ec2": [
+    {
+      "id": "c8g",
+      "name": "Graviton4 vCPU (c8g)",
+      "per": "vCPU",
+      "instanceType": "c8g.16xlarge",
+      "count": 64,
+      "serviceCode": "AmazonEC2",
+      "region": "us-east-1",
+      "sku": "3ZS8VDD2K5QDQMSQ",
+      "rateCode": "3ZS8VDD2K5QDQMSQ.JRTCKXETXF.6YS6EN2CT7",
+      "usageType": "BoxUsage:c8g.16xlarge",
+      "operation": "RunInstances",
+      "unit": "Hrs",
+      "price": 2.55232,
+      "publicationDate": "2026-12-14T21:59:58Z",
+      "version": "20261214215958"
+    },
+    {
+      "id": "c7g",
+      "name": "Graviton3 vCPU (c7g)",
+      "per": "vCPU",
+      "instanceType": "c7g.16xlarge",
+      "count": 64,
+      "serviceCode": "AmazonEC2",
+      "region": "us-east-1",
+      "sku": "UH62T6D5FFZFUBZG",
+      "rateCode": "UH62T6D5FFZFUBZG.JRTCKXETXF.6YS6EN2CT7",
+      "usageType": "BoxUsage:c7g.16xlarge",
+      "operation": "RunInstances",
+      "unit": "Hrs",
+      "price": 2.32,
+      "publicationDate": "2026-12-14T21:59:58Z",
+      "version": "20261214215958"
+    },
+    {
+      "id": "hpc7g",
+      "name": "Graviton3 HPC vCPU (hpc7g)",
+      "per": "vCPU",
+      "instanceType": "hpc7g.16xlarge",
+      "count": 64,
+      "serviceCode": "AmazonEC2",
+      "region": "us-east-1",
+      "sku": "X8UVWNQSHBFZB3F2",
+      "rateCode": "X8UVWNQSHBFZB3F2.JRTCKXETXF.6YS6EN2CT7",
+      "usageType": "BoxUsage:hpc7g.16xlarge",
+      "operation": "RunInstances",
+      "unit": "Hrs",
+      "price": 1.6832,
+      "publicationDate": "2026-12-14T21:59:58Z",
+      "version": "20261214215958"
+    },
+    {
+      "id": "m9g",
+      "name": "Graviton5 vCPU (m9g)",
+      "per": "vCPU",
+      "instanceType": "m9g.16xlarge",
+      "count": 64,
+      "serviceCode": "AmazonEC2",
+      "region": "us-east-1",
+      "sku": "DH2GGTXTH76ZPFX9",
+      "rateCode": "DH2GGTXTH76ZPFX9.JRTCKXETXF.6YS6EN2CT7",
+      "usageType": "BoxUsage:m9g.16xlarge",
+      "operation": "RunInstances",
+      "unit": "Hrs",
+      "price": 3.13088,
+      "publicationDate": "2026-12-14T21:59:58Z",
+      "version": "20261214215958"
+    },
+    {
+      "id": "c8i",
+      "name": "Intel vCPU (c8i)",
+      "per": "vCPU",
+      "instanceType": "c8i.16xlarge",
+      "count": 64,
+      "serviceCode": "AmazonEC2",
+      "region": "us-east-1",
+      "sku": "24J2UH92RHSGPVQC",
+      "rateCode": "24J2UH92RHSGPVQC.JRTCKXETXF.6YS6EN2CT7",
+      "usageType": "BoxUsage:c8i.16xlarge",
+      "operation": "RunInstances",
+      "unit": "Hrs",
+      "price": 2.99872,
+      "publicationDate": "2026-12-14T21:59:58Z",
+      "version": "20261214215958"
+    },
+    {
+      "id": "c8a",
+      "name": "AMD vCPU (c8a)",
+      "per": "vCPU",
+      "instanceType": "c8a.16xlarge",
+      "count": 64,
+      "serviceCode": "AmazonEC2",
+      "region": "us-east-1",
+      "sku": "5PKRJNJJEJJQCWX9",
+      "rateCode": "5PKRJNJJEJJQCWX9.JRTCKXETXF.6YS6EN2CT7",
+      "usageType": "BoxUsage:c8a.16xlarge",
+      "operation": "RunInstances",
+      "unit": "Hrs",
+      "price": 3.44864,
+      "publicationDate": "2026-12-14T21:59:58Z",
+      "version": "20261214215958"
+    },
+    {
+      "id": "l4",
+      "name": "NVIDIA L4 GPU (g6)",
+      "per": "GPU",
+      "instanceType": "g6.xlarge",
+      "count": 1,
+      "serviceCode": "AmazonEC2",
+      "region": "us-east-1",
+      "sku": "TPKUC6XYSUQ3VFK2",
+      "rateCode": "TPKUC6XYSUQ3VFK2.JRTCKXETXF.6YS6EN2CT7",
+      "usageType": "BoxUsage:g6.xlarge",
+      "operation": "RunInstances",
+      "unit": "Hrs",
+      "price": 0.8048,
+      "publicationDate": "2026-12-14T21:59:58Z",
+      "version": "20261214215958"
+    },
+    {
+      "id": "l40s",
+      "name": "NVIDIA L40S GPU (g6e)",
+      "per": "GPU",
+      "instanceType": "g6e.xlarge",
+      "count": 1,
+      "serviceCode": "AmazonEC2",
+      "region": "us-east-1",
+      "sku": "HEU7PA78QPB8SDYY",
+      "rateCode": "HEU7PA78QPB8SDYY.JRTCKXETXF.6YS6EN2CT7",
+      "usageType": "BoxUsage:g6e.xlarge",
+      "operation": "RunInstances",
+      "unit": "Hrs",
+      "price": 1.861,
+      "publicationDate": "2026-12-14T21:59:58Z",
+      "version": "20261214215958"
+    },
+    {
+      "id": "rtx",
+      "name": "RTX PRO 6000 GPU (g7e)",
+      "per": "GPU",
+      "instanceType": "g7e.2xlarge",
+      "count": 1,
+      "serviceCode": "AmazonEC2",
+      "region": "us-east-1",
+      "sku": "BK8MHCCU2XZB5TNE",
+      "rateCode": "BK8MHCCU2XZB5TNE.JRTCKXETXF.6YS6EN2CT7",
+      "usageType": "BoxUsage:g7e.2xlarge",
+      "operation": "RunInstances",
+      "unit": "Hrs",
+      "price": 3.36312,
+      "publicationDate": "2026-12-14T21:59:58Z",
+      "version": "20261214215958"
+    },
+    {
+      "id": "h100",
+      "name": "NVIDIA H100 GPU (p5)",
+      "per": "GPU",
+      "instanceType": "p5.48xlarge",
+      "count": 8,
+      "serviceCode": "AmazonEC2",
+      "region": "us-east-1",
+      "sku": "3D4V8UAYEMB38GU2",
+      "rateCode": "3D4V8UAYEMB38GU2.JRTCKXETXF.6YS6EN2CT7",
+      "usageType": "BoxUsage:p5.48xlarge",
+      "operation": "RunInstances",
+      "unit": "Hrs",
+      "price": 55.04,
+      "publicationDate": "2026-12-14T21:59:58Z",
+      "version": "20261214215958"
+    },
+    {
+      "id": "h200",
+      "name": "NVIDIA H200 GPU (p5en)",
+      "per": "GPU",
+      "instanceType": "p5en.48xlarge",
+      "count": 8,
+      "serviceCode": "AmazonEC2",
+      "region": "us-east-1",
+      "sku": "XMKUY5HX43BTVY62",
+      "rateCode": "XMKUY5HX43BTVY62.JRTCKXETXF.6YS6EN2CT7",
+      "usageType": "BoxUsage:p5en.48xlarge",
+      "operation": "RunInstances",
+      "unit": "Hrs",
+      "price": 63.296,
+      "publicationDate": "2026-12-14T21:59:58Z",
+      "version": "20261214215958"
+    },
+    {
+      "id": "b200",
+      "name": "NVIDIA B200 GPU (p6-b200)",
+      "per": "GPU",
+      "instanceType": "p6-b200.48xlarge",
+      "count": 8,
+      "serviceCode": "AmazonEC2",
+      "region": "us-east-1",
+      "sku": "JU8KS3Q3UCS3GM6X",
+      "rateCode": "JU8KS3Q3UCS3GM6X.JRTCKXETXF.6YS6EN2CT7",
+      "usageType": "BoxUsage:p6-b200.48xlarge",
+      "operation": "RunInstances",
+      "unit": "Hrs",
+      "price": 113.9328,
+      "publicationDate": "2026-12-14T21:59:58Z",
+      "version": "20261214215958"
+    }
+  ]
+}
