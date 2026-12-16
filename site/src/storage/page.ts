@@ -4,7 +4,7 @@
  * shell's frame. The shell (frame, rails, charts, formatting) knows nothing about
  * storage; everything storage-specific is here and in the files beside it.
  */
-import { PAGE_DEFAULTS, rcPageValues, type LabPageValues, type PageKey, type Preset } from '@lading/model';
+import { PAGE_DEFAULTS, PAGE_KEYS, rcPageValues, type LabPageValues, type PageKey, type Preset } from '@lading/model';
 import { $, esc } from '../shell/dom.ts';
 import { defaults, groupFields, railHtml, readValues, refreshOutputs, writeValues, type Values } from '../shell/fields.ts';
 import { longDate } from '../shell/format.ts';
@@ -19,11 +19,12 @@ export type StorageState = { preset: string; lab: Values; rc: Values };
 
 export const state: StorageState = { preset: PRESETS[0]?.id ?? 'custom', lab: defaults(LAB_GROUPS), rc: defaults(RC_GROUPS) };
 
-const LAB_FIELDS = groupFields(LAB_GROUPS);
+/** What a preset or chip sets, as the reference's setLab: the lab inputs and its two checkboxes. The comparison and on-prem figures are the institution's and stay. */
+const PRESET_FIELDS = groupFields(LAB_GROUPS).filter((f) => (PAGE_KEYS as readonly string[]).includes(f.id) || f.id === 'enterprise' || f.id === 'replica');
 
-/** A preset's or chip's named values → every lab field, as the reference's setLab: what it leaves out is 0 or the page default, and the checkboxes clear. */
+/** A preset's or chip's named values → those fields: what it leaves out is 0 or the page default, and the checkboxes clear. */
 export function labValuesFrom(page: LabPageValues): Values {
-  return Object.fromEntries(LAB_FIELDS.map((f) => [f.id, f.kind === 'check' ? false : (page[f.id as PageKey] ?? PAGE_DEFAULTS[f.id as PageKey] ?? 0)]));
+  return Object.fromEntries(PRESET_FIELDS.map((f) => [f.id, f.kind === 'check' ? false : (page[f.id as PageKey] ?? PAGE_DEFAULTS[f.id as PageKey] ?? 0)]));
 }
 
 export function rcValuesFrom(p: Pick<Preset, 'recompute' | 'reuse'>, keep: Values): Values {

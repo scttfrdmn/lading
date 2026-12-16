@@ -136,6 +136,8 @@ footer{border-top:1px solid var(--rule);padding-top:16px;font-size:13px;color:va
 }
 
 /* lading additions */
-details.adv summary{gap:10px;align-items:baseline}
-details.adv summary .t{flex:0 0 auto}
-details.adv summary .sv{flex:1 1 auto;min-width:0;text-align:right;font-family:var(--font-data);font-weight:400;letter-spacing:0;text-transform:none;color:var(--ink2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+details.adv summary{flex-wrap:wrap;gap:2px 10px}
+details.adv summary .sv{order:1;flex-basis:100%;font-size:12.5px;font-weight:400;letter-spacing:0;text-transform:none;color:var(--ink2);line-height:1.4}
+details.adv[open] summary .sv{display:none}
+.sub{display:flex;flex-direction:column;gap:14px}
+.sub[hidden]{display:none}
