@@ -46,6 +46,9 @@ export function lineName(id: string): string {
   };
   if (/\.replica\.storage$/.test(base) && base !== 'naive.replica.storage') return 'Second copy in Deep Archive, US West (Oregon)';
   if (/\.replica\.transfer$/.test(base)) return 'Inter-Region transfer for the second copy';
+  const oregon = /\.replica\./.test(base) ? ', second copy in US West (Oregon)' : '';
+  if (/\.overhead$/.test(base)) return `Deep Archive per-object overhead: 32 KB an object at Deep Archive rates${oregon}`;
+  if (/\.overhead\.std$/.test(base)) return `Deep Archive per-object overhead: 8 KB an object at S3 Standard rates${oregon}`;
   return (names[base] ?? id) + tier;
 }
 

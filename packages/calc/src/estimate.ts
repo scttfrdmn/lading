@@ -77,7 +77,7 @@ export const DIFFERENCES = {
   tiers: 'volume tiers, priced by the calculator on each entry’s own usage',
   shares: 'Intelligent-Tiering tier shares rounded to whole percents',
   transfer: 'Multipath Resilience line the calculator adds to transfer to US West (Oregon)',
-  overhead: 'Deep Archive per-object overhead (#93)',
+  overhead: 'Deep Archive per-object overhead as the calculator counts it: whole objects, the 8 KB at Standard tiered on its own',
   rounding: 'rounding: object counts, requests, decimals, cents',
 } as const;
 export type DifferenceId = keyof typeof DIFFERENCES;
@@ -263,6 +263,8 @@ function group(run: LabResult, p: LabParams, a: ExportApproach, months: readonly
     d.priceChange += l - atIndex;
     const e = lineEntry(FORM_MAP, s.line);
     if (!e) throw new Error(`the form map has no entry for ${s.line}`);
+    // The explorer charges Deep Archive's per-object overhead too (#93); what differs is how it is counted.
+    if (/\.overhead(\.std)?$/.test(s.line)) d.overhead -= l;
     if ('entered' in e) {
       d.notEntered -= l;
       skipped.push({ line: s.line, reason: e.reason, monthly: l });

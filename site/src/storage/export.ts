@@ -197,7 +197,7 @@ function why(id: DifferenceId, e: CalcEstimate): string {
     case 'transfer':
       return 'The Multipath Resilience charge the calculator adds to replication transfer to US West (Oregon)';
     case 'overhead':
-      return 'Deep Archive’s per-object overhead, 32 KB at the Deep Archive rate and 8 KB at Standard, which the explorer leaves out';
+      return 'Deep Archive’s per-object overhead: the calculator counts whole objects and tiers the 8 KB at Standard on its own';
     case 'rounding':
       return 'Rounding: object counts, whole requests, each service to the cent';
   }

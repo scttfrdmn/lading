@@ -71,10 +71,14 @@ const check = (got: unknown, want: unknown, id: string) => {
   expect(out.slice(0, 10)).toEqual([]);
 };
 
+/** The reference's billing: without Deep Archive's per-object overhead, which it did not charge (#93). */
+const REF = { daOverhead: false } as const;
+
 describe('simLab matches the reference', () => {
   it.each(lab.map((c) => [c.id, c] as const))('%s', (_id, c) => {
-    check(simLab(ref(c.p), rates), c.base, c.id);
-    const oc = simLab({ ...ref(c.p), reread: 12 }, rates);
+    // The reference leaves out Deep Archive's per-object overhead (#93).
+    check(simLab(ref(c.p), rates, REF), c.base, c.id);
+    const oc = simLab({ ...ref(c.p), reread: 12 }, rates, REF);
     check({ naive: oc.naive.total, std: oc.std.total, it: oc.it.total, cs: oc.cs.total, campus: oc.campus.total }, c.ceiling, `${c.id}.ceiling`);
   });
 });

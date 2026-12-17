@@ -60,6 +60,12 @@ export type SimOptions = {
    * rate; the campus rate is an input and does not move.
    */
   priceChange?: number;
+  /**
+   * Deep Archive's per-object overhead (#93): for each object, 32 KB at the Deep Archive
+   * rate and 8 KB at the S3 Standard rate, as AWS bills it and calculator.aws prices it.
+   * Default true. The reference left it out, so the golden suite runs with false.
+   */
+  daOverhead?: boolean;
 };
 
 /** Re-warming a cold IT object: back to Frequent for a month, then two months in Infrequent. */
@@ -87,9 +93,14 @@ class LineBook {
   }
 }
 
+/** Deep Archive's per-object overhead, GB: 32 KB at Deep Archive rates and 8 KB at Standard (S3 pricing; #93). */
+export const OVERHEAD_DA_GB = 32 / 1048576;
+export const OVERHEAD_STD_GB = 8 / 1048576;
+
 /** Month-by-month cohort simulation of one lab under each approach. */
 export function simLab(p: LabParams, rates: S3Rates, opts: SimOptions = {}): LabResult {
   const panels = opts.panels ?? true;
+  const daOverhead = opts.daOverhead ?? true;
   const R = rates;
   const REWARM = rewarm(R);
   const enterprise = p.enterprise;
@@ -123,6 +134,12 @@ export function simLab(p: LabParams, rates: S3Rates, opts: SimOptions = {}): Lab
   // std: S3 Standard on what is stored
   const stdT = tiers('std.storage', 'std', disc, ref.std);
   const stdRep = def('std.replica.storage', 'std', 'storage', 'GB-Mo', R.replicaDa, disc, ref.replicaDa).quantity;
+  // Deep Archive's per-object overhead, per copy: 32 KB at Deep Archive and 8 KB at Standard rates (#93).
+  const overhead = (prefix: string, approach: Approach, da: number, daRef: RateRef | undefined, std: number, stdRef: RateRef | undefined) => [
+    def(`${prefix}.overhead`, approach, 'storage', 'GB-Mo', da, disc, daRef).quantity,
+    def(`${prefix}.overhead.std`, approach, 'storage', 'GB-Mo', std, disc, stdRef).quantity,
+  ];
+  const stdRepOv = overhead('std.replica', 'std', R.replicaDa, ref.replicaDa, R.replicaStd, ref.replicaStd);
   const stdXfer = def('std.replica.transfer', 'std', 'storage', 'GB', R.xfer, disc, ref.xfer).quantity;
   const stdPut = def('std.put', 'std', 'put', 'Requests', R.putStd, disc, ref.putStd).quantity;
   // it: Intelligent-Tiering; objects under 128 KB stay in Frequent (Standard rates), unmonitored
@@ -130,6 +147,7 @@ export function simLab(p: LabParams, rates: S3Rates, opts: SimOptions = {}): Lab
   const itIa = def('it.ia.storage', 'it', 'storage', 'GB-Mo', R.ia, disc, ref.ia).quantity;
   const itAia = def('it.aia.storage', 'it', 'storage', 'GB-Mo', R.aia, disc, ref.aia).quantity;
   const itRep = def('it.replica.storage', 'it', 'storage', 'GB-Mo', R.replicaDa, disc, ref.replicaDa).quantity;
+  const itRepOv = overhead('it.replica', 'it', R.replicaDa, ref.replicaDa, R.replicaStd, ref.replicaStd);
   const itXfer = def('it.replica.transfer', 'it', 'storage', 'GB', R.xfer, disc, ref.xfer).quantity;
   const itMon = def('it.monitoring', 'it', 'monitoring', 'Objects', R.mon, disc, ref.mon).quantity;
   const itRewarm = def('it.rewarm', 'it', 'reread', 'GB', REWARM, disc).quantity;
@@ -138,7 +156,9 @@ export function simLab(p: LabParams, rates: S3Rates, opts: SimOptions = {}): Lab
   // cs: CargoShip archives in GIR, cold share and lifecycle to Deep Archive
   const csGir = def('cs.gir.storage', 'cs', 'storage', 'GB-Mo', R.gir, disc, ref.gir).quantity;
   const csDa = def('cs.da.storage', 'cs', 'storage', 'GB-Mo', R.da, disc, ref.da).quantity;
+  const csDaOv = overhead('cs.da', 'cs', R.da, ref.da, R.std, ref.std);
   const csRep = def('cs.replica.storage', 'cs', 'storage', 'GB-Mo', R.replicaDa, disc, ref.replicaDa).quantity;
+  const csRepOv = overhead('cs.replica', 'cs', R.replicaDa, ref.replicaDa, R.replicaStd, ref.replicaStd);
   const csXfer = def('cs.replica.transfer', 'cs', 'storage', 'GB', R.xfer, disc, ref.xfer).quantity;
   const csGirRet = def('cs.gir.retrieval', 'cs', 'reread', 'GB', R.girRet, disc, ref.girRet).quantity;
   const csDaRet = def('cs.da.retrieval', 'cs', 'reread', 'GB', R.daRet, disc, ref.daRet).quantity;
@@ -249,6 +269,19 @@ export function simLab(p: LabParams, rates: S3Rates, opts: SimOptions = {}): Lab
       csRep[i] = raw * cs;
       csXfer[i] = newRaw * cs;
     }
+    if (daOverhead) {
+      // Objects in Deep Archive: the lab's files in a loose-file copy, CargoShip's chunks in an archive one.
+      const put = (q: number[][], objects: number) => {
+        (q[0] as number[])[i] = objects * OVERHEAD_DA_GB;
+        (q[1] as number[])[i] = objects * OVERHEAD_STD_GB;
+      };
+      put(csDaOv, da * chunkPerGB);
+      if (p.replica) {
+        put(stdRepOv, raw * objPerGB);
+        put(itRepOv, raw * objPerGB);
+        put(csRepOv, raw * cs * chunkPerGB);
+      }
+    }
     campus[i] = stored / GB;
 
     storedTB.push(stored / GB);
@@ -261,6 +294,7 @@ export function simLab(p: LabParams, rates: S3Rates, opts: SimOptions = {}): Lab
     if (tiny) {
       tinyStd = stdCost(stored * dupf, R, enterprise);
       if (p.replica) tinyStd += raw * R.replicaDa + newRaw * R.xfer;
+      if (p.replica && daOverhead) tinyStd += raw * objPerGB * (OVERHEAD_DA_GB * R.replicaDa + OVERHEAD_STD_GB * R.replicaStd);
       tinyStd *= disc;
     }
     itCost.push(tiny ? [tinyStd, 0, 0] : [stdCost(fa, R, enterprise), ia * R.ia, aia * R.aia]);

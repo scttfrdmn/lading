@@ -734,6 +734,18 @@
       "unit": "GB per month",
       "how": "as is; the calculator adds 40 KB of per-object overhead that the model does not (#93)"
     },
+    "std.replica.overhead": {
+      "service": "replica",
+      "section": "deepArchive",
+      "field": "S3 Glacier Deep Archive Average Object Size Value",
+      "how": "not typed: the calculator adds 32 KB at the Deep Archive rate for each object, counting ⌈GB ÷ average object size⌉ objects from this size"
+    },
+    "std.replica.overhead.std": {
+      "service": "replica",
+      "section": "deepArchive",
+      "field": "S3 Glacier Deep Archive Average Object Size Value",
+      "how": "not typed: the calculator adds 8 KB at the S3 Standard rate for each object, tiered on its own, from the same object count"
+    },
     "std.replica.transfer": {
       "service": "std",
       "section": "dataTransfer",
@@ -807,6 +819,18 @@
       "unit": "GB per month",
       "how": "as std.replica.storage"
     },
+    "it.replica.overhead": {
+      "service": "replica",
+      "section": "deepArchive",
+      "field": "S3 Glacier Deep Archive Average Object Size Value",
+      "how": "not typed: the calculator adds 32 KB at the Deep Archive rate for each object, counting ⌈GB ÷ average object size⌉ objects from this size"
+    },
+    "it.replica.overhead.std": {
+      "service": "replica",
+      "section": "deepArchive",
+      "field": "S3 Glacier Deep Archive Average Object Size Value",
+      "how": "not typed: the calculator adds 8 KB at the S3 Standard rate for each object, tiered on its own, from the same object count"
+    },
     "it.replica.transfer": {
       "service": "it",
       "section": "dataTransfer",
@@ -829,12 +853,36 @@
       "unit": "GB per month",
       "how": "as is; the calculator adds per-object overhead, about 0.1% at 200 MB chunks (#93)"
     },
+    "cs.da.overhead": {
+      "service": "cs",
+      "section": "deepArchive",
+      "field": "S3 Glacier Deep Archive Average Object Size Value",
+      "how": "not typed: the calculator adds 32 KB at the Deep Archive rate for each object, counting ⌈GB ÷ average object size⌉ objects from this size"
+    },
+    "cs.da.overhead.std": {
+      "service": "cs",
+      "section": "deepArchive",
+      "field": "S3 Glacier Deep Archive Average Object Size Value",
+      "how": "not typed: the calculator adds 8 KB at the S3 Standard rate for each object, tiered on its own, from the same object count"
+    },
     "cs.replica.storage": {
       "service": "replica",
       "section": "deepArchive",
       "field": "S3 Glacier Deep Archive storage Value",
       "unit": "GB per month",
       "how": "as is, with the chunk size as object size"
+    },
+    "cs.replica.overhead": {
+      "service": "replica",
+      "section": "deepArchive",
+      "field": "S3 Glacier Deep Archive Average Object Size Value",
+      "how": "not typed: the calculator adds 32 KB at the Deep Archive rate for each object, counting ⌈GB ÷ average object size⌉ objects from this size"
+    },
+    "cs.replica.overhead.std": {
+      "service": "replica",
+      "section": "deepArchive",
+      "field": "S3 Glacier Deep Archive Average Object Size Value",
+      "how": "not typed: the calculator adds 8 KB at the S3 Standard rate for each object, tiered on its own, from the same object count"
     },
     "cs.replica.transfer": {
       "service": "cs",

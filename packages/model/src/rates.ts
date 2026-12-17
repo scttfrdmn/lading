@@ -16,6 +16,13 @@ function flat(file: RateFile, k: S3RateKey): number {
   return (t[0] as RateFile['s3'][S3RateKey]['tiers'][number]).price;
 }
 
+/** A tiered line's first-tier price. */
+function firstTier(file: RateFile, k: S3RateKey): number {
+  const t = file.s3[k]?.tiers[0];
+  if (!t) throw new Error(`${k}: no tiers`);
+  return t.price;
+}
+
 /** The S3 rates the storage and recompute models take, with each line's provenance. */
 export function s3Rates(file: RateFile): S3Rates {
   const tiers = file.s3.std.tiers;
@@ -42,6 +49,7 @@ export function s3Rates(file: RateFile): S3Rates {
     putIt: flat(file, 'putIt'),
     xfer: flat(file, 'xfer'),
     replicaDa: flat(file, 'replicaDa'),
+    replicaStd: firstTier(file, 'replicaStd'),
     chunkMB: CARGOSHIP_CHUNK_MB,
     refs,
   };
