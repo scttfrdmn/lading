@@ -371,6 +371,9 @@ function assemble(head: Omit<CalcEstimate, 'groups' | 'model' | 'expected' | 'di
 
 const money = (x: number) => `$${Math.round(x).toLocaleString('en-US')}`;
 
+/** Every estimate says who made it: it sits in the calculator, and a share link can travel far from this page (#101). */
+export const MADE_BY = 'Made with lading, an independent project not affiliated with AWS, from its own inputs; AWS has not reviewed it';
+
 export type LabExport = {
   /** Preset id, or a name for a modified scenario. */
   preset: string;
@@ -398,7 +401,7 @@ export function labEstimate(x: LabExport, file: RateFile): CalcEstimate {
     x.shape === 'run-rate'
       ? `Run rate: month ${month} of ${run.M}.`
       : `By year: each group is one year's average month, so its 12-month figure is that year's cost; the estimate's monthly total is a sum of yearly averages, not a run rate.`;
-  const description = [name, what, x.band, x.url].filter(Boolean).join(' · ');
+  const description = [name, what, x.band, MADE_BY, x.url].filter(Boolean).join(' · ');
   const parts =
     x.shape === 'run-rate'
       ? [group(run, x.params, x.approach, [month], file, null, { description })]
@@ -430,7 +433,7 @@ export function portfolioEstimate(x: PortfolioExport, file: RateFile): CalcEstim
   const runs = x.rows.map((r) => simLab({ ...r.params, enterprise: x.enterprise ?? false }, rates, { priceChange: x.priceChange }));
   const month = x.month ?? Math.max(...runs.map((r) => r.N));
   const name = `lading portfolio ${x.approach} run-rate base`;
-  const description = [name, `Run rate: month ${month}; one group per domain row.`, x.url].filter(Boolean).join(' · ');
+  const description = [name, `Run rate: month ${month}; one group per domain row.`, MADE_BY, x.url].filter(Boolean).join(' · ');
   // Pooled tiers: the payer account's tiered GB that month, priced once.
   const tierGB = runs.reduce((t, run, i) => {
     if (month > run.M) return t;

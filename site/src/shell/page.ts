@@ -18,7 +18,8 @@ export type PageSpec = {
   actions?: string;
   /** Section markup, in page order. */
   sections: string[];
-  footer: string[];
+  /** Lines of the footer; one with an id can be linked to, as the header links the disclaimer. */
+  footer: (string | { id: string; html: string })[];
 };
 
 export function pageHtml(s: PageSpec): string {
@@ -37,5 +38,5 @@ export function pageHtml(s: PageSpec): string {
     ${s.actions ?? ''}
   </div>
   ${s.sections.join('\n')}
-  <footer>${s.footer.map((f) => `<span>${f}</span>`).join('')}</footer>`;
+  <footer>${s.footer.map((f) => (typeof f === 'string' ? `<span>${f}</span>` : `<span id="${f.id}">${f.html}</span>`)).join('')}</footer>`;
 }

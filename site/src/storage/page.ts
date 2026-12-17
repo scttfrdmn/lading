@@ -295,7 +295,8 @@ export function mountStorage(app: HTMLElement): void {
     title: 'Lab Storage Cost Model',
     lede: 'What a research lab pays to keep data in Amazon S3 when the bill follows what is actually stored and how it is actually used, and when it costs less to recompute a result than to keep it. Change the inputs to match a lab; every assumption is listed at the end.',
     basis: `S3 rates from the AWS Price List for US East (N. Virginia), published ${longDate(DATES.s3)} · EC2 on-demand rates from the Price List, published ${longDate(DATES.ec2)} · Spot prices as of ${longDate(DATES.spot)} · 1 TB = 1,024 GB, as S3 bills · egress at $0 under the Global Data Egress Waiver`,
-    aside: "The point is the order of magnitude and where the money sits, not an exact bill. Enter your account's discounts under Account; the rest of the page is list price.",
+    aside:
+      "The point is the order of magnitude and where the money sits, not an exact bill. Enter your account's discounts under Account; the rest of the page is list price. This is an independent project, not affiliated with AWS (<a href=\"#disclaimer\">disclaimer</a>).",
     jump: [
       { href: '#storage', label: 'Storage bill over time' },
       { href: '#fixed', label: 'As a fixed cost' },
@@ -351,8 +352,14 @@ export function mountStorage(app: HTMLElement): void {
       ),
     ],
     footer: [
-      'Sources: <a href="https://aws.amazon.com/s3/pricing/">Amazon S3 pricing</a> (billing rules), the <a href="https://aws.amazon.com/blogs/aws/new-aws-price-list-api/">AWS Price List</a> (every S3 and EC2 on-demand rate, with its publication date), <a href="https://instances.vantage.sh/">Vantage EC2 instance pricing</a> (the Spot snapshot), <a href="https://aws.amazon.com/blogs/publicsector/data-egress-waiver-available-for-eligible-researchers-and-institutions/">AWS Global Data Egress Waiver</a>, <a href="https://cargoship.app/">CargoShip documentation</a>, <a href="https://github.com/scttfrdmn/lith">lith</a>.',
+      'Sources: the <a href="https://scttfrdmn.github.io/lab-storage-cost-model/">Lab Storage Cost Model</a> (the model this page ports and extends), <a href="https://aws.amazon.com/s3/pricing/">Amazon S3 pricing</a> (billing rules), the <a href="https://aws.amazon.com/blogs/aws/new-aws-price-list-api/">AWS Price List</a> (every S3 and EC2 on-demand rate, with its publication date), <a href="https://instances.vantage.sh/">Vantage EC2 instance pricing</a> (the Spot snapshot), <a href="https://aws.amazon.com/blogs/publicsector/data-egress-waiver-available-for-eligible-researchers-and-institutions/">AWS Global Data Egress Waiver</a>, <a href="https://cargoship.app/">CargoShip documentation</a>, <a href="https://github.com/scttfrdmn/lith">lith</a>, the <a href="https://calculator.aws/">AWS Pricing Calculator</a> (its S3 form and how it prices, as measured for the export).',
       'An estimate for discussion, not a quote. Check current prices before budgeting. Source and issues: <a href="https://github.com/scttfrdmn/lading">github.com/scttfrdmn/lading</a>.',
+      {
+        id: 'disclaimer',
+        html: '<strong>Independent project.</strong> This explorer is not affiliated with, endorsed by or sponsored by Amazon Web Services, Inc. or its affiliates. Amazon Web Services, AWS, Amazon S3, Amazon S3 Glacier, Amazon EC2, AWS Pricing Calculator and AWS Billing and Cost Management are trademarks of Amazon.com, Inc. or its affiliates and are used here only to name the services being priced. Estimates exported to the AWS Pricing Calculator are made by this project from its own inputs; AWS has not reviewed them.',
+      },
+      'Copyright 2026 Scott Friedman. Licensed under the <a href="https://github.com/scttfrdmn/lading/blob/main/LICENSE">Apache License, Version 2.0</a>. Provided &ldquo;as is&rdquo;, without warranties or conditions of any kind, and with no representation that any figure is accurate, complete or current. See sections 7 and 8 of the License.',
+      'Set in <a href="https://github.com/IBM/plex">IBM Plex</a>, copyright IBM Corp., under the SIL Open Font License 1.1 (<a href="fonts/LICENSE-ibm-plex-sans.txt">Sans</a>, <a href="fonts/LICENSE-ibm-plex-sans-condensed.txt">Sans Condensed</a>, <a href="fonts/LICENSE-ibm-plex-mono.txt">Mono</a>), served from this site.',
     ],
   });
 

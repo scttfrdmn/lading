@@ -252,6 +252,20 @@ All notable changes to this project are documented here. The format follows
   are listed with their cost. The rail is in the URL and the settings file,
   and `lading-estimate.json` downloads for `lading-calc`. The estimate file
   rounds every figure to 6 decimals, so no run of 12 digits appears in it.
+- Credits and disclosures, as the predecessor page has them (#101):
+  - **Header:** a line saying this is an independent project, linking to the
+    disclaimer.
+  - **Footer:**
+    - the disclaimer: not affiliated with, endorsed by or sponsored by AWS;
+    - the trademark notice;
+    - a note that AWS has not reviewed the exported estimates;
+    - the copyright, the Apache-2.0 link and the "as is" terms;
+    - a credit for IBM Plex, linking its OFL licenses;
+    - in the Sources line, the Lab Storage Cost Model and the AWS Pricing
+      Calculator.
+  - **`index.html`:** author, description and canonical tags.
+  - **README:** Credits and Disclaimer sections.
+  - **Estimates:** each estimate's description says it was made with lading.
 
 ### Changed
 

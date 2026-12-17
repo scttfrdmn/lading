@@ -4,15 +4,15 @@ What research data costs to keep in Amazon S3: a static, progressive-disclosure 
 
 The name comes from the bill of lading, which lists a cargo and its charges, as the export does.
 
-**Status: early development (0.x).** The site at https://scttfrdmn.github.io/lading/ is a placeholder. Work is tracked in [issues](https://github.com/scttfrdmn/lading/issues), [milestones](https://github.com/scttfrdmn/lading/milestones) and the [project board](https://github.com/users/scttfrdmn/projects/104). The specification is indexed in [#1](https://github.com/scttfrdmn/lading/issues/1).
+**Status: development (0.x).** The site at https://scttfrdmn.github.io/lading/ is live and changes as work lands. Work is tracked in [issues](https://github.com/scttfrdmn/lading/issues), [milestones](https://github.com/scttfrdmn/lading/milestones) and the [project board](https://github.com/users/scttfrdmn/projects/104). The specification is indexed in [#1](https://github.com/scttfrdmn/lading/issues/1).
 
-## What it will do
+## What it does
 
-- Simulate a lab's storage month by month across S3 Standard, Intelligent-Tiering, archive packing (CargoShip) and a campus rate, starting from eight research-domain presets (genomics, cryo-EM, microscopy, climate, molecular dynamics, ML, sensors, general).
-- Express the variable S3 bill as fixed-cost equivalents (flat annual budget, $/TB-yr stored, $/TB-yr of peak capacity), with a confidence band from a seeded Monte Carlo run.
-- Compare keeping a result with recomputing it, and roll many labs up into an institution portfolio.
-- Export a calculator.aws estimate with its share link, an in-console Pricing Calculator workload estimate, a manual entry sheet, and a bill of lading (CSV/JSON of every line item by month).
-- Fit the inputs from a lab's own S3 billing data, parsed in the browser.
+- Simulates a lab's storage month by month across S3 Standard, Intelligent-Tiering, archive packing (CargoShip) and a campus rate, starting from eight research-domain presets (genomics, cryo-EM, microscopy, climate, molecular dynamics, ML, sensors, general).
+- Expresses the variable S3 bill as fixed-cost equivalents (flat annual budget, $/TB-yr stored, $/TB-yr of peak capacity), with a confidence band from a seeded Monte Carlo run.
+- Compares keeping a result with recomputing it, and rolls many labs up into an institution portfolio.
+- Exports an AWS Pricing Calculator estimate. The page reconciles its figures with the explorer's, and `lading-calc` enters the estimate into calculator.aws. Still in progress (0.6.0): pre-built share links, an in-console workload estimate, a manual entry sheet, and a bill of lading (CSV/JSON of every line item by month).
+- Planned (0.7.0): fitting the inputs from a lab's own S3 billing data, parsed in the browser.
 
 ## Run it
 
@@ -28,7 +28,26 @@ npx playwright install chromium && npm run test:e2e
 
 ## Add a preset
 
-Presets will live in `presets/*.json` (format in [#17](https://github.com/scttfrdmn/lading/issues/17)). Each one holds the reference values, a `{lax, base, conservative}` range for each uncertain input, a one-line note and a `source`. Today every preset is `"illustrative"`. To replace a value with a measured one, change the value and its range, and set `source` to a citation. The page shows which presets carry measured values.
+Presets live in `presets/*.json` (format in [#17](https://github.com/scttfrdmn/lading/issues/17)). Each one holds the reference values, a `{lax, base, conservative}` range for each uncertain input, a one-line note and a `source`. Today every preset is `"illustrative"`. To replace a value with a measured one, change the value and its range, and set `source` to a citation. The page shows which presets carry measured values.
+
+## Credits
+
+- **The model:** ported from the [Lab Storage Cost Model](https://scttfrdmn.github.io/lab-storage-cost-model/), kept unchanged in `reference/` as the test oracle.
+- **Rates:**
+  - [AWS Price List](https://aws.amazon.com/blogs/aws/new-aws-price-list-api/) for every S3 and EC2 on-demand rate, each with its publication date;
+  - [Vantage EC2 instance pricing](https://instances.vantage.sh/) for the dated Spot snapshot.
+- **Billing rules:**
+  - [Amazon S3 pricing](https://aws.amazon.com/s3/pricing/);
+  - the [AWS Global Data Egress Waiver](https://aws.amazon.com/blogs/publicsector/data-egress-waiver-available-for-eligible-researchers-and-institutions/);
+  - the [AWS Pricing Calculator](https://calculator.aws/), whose S3 form and pricing were measured for the export.
+- **Tools the figures assume:** [CargoShip](https://cargoship.app/) and [lith](https://github.com/scttfrdmn/lith).
+- **Typeface:** [IBM Plex](https://github.com/IBM/plex), copyright IBM Corp., under the SIL Open Font License 1.1. It is served from the site with its licenses in `site/public/fonts/`.
+
+## Disclaimer
+
+This is an independent project. It is not affiliated with, endorsed by or sponsored by Amazon Web Services, Inc. or its affiliates. Amazon Web Services, AWS, Amazon S3, Amazon S3 Glacier, Amazon EC2, AWS Pricing Calculator and AWS Billing and Cost Management are trademarks of Amazon.com, Inc. or its affiliates, used here only to name the services being priced. Estimates that lading creates in the AWS Pricing Calculator are made by this project from its own inputs, and AWS has not reviewed them.
+
+The figures are estimates for discussion, not quotes. The software is provided "as is", without warranties or conditions of any kind, and makes no representation that any figure is accurate, complete or current; see sections 7 and 8 of the [LICENSE](LICENSE).
 
 ## License
 
