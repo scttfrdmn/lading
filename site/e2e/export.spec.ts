@@ -9,7 +9,8 @@
 import { expect, test, type Page } from '@playwright/test';
 import { readFileSync } from 'node:fs';
 import { entrySheet, labEstimate, presetEstimate, type CalcEstimate, type EstimateFile } from '@lading/calc';
-import { labParamsFromPage, type Preset, type PresetIndex, type RateFile } from '@lading/model';
+import { labParamsFromPage, s3Rates, simLab, type Preset, type PresetIndex, type RateFile } from '@lading/model';
+import { money } from '../src/shell/format.ts';
 import { ready } from './state.ts';
 
 const ROOT = new URL('../../', import.meta.url);
@@ -156,4 +157,28 @@ test('the entry sheet by year has a group per year', async ({ page }) => {
   const e = presetEstimate(preset('general'), index, 'std', 'by-year', 'base', rates);
   await expect(page.locator('#ex-sheet .sheet-g h5')).toHaveText(e.groups.map((g) => `Group ${g.name}: should show ${usd(g.expected)} a month`));
   await expect(page.locator('#ex-sheet ol.steps')).toContainText('choose Create group');
+});
+
+test('the bill of lading: CSV by month and by year, and JSON, adding up to the bars (#45)', async ({ page }) => {
+  await open(page, 'p=genomics&replica=1');
+  const o = simLab({ ...labParamsFromPage(preset('genomics').lab), replica: true }, s3Rates(rates));
+  const got = async (id: string) => {
+    const [dl] = await Promise.all([page.waitForEvent('download'), page.locator(`#${id}`).click()]);
+    return { name: dl.suggestedFilename(), text: readFileSync(await dl.path(), 'utf8') };
+  };
+  const json = await got('bill-json');
+  expect(json.name).toMatch(/^lading-bill-genomics-\d{4}-\d{2}-\d{2}\.json$/);
+  const j = JSON.parse(json.text) as { totals: Record<string, number>; rows: { approach: string; cost: number }[]; page: string };
+  for (const a of ['naive', 'std', 'it', 'cs'] as const) {
+    expect(Math.abs((j.totals[a] ?? NaN) - o[a].total), a).toBeLessThan(1e-6 * j.rows.length);
+    await expect(page.locator(`#lab-bars [data-approach="${a}"] .amt`)).toHaveText(money(o[a].total));
+  }
+  expect(j.page).toBe(page.url());
+  const month = await got('bill-csv');
+  expect(month.name).toMatch(/^lading-bill-genomics-\d{4}-\d{2}-\d{2}\.csv$/);
+  expect(month.text).toContain('\r\nmonth,year,approach,line,unit,quantity,rate,price_index,discount,cost,service_code,usage_type,operation\r\n');
+  const year = await got('bill-year');
+  expect(year.name).toMatch(/-by-year\.csv$/);
+  expect(year.text).toContain('\r\nyear,approach,line,unit,quantity,cost\r\n');
+  for (const f of [json.text, month.text, year.text]) expect(f).not.toMatch(/\d{12}/);
 });

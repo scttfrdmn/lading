@@ -12,7 +12,7 @@ import { longDate } from '../shell/format.ts';
 import { latest } from '../shell/latest.ts';
 import { pageHtml } from '../shell/page.ts';
 import { openGroups, readUrl, setOpenGroups, writeUrl } from '../shell/url.ts';
-import { DATES, PRESETS, RESOURCES, examples, rates } from './data.ts';
+import { DATES, PRESETS, RESOURCES, examples, rateFile, rates, spot } from './data.ts';
 import { LAB_GROUPS, RC_GROUPS, onPremRangeInputs, onPremValues, usesOnPrem } from './fields.ts';
 import { FIXED_GROUPS, FIXED_RESULTS_HTML, mcOptions, redrawFixed, renderFixed, type FixedInputs } from './fixed.ts';
 import { ACROSS_GROUPS, ACROSS_RAIL_EXTRA, ACROSS_RESULTS_HTML, defaultRows, portfolioOf, readRows, redrawAcross, renderAcross, rowsHtml, type AcrossRow, type SavedScenario } from './across.ts';
@@ -24,6 +24,7 @@ import { fromParams, toParams, type UrlState } from './url.ts';
 import { contentSections } from './assumptions.ts';
 import { fromSettings, settingsJson, toSettings } from './settings.ts';
 import { EXPORT_GROUPS, EXPORT_RESULTS_HTML, exportDownload, printSheet, renderExport } from './export.ts';
+import { billByYearCsv, billCsv, billInputs, billJson, type BillMeta } from './bill.ts';
 import { SETTINGS_HTML, reportHtml } from './settingsview.ts';
 
 /**
@@ -136,12 +137,37 @@ function across(): void {
   renderAcross(state.across, state.rows, state.saved, state.rc, pf.bands);
 }
 
+/** The address as it will be once syncUrl writes it, so an export leads back to these inputs. */
+function pageUrl(): string {
+  const q = new URLSearchParams(toParams(urlState()));
+  return `${location.origin}${location.pathname}${[...q.keys()].length ? `?${q.toString()}` : ''}`;
+}
+
+/** The reader's own calendar day, YYYY-MM-DD. */
+const madeToday = (d = new Date()) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+
+/** The bill of lading (#45) for the storage section's run, built when asked for. */
+function bill(kind: 'csv' | 'year' | 'json'): void {
+  if (!current) return;
+  const m: BillMeta = {
+    made: madeToday(),
+    url: pageUrl(),
+    preset: state.preset,
+    basePreset: state.basePreset,
+    offers: rateFile.offers.map((o) => ({ serviceCode: o.serviceCode, region: o.region, publicationDate: o.publicationDate })),
+    spot: spot.asOf,
+  };
+  const inputs = billInputs(LAB_GROUPS, state.lab);
+  const base = `lading-bill-${state.preset}-${m.made}`;
+  if (kind === 'csv') download(`${base}.csv`, billCsv(current.o, m, inputs), 'text/csv');
+  else if (kind === 'year') download(`${base}-by-year.csv`, billByYearCsv(current.o, m, inputs), 'text/csv');
+  else download(`${base}.json`, billJson(current.o, LAB.map((L) => L.k), m, inputs));
+}
+
 /** The export section: the estimate the rail describes and its reconciliation (#39). */
 function exportPanel(): void {
   if (!current) return;
-  // The address as it will be once syncUrl writes it, so the estimate leads back to these inputs.
-  const q = new URLSearchParams(toParams(urlState()));
-  const url = `${location.origin}${location.pathname}${[...q.keys()].length ? `?${q.toString()}` : ''}`;
+  const url = pageUrl();
   renderExport(state.exp, { s: current.s, ...(current.mc ? { mc: current.mc } : {}), preset: state.preset, portfolio: portfolioOf(state.rows, state.saved, state.across), url });
 }
 
@@ -379,6 +405,9 @@ export function mountStorage(app: HTMLElement): void {
   $('form-export').addEventListener('submit', (e) => e.preventDefault());
   $('ex-download').addEventListener('click', () => exportDownload());
   $('ex-print').addEventListener('click', printSheet);
+  $('bill-csv').addEventListener('click', () => bill('csv'));
+  $('bill-year').addEventListener('click', () => bill('year'));
+  $('bill-json').addEventListener('click', () => bill('json'));
   $('form-fixed').addEventListener('submit', (e) => e.preventDefault());
   // Portfolio rows: edits, add, remove, and saving the current inputs as a row.
   $('form-across').addEventListener('input', render);

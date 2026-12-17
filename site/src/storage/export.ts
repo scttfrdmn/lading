@@ -155,6 +155,16 @@ export const EXPORT_RESULTS_HTML = `
     <div class="chips"><button type="button" class="chip" id="ex-print">Print the entry sheet</button></div>
     <details class="sheet-d" id="ex-sheet-d"><summary>Show the entry sheet</summary><div id="ex-sheet"></div></details>
   </div>
+  <div class="block" id="ex-bill">
+    <h3>Bill of lading</h3>
+    <p>The storage section’s run as files for a spreadsheet, or for checking the page’s numbers: the inputs and the publication dates of the rates, then one row for each month, approach and line item, with its quantity, rate, price index, discount and cost. The rows add up to the totals in the bars. The by-year file sums each line over each year.</p>
+    <div class="chips">
+      <button type="button" class="chip" id="bill-csv">Download CSV by month</button>
+      <button type="button" class="chip" id="bill-year">Download CSV by year</button>
+      <button type="button" class="chip" id="bill-json">Download JSON</button>
+    </div>
+    <p class="cap">Every approach the storage section shows, at its base case. Nothing leaves the browser.</p>
+  </div>
   <div class="block">
     <h3>Take it to the calculator</h3>
     <p>The estimate file holds every value to type into calculator.aws, in the order its S3 form asks for them, and the figures above. <code>lading-calc</code> enters it in the calculator as a person would, at a person’s pace, saves it in the browser, reads the calculator’s own figures back and prints this reconciliation beside them. It publishes nothing unless given <code>--share</code>, which saves the estimate on AWS and prints its share link.</p>
