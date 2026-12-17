@@ -275,6 +275,18 @@ All notable changes to this project are documented here. The format follows
   - **A bot check** stops the run and opens its own issue; later runs skip
     until that issue is closed.
   - **A pull request** touching the smoke run gets a dry run only.
+- Manual entry sheet in the Export section (#44): a printable sheet for
+  entering the estimate by hand.
+  - **Each service:** the Region, the description, the feature switches,
+    then every value in the order the calculator.aws S3 form asks for it,
+    with the form's own labels, typed or picked.
+  - **Figures:** each service's, each group's and the estimate's expected
+    figure.
+  - **Dated** with the day the form map was read, which the nightly check
+    keeps current.
+  - **Printing:** "Print the entry sheet" prints the sheet alone.
+
+  `packages/calc` gains `entrySheet()` and `fieldLabel()`.
 
 ### Changed
 
