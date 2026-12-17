@@ -10,7 +10,7 @@
  * their evidence. test/form-map.test.ts checks the hand-written parts against `forms` and
  * the model.
  */
-import FORM_MAP_JSON from './form-map.json';
+import FORM_MAP_JSON from './form-map.json' with { type: 'json' };
 
 export const FORM_MAP_FORMAT = 'lading-calc-form-map';
 

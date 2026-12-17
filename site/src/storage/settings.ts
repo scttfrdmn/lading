@@ -18,6 +18,7 @@ import { fmtValue, packJson } from '../shell/url.ts';
 import { ACROSS_GROUPS, type SavedScenario } from './across.ts';
 import { PRESETS, rateFile, spot } from './data.ts';
 import { LAB_GROUPS, RC_GROUPS } from './fields.ts';
+import { EXPORT_GROUPS } from './export.ts';
 import { FIXED_GROUPS } from './fixed.ts';
 import { PRESET_FIELD_IDS } from './presetvalues.ts';
 import { fromParams, type UrlState } from './url.ts';
@@ -37,7 +38,8 @@ export type SettingsFile = {
   rates: { region: string; offers: Offer[]; spot: string };
   /** The picker, the preset the values started from, and that preset's source. */
   preset: { picker: string; base: string; source: string };
-  values: { lab: FileValues; fixed: FileValues; across: FileValues; rc: FileValues };
+  /** `exp` (the export rail) arrived after version 1's first files; a file without it takes the defaults. */
+  values: { lab: FileValues; fixed: FileValues; across: FileValues; rc: FileValues; exp: FileValues };
   open: string[];
   rows: { id: string; labs: number }[];
   saved: { name: string; base: string; values: FileValues; rc: SavedScenario['rc'] }[];
@@ -46,7 +48,7 @@ export type SettingsFile = {
   totals: Record<string, number>;
 };
 
-const SECTIONS = { lab: LAB_GROUPS, fixed: FIXED_GROUPS, across: ACROSS_GROUPS, rc: RC_GROUPS } as const satisfies Record<string, readonly Group[]>;
+const SECTIONS = { lab: LAB_GROUPS, fixed: FIXED_GROUPS, across: ACROSS_GROUPS, rc: RC_GROUPS, exp: EXPORT_GROUPS } as const satisfies Record<string, readonly Group[]>;
 type Section = keyof typeof SECTIONS;
 
 /** NaN (a blank number field) is written as null. */

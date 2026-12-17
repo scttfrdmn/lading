@@ -30,6 +30,7 @@ import {
   type LabResult,
   type LabScenario,
   type LineSeries,
+  type McResult,
   type Preset,
   type PresetIndex,
   type RateFile,
@@ -82,6 +83,8 @@ export const DIFFERENCES = {
 export type DifferenceId = keyof typeof DIFFERENCES;
 /** Calculator minus explorer, monthly, for one cause. */
 export type Difference = { id: DifferenceId; label: string; monthly: number };
+/** A line, or the part of one, that the calculator has no input for: the explorer's list cost of it, monthly. */
+export type NotEntered = { line: string; reason: string; monthly: number };
 
 export type CalcEstimate = {
   /** `lading {preset} {approach} {shape} {case}`. */
@@ -98,6 +101,8 @@ export type CalcEstimate = {
   expected: { monthly: number; twelveMonths: number };
   /** model.monthly + Σ monthly = expected.monthly. */
   differences: Difference[];
+  /** What the notEntered difference is made of, line by line. */
+  notEntered: NotEntered[];
 };
 
 export type EstimateFile = {
@@ -229,7 +234,11 @@ type GroupOptions = {
 };
 
 /** One group: an approach's lines averaged over `months` (1-based), as entries and their reconciliation. */
-function group(run: LabResult, p: LabParams, a: ExportApproach, months: readonly number[], file: RateFile, name: string | null, o: GroupOptions): { g: GroupEntry; d: Sums } {
+type Part = { g: GroupEntry; d: Sums; skipped: NotEntered[] };
+
+const REWARM_LEFT = 're-warming beyond what Archive Instant Access holds that month: the tier shares cannot move more of it to Frequent and Infrequent';
+
+function group(run: LabResult, p: LabParams, a: ExportApproach, months: readonly number[], file: RateFile, name: string | null, o: GroupOptions): Part {
   const scale = o.scale ?? 1;
   const lines = run.lines.filter((s) => s.approach === a);
   const byName = new Map(lines.map((s) => [s.line, s]));
@@ -243,6 +252,7 @@ function group(run: LabResult, p: LabParams, a: ExportApproach, months: readonly
 
   // The explorer's figure, and the steps from it to list price.
   const d = zero();
+  const skipped: NotEntered[] = [];
   let model = 0;
   for (const s of lines) {
     const page = avg((i) => (s.quantity[i] as number) * rate(s) * (run.priceIndex[i] as number) * s.discount);
@@ -253,7 +263,10 @@ function group(run: LabResult, p: LabParams, a: ExportApproach, months: readonly
     d.priceChange += l - atIndex;
     const e = lineEntry(FORM_MAP, s.line);
     if (!e) throw new Error(`the form map has no entry for ${s.line}`);
-    if ('entered' in e) d.notEntered -= l;
+    if ('entered' in e) {
+      d.notEntered -= l;
+      skipped.push({ line: s.line, reason: e.reason, monthly: l });
+    }
     // Re-warming is entered through the tier shares below, as far as it fits.
   }
 
@@ -297,6 +310,7 @@ function group(run: LabResult, p: LabParams, a: ExportApproach, months: readonly
       const shift = { fa: k * (read + warm), ia: k * 2 * read, aia: k * want };
       const rewarmList = (rw ? R * rw.rate : 0) + (ws ? W * ws.rate : 0);
       d.notEntered -= (1 - k) * rewarmList;
+      if (k < 1) skipped.push({ line: 'it.rewarm', reason: REWARM_LEFT, monthly: (1 - k) * rewarmList });
       const fa2 = fa + shift.fa,
         ia2 = ia + shift.ia,
         aia2 = aia - shift.aia;
@@ -331,21 +345,27 @@ function group(run: LabResult, p: LabParams, a: ExportApproach, months: readonly
   const expected = services.reduce((t, s) => t + s.expected, 0);
   // What is left over once every named cause is taken out.
   d.rounding = expected - model - (Object.values(d) as number[]).reduce((t, x) => t + x, 0);
-  return { g: { name, services, model, expected }, d };
+  return { g: { name, services, model, expected }, d, skipped };
 }
 
-function assemble(head: Omit<CalcEstimate, 'groups' | 'model' | 'expected' | 'differences'>, parts: { g: GroupEntry; d: Sums }[]): CalcEstimate {
+function assemble(head: Omit<CalcEstimate, 'groups' | 'model' | 'expected' | 'differences' | 'notEntered'>, parts: Part[]): CalcEstimate {
   const groups = parts.map((x) => x.g);
   const total = zero();
   for (const { d } of parts) for (const k of Object.keys(total) as DifferenceId[]) total[k] += d[k];
   const model = groups.reduce((t, g) => t + g.model, 0);
   const expected = groups.reduce((t, g) => t + g.expected, 0);
+  const notEntered = new Map<string, NotEntered>();
+  for (const x of parts.flatMap((q) => q.skipped)) {
+    const was = notEntered.get(x.line);
+    notEntered.set(x.line, { ...x, monthly: (was?.monthly ?? 0) + x.monthly });
+  }
   return {
     ...head,
     groups,
     model: { monthly: model, twelveMonths: 12 * model },
     expected: { monthly: expected, twelveMonths: 12 * expected },
     differences: (Object.keys(DIFFERENCES) as DifferenceId[]).map((id) => ({ id, label: DIFFERENCES[id], monthly: total[id] })),
+    notEntered: [...notEntered.values()],
   };
 }
 
@@ -452,12 +472,16 @@ export const PAGE_BANDS = { seed: 1, confidence: 0.8 as Confidence };
  */
 export function caseInputs(s: LabScenario, approach: ExportApproach, c: Case, file: RateFile, bands: { seed: number; confidence: Confidence; draws?: number } = PAGE_BANDS): CaseInputs {
   if (c === 'base') return { params: scenarioParams(s, s.lab), priceChange: s.priceChange.base / 100 };
-  const mc = labMonteCarlo(s, s3Rates(file), { seed: bands.seed, confidence: bands.confidence, ...(bands.draws ? { draws: bands.draws } : {}) });
+  return conservativeInputs(s, labMonteCarlo(s, s3Rates(file), { seed: bands.seed, confidence: bands.confidence, ...(bands.draws ? { draws: bands.draws } : {}) }), approach);
+}
+
+/** The conservative case from bands already drawn for `s` (the page's, from its worker pool). */
+export function conservativeInputs(s: Pick<LabScenario, 'enterprise' | 'replica'>, mc: Pick<McResult, 'bands' | 'draws' | 'confidence'>, approach: ExportApproach): CaseInputs {
   const b = mc.bands[approach];
   const t = b.total;
   const cd = b.conservativeDraw;
   if (!t || !cd) throw new Error(`no band for ${approach}`);
-  const pct = Math.round(bands.confidence * 100);
+  const pct = Math.round(mc.confidence * 100);
   return {
     params: scenarioParams(s, cd.lab),
     priceChange: cd.priceChange / 100,
@@ -493,9 +517,17 @@ export function presetEstimate(
   );
 }
 
+/** Every number to at most 6 decimals: what is typed already is, and a long float fraction could read as a 12-digit account ID (CLAUDE.md rule 1). */
+function tidy<T>(x: T): T {
+  if (typeof x === 'number') return (Number.isFinite(x) ? Math.round(x * 1e6) / 1e6 : x) as T;
+  if (Array.isArray(x)) return x.map(tidy) as T;
+  if (typeof x === 'object' && x !== null) return Object.fromEntries(Object.entries(x).map(([k, v]) => [k, tidy(v)])) as T;
+  return x;
+}
+
 /** lading-estimate.json with the calculator part. */
 export function estimateFile(calc: CalcEstimate, file: RateFile, made: string): EstimateFile {
   const s3 = file.offers.find((o) => o.serviceCode === 'AmazonS3' && o.region === file.region);
-  return { format: ESTIMATE_FORMAT, version: 1, made, rateDate: s3?.publicationDate ?? '', calc };
+  return { format: ESTIMATE_FORMAT, version: 1, made, rateDate: s3?.publicationDate ?? '', calc: tidy(calc) };
 }
 
