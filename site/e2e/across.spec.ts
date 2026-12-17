@@ -19,6 +19,12 @@ const index = read<PresetIndex>('presets/index.json');
 const rates = s3Rates(read<RateFile>('rates/us-east-1.json'));
 const presets = index.order.map((id) => read<Preset>(`presets/${id}.json`));
 const opts: McOptions = { seed: 1, confidence: 0.8, discountRate: 0, draws: DEFAULT_DRAWS };
+/**
+ * For checks of base figures only. A band's base is the deterministic run, whatever the
+ * draw count, so a few draws give the same base at a fraction of the time (#96: 8,192
+ * draws twice in this process took the test past its 30 s limit).
+ */
+const baseOnly: McOptions = { ...opts, draws: 64 };
 const portfolio = (labs: number[], enterprise = false): Portfolio => ({
   rows: presets.map((p, i) => ({ id: p.id, labs: labs[i] ?? 1, scenario: { lab: p.lab, enterprise: false, replica: false, ranges: labRanges(p.lab, p.ranges ?? {}), priceChange: index.priceChangePerYear } })),
   enterprise,
@@ -54,13 +60,13 @@ test('lab counts, the payer account and the approach drive the portfolio; lab ed
 
   await page.locator('#pf-n-0').fill('3');
   await ready(page);
-  const b3 = portfolioMonteCarlo(portfolio([3]), rates, opts);
+  const b3 = portfolioMonteCarlo(portfolio([3]), rates, baseOnly);
   await expect(page.locator('#pf-summary')).toContainText(money(b3.institution.it.flatAnnual?.base ?? NaN));
   await expect(page.locator('#pf-summary')).toContainText('Across 10 labs in 8 domains');
 
   await page.locator('#pfEnterprise').check();
   await ready(page);
-  const be = portfolioMonteCarlo(portfolio([3], true), rates, opts);
+  const be = portfolioMonteCarlo(portfolio([3], true), rates, baseOnly);
   await expect(page.locator('#pf-summary')).toContainText(money(be.institution.it.flatAnnual?.base ?? NaN));
 
   await page.selectOption('#pfApproach', 'cs');
