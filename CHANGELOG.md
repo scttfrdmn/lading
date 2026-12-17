@@ -287,6 +287,15 @@ All notable changes to this project are documented here. The format follows
   - **Printing:** "Print the entry sheet" prints the sheet alone.
 
   `packages/calc` gains `entrySheet()` and `fieldLabel()`.
+- Bill of lading in the Export section (#45): the storage section's run as
+  files.
+  - **CSV by month:** the inputs, the rate publication dates, then one row
+    per month, approach and line item, with its quantity, rate, price index,
+    discount and cost.
+  - **CSV by year:** each line summed over each year.
+  - **JSON:** the same rows, with each approach's total.
+
+  The rows add up to the totals in the bars.
 
 ### Changed
 
