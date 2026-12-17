@@ -6,12 +6,11 @@
  */
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { s3Rates, simLab, type LabParams, type RateFile } from '../../packages/model/src/index.ts';
-import { cleanOptions, diffForms, field, lineEntry, loadFormMap, parseFields, section, type Field, type Target } from './form-map.ts';
-import { SECTIONS } from './map-forms.ts';
+import { s3Rates, simLab, type LabParams, type RateFile } from '@lading/model';
+import { cleanOptions, diffForms, field, FORM_MAP, lineEntry, parseFields, SECTIONS, section, type Field, type Target } from '../src/form-map.ts';
 
-const map = loadFormMap();
-const ROOT = new URL('../../', import.meta.url);
+const map = FORM_MAP;
+const ROOT = new URL('../../../', import.meta.url);
 const rates = s3Rates(JSON.parse(readFileSync(new URL('rates/us-east-1.json', ROOT), 'utf8')) as RateFile);
 const cases = (JSON.parse(readFileSync(new URL('fixtures/golden/lab.json', ROOT), 'utf8')) as { cases: { id: string; p: LabParams }[] }).cases;
 

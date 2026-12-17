@@ -194,7 +194,7 @@ All notable changes to this project are documented here. The format follows
   the value entered stays fixed and the note says why. The rail gains a
   text field kind, which drops control characters and, in source fields,
   any run of twelve or more digits (#81).
-- calculator.aws form map in `tools/calc-aws/form-map.json`. It covers the S3
+- calculator.aws form map in `packages/calc/src/form-map.json`. It covers the S3
   form's Standard, Intelligent-Tiering, Glacier Instant Retrieval, Deep
   Archive and Data Transfer sections: field names, order, defaults and
   dropdown options. `npm run calc:map` reads them from the live site at a
@@ -215,6 +215,30 @@ All notable changes to this project are documented here. The format follows
 
   A rate file built for a past date leaves out a line AWS added later and
   lists it under `absent`. The reference file lacks `xferMpr` this way.
+- `lading-calc` (`tools/calc-aws`, #38) fills a lading estimate into
+  calculator.aws the way a person does and saves it in the browser only. It
+  reads back the monthly and 12-month figures and prints them beside two
+  others: what the calculator should show, and the explorer's own figure.
+  The difference is broken down by cause:
+  - discounts;
+  - price change;
+  - volume tiers;
+  - tier-share rounding;
+  - Multipath Resilience transfer;
+  - Deep Archive overhead;
+  - re-warming that cannot be entered;
+  - rounding.
+
+  `--share` publishes the estimate and prints its link. Nothing is shared
+  otherwise (decision on #2). `--dry-run` prints what to type.
+- `packages/calc` builds the calculator half of `lading-estimate.json` for
+  each case:
+  - presets, by approach, as run rate or by year, base or conservative;
+  - the portfolio, as a run rate with a group per row.
+
+  It also predicts what calculator.aws will charge, from Price List rates and
+  the formulas in its working. Intelligent-Tiering re-warming goes into the
+  tier shares, as AWS bills it.
 
 ### Changed
 

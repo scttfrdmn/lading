@@ -62,10 +62,11 @@ config, fixtures and data (`rates/`, `presets/`, `results/`).
 
 ```
 packages/model/     pure TS storage + recompute model (no DOM, no network)
+packages/calc/      pure TS calculator export: form map, lading-estimate.json, what calculator.aws will show
 site/               Vite app for GitHub Pages (base /lading/); e2e in site/e2e
 site/content/       page content, e.g. methodology.md (0.5.0)
 tools/              tsx scripts: check-repo.ts, make-golden.ts (#9), refresh-rates.ts (#23)
-tools/calc-aws/     Playwright calculator.aws filler, `lading-calc` bin (#38)
+tools/calc-aws/     Playwright: calculator.aws filler and form mapper, `lading-calc` bin (#38)
 reference/          the v3 artifact, unchanged (test oracle; no header added)
 fixtures/golden/    generated from reference/ by make-golden.ts
 presets/            domain presets with {lax, base, conservative} ranges and source
@@ -87,6 +88,9 @@ npm run test:e2e            # Playwright against vite preview (npx playwright in
 npm run dev                 # local dev server
 npm run rates               # current Price List offers → rates/us-east-1.json
 npm run rates:reference     # the reference's rates, rebuilt from the offers in effect then
+npx lading-calc --preset genomics --approach it [--shape by-year] [--case conservative] [--replica] [--dry-run] [--share]
+                            # fill calculator.aws at a person's pace and read it back; --share publishes a link
+npm run calc:map            # compare the live calculator.aws S3 form with the form map (--write records it)
 ```
 
 TypeScript is pinned to ~6.0 until typescript-eslint supports TS 7 (#4).

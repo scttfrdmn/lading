@@ -1,7 +1,7 @@
 // Copyright 2026 Scott Friedman. Licensed under the Apache License, Version 2.0.
 /**
  * Reads the calculator.aws S3 form in a real browser and compares it with the `forms`
- * record in tools/calc-aws/form-map.json (#37). It reads the add-service page's default
+ * record in packages/calc/src/form-map.json (#37). It reads the add-service page's default
  * Region, the feature switches, and the fields of the sections lading fills: their
  * accessible names, order, defaults and dropdown options.
  *
@@ -18,61 +18,14 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
-import { chromium, type Locator, type Page } from '@playwright/test';
-import { cleanOptions, diffForms, FORM_MAP_PATH, loadFormMap, parseFields, type Feature, type Field, type Forms, type Section } from './form-map.ts';
+import { cleanOptions, diffForms, FORM_MAP, parseFields, SECTIONS, type Feature, type Forms, type Section } from '@lading/calc';
+import { chromium, type Page } from '@playwright/test';
+import { BotCheck, dropdown, openS3, pause, REGIONS, SITE, START } from './browser.ts';
 
-export const SITE = 'https://calculator.aws/';
-const START = `${SITE}#/addService`;
-/** Regions lading's estimates use, by code, with the option label the site shows. */
-export const REGIONS: Record<string, string> = { 'us-east-1': 'US East (N. Virginia)', 'us-west-2': 'US West (Oregon)' };
-/** The sections lading fills: id, the feature switch that shows it, and its heading. */
-export const SECTIONS = [
-  { id: 'standard', feature: 'S3 Standard', heading: 'S3 Standard' },
-  { id: 'intelligentTiering', feature: 'S3 Intelligent - Tiering', heading: 'S3 Intelligent - Tiering (S3 INT)' },
-  { id: 'glacierInstant', feature: 'S3 Glacier Instant Retrieval', heading: 'S3 Glacier Instant Retrieval' },
-  { id: 'deepArchive', feature: 'S3 Glacier Deep Archive', heading: 'S3 Glacier Deep Archive' },
-  { id: 'dataTransfer', feature: 'Data Transfer', heading: 'Data Transfer' },
-] as const;
+/** The map in the calc package; --write rewrites its `forms`. */
+export const FORM_MAP_PATH = fileURLToPath(new URL('../../packages/calc/src/form-map.json', import.meta.url));
+
 const FOOTER = ['Show Details', 'Cancel', 'Save and view summary', 'Save and add service'];
-
-const PACE_MS = 1500;
-const pause = (ms = PACE_MS) => new Promise((r) => setTimeout(r, ms));
-
-export class BotCheck extends Error {}
-
-/** Stops at anything that looks like a bot check; the caller reports it on the issue. */
-export async function stopAtBotCheck(page: Page, where: string): Promise<void> {
-  const text = await page.locator('body').innerText();
-  if (/captcha|verify (that )?you are (a )?human|are you a robot|unusual traffic/i.test(text)) {
-    throw new BotCheck(`calculator.aws showed a bot check at ${where}; stopped without going further`);
-  }
-}
-
-const escape = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-/** A dropdown by the name prefix the map keeps (its accessible name ends with its value). */
-export const dropdown = (scope: Page | Locator, f: Pick<Field, 'name' | 'nth'>) =>
-  scope.getByRole('button', { name: new RegExp(`^${escape(f.name)} `) }).nth(f.nth ?? 0);
-
-/** Opens the add-service page, picks a Region and opens the S3 form. Returns the default Region. */
-export async function openS3(page: Page, region: string): Promise<string> {
-  await page.goto(START, { waitUntil: 'networkidle', timeout: 60_000 });
-  await pause(2500);
-  await stopAtBotCheck(page, 'the add-service page');
-  const regionField = parseFields(await page.locator('body').ariaSnapshot()).find((f) => f.name === 'Choose a Region');
-  const label = REGIONS[region];
-  if (!label) throw new Error(`no option label for ${region}`);
-  await dropdown(page, { name: 'Choose a Region' }).click();
-  await pause();
-  await page.getByRole('option', { name: label }).first().click();
-  await pause();
-  await page.getByRole('searchbox', { name: 'Find Service' }).pressSequentially('Amazon S3', { delay: 120 });
-  await pause(2000);
-  await page.getByRole('button', { name: 'Configure Amazon Simple Storage Service (S3)' }).click();
-  await page.waitForLoadState('networkidle');
-  await pause(3000);
-  await stopAtBotCheck(page, 'the S3 form');
-  return regionField?.value ?? '';
-}
 
 async function regionOptions(page: Page): Promise<Record<string, string>> {
   await dropdown(page, { name: 'Choose a Region' }).click();
@@ -182,9 +135,9 @@ async function main(): Promise<number> {
     console.log(`wrote forms (${got.s3.sections.map((s) => `${s.id} ${s.fields.length}`).join(', ')}) to ${FORM_MAP_PATH}`);
     return 0;
   }
-  const diff = diffForms(loadFormMap().forms, got);
+  const diff = diffForms(FORM_MAP.forms, got);
   if (diff.length === 0) {
-    console.log(`calculator.aws S3 form matches the map (observed ${loadFormMap().forms.observed})`);
+    console.log(`calculator.aws S3 form matches the map (observed ${FORM_MAP.forms.observed})`);
     return 0;
   }
   console.log(`calculator.aws S3 form differs from the map in ${diff.length} place(s):`);

@@ -12,7 +12,8 @@
   "type": "module",
   "workspaces": [
     "packages/*",
-    "site"
+    "site",
+    "tools/calc-aws"
   ],
   "engines": {
     "node": ">=24"

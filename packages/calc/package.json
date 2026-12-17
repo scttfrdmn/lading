@@ -1,0 +1,17 @@
+{
+  "name": "@lading/calc",
+  "version": "0.1.0",
+  "private": true,
+  "description": "lading's AWS Pricing Calculator export: the calculator.aws form map, the estimate file, and what the calculator will show. Pure TypeScript, no DOM, no network",
+  "license": "Apache-2.0",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json && tsc -p test/tsconfig.json"
+  },
+  "dependencies": {
+    "@lading/model": "0.1.0"
+  }
+}
