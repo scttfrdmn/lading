@@ -177,3 +177,23 @@ details.math ul{margin:0;padding-left:18px;display:flex;flex-direction:column;ga
 .settings-note p,.settings-note ul{margin:0}
 .settings-note table{max-width:36em}
 tr.nil td{color:var(--muted)}
+/* Manual entry sheet (#44) */
+.sheet-d>summary{cursor:pointer;color:var(--accent);font-size:13.5px;margin-top:8px}
+ol.steps{padding-left:20px;display:flex;flex-direction:column;gap:4px;font-size:14px;max-width:72ch}
+.sheet-g h5{font-size:14px;margin:16px 0 4px}
+.sheet-t{margin:10px 0 16px;font-size:13px}
+.sheet-t caption{text-align:left;font-weight:500;padding:6px 0}
+.sheet-t th{text-align:left;font-weight:400;width:48%}
+.sheet-t th small{color:var(--muted);font-size:11.5px}
+.sheet-t td.v{font-family:var(--font-data);font-weight:500}
+.sheet-t td.desc{font-size:12px;overflow-wrap:anywhere}
+@media print{
+  body.print-sheet .page>:not(#export),
+  body.print-sheet #export>:not(.bench),
+  body.print-sheet #export .bench>:not(.results),
+  body.print-sheet #export .results>:not(#ex-sheet-block),
+  body.print-sheet #ex-sheet-block>:not(#ex-sheet-d),
+  body.print-sheet #ex-sheet-d>summary{display:none}
+  body.print-sheet #export .bench{display:block}
+  .sheet-t tr,.sheet-t caption{break-inside:avoid}
+}

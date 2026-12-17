@@ -23,7 +23,7 @@ import { RC_RESULTS_HTML, rcPage, redrawRc, renderRc } from './recompute.ts';
 import { fromParams, toParams, type UrlState } from './url.ts';
 import { contentSections } from './assumptions.ts';
 import { fromSettings, settingsJson, toSettings } from './settings.ts';
-import { EXPORT_GROUPS, EXPORT_RESULTS_HTML, exportDownload, renderExport } from './export.ts';
+import { EXPORT_GROUPS, EXPORT_RESULTS_HTML, exportDownload, printSheet, renderExport } from './export.ts';
 import { SETTINGS_HTML, reportHtml } from './settingsview.ts';
 
 /**
@@ -378,6 +378,7 @@ export function mountStorage(app: HTMLElement): void {
   $('form-export').addEventListener('input', render);
   $('form-export').addEventListener('submit', (e) => e.preventDefault());
   $('ex-download').addEventListener('click', () => exportDownload());
+  $('ex-print').addEventListener('click', printSheet);
   $('form-fixed').addEventListener('submit', (e) => e.preventDefault());
   // Portfolio rows: edits, add, remove, and saving the current inputs as a row.
   $('form-across').addEventListener('input', render);

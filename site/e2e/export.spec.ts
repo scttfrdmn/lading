@@ -8,7 +8,7 @@
  */
 import { expect, test, type Page } from '@playwright/test';
 import { readFileSync } from 'node:fs';
-import { labEstimate, presetEstimate, type CalcEstimate, type EstimateFile } from '@lading/calc';
+import { entrySheet, labEstimate, presetEstimate, type CalcEstimate, type EstimateFile } from '@lading/calc';
 import { labParamsFromPage, type Preset, type PresetIndex, type RateFile } from '@lading/model';
 import { ready } from './state.ts';
 
@@ -120,4 +120,40 @@ test('the rail is in the URL, and the estimate file is the one lading-calc takes
   await page.goto(url);
   await ready(page);
   expect(await panel(page)).toEqual(shown);
+});
+
+test('the manual entry sheet: every value lading-calc types, in form order, and it prints alone (#44)', async ({ page }) => {
+  await open(page, 'p=genomics&replica=1');
+  const e = presetEstimate(preset('genomics'), index, 'it', 'run-rate', 'base', rates, { replica: true });
+  const s = entrySheet(e);
+  await page.locator('#ex-sheet-d > summary').click();
+  const tables = page.locator('#ex-sheet table.sheet-t');
+  await expect(tables).toHaveCount(2);
+  for (const [i, svc] of (s.groups[0]?.services ?? []).entries()) {
+    const t = tables.nth(i);
+    await expect(t.locator('caption')).toContainText(`Amazon S3 in ${svc.region}`);
+    await expect(t.locator('caption')).toContainText(usd(svc.expected));
+    const rows = await t.locator('tbody tr').evaluateAll((trs) => trs.map((tr) => [tr.querySelector('th')?.firstChild?.textContent ?? '', tr.querySelector('td.v')?.textContent ?? null]));
+    const values = rows.filter((r) => r[1] !== null);
+    expect(values).toEqual(svc.rows.map((r) => [r.label, r.value]));
+  }
+  await expect(page.locator('#ex-sheet')).toContainText(`as calculator.aws showed them on ${new Date(`${s.observed}T00:00:00Z`).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' })}`);
+  await expect(page.locator('#ex-sheet')).toContainText('the form opens on US East (Ohio)');
+  // Printed from its button, with the sheet closed: it opens, and only the sheet shows.
+  await page.locator('#ex-sheet-d > summary').click();
+  await expect(page.locator('#ex-sheet-d')).not.toHaveAttribute('open', '');
+  await page.evaluate(() => {
+    window.print = () => undefined;
+  });
+  await page.locator('#ex-print').click();
+  await page.emulateMedia({ media: 'print' });
+  await expect(page.locator('#ex-sheet table.sheet-t').first()).toBeVisible();
+  for (const hidden of ['header.top', '#storage', '#ex-recon', 'footer', '#form-export', '#ex-sheet-d > summary']) await expect(page.locator(hidden)).toBeHidden();
+});
+
+test('the entry sheet by year has a group per year', async ({ page }) => {
+  await open(page, 'p=general&exShape=by-year&exApproach=std');
+  const e = presetEstimate(preset('general'), index, 'std', 'by-year', 'base', rates);
+  await expect(page.locator('#ex-sheet .sheet-g h5')).toHaveText(e.groups.map((g) => `Group ${g.name}: should show ${usd(g.expected)} a month`));
+  await expect(page.locator('#ex-sheet ol.steps')).toContainText('choose Create group');
 });

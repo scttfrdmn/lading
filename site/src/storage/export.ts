@@ -11,6 +11,7 @@
  */
 import {
   conservativeInputs,
+  entrySheet,
   estimateFile,
   EXPORT_APPROACHES,
   FORM_MAP,
@@ -35,6 +36,13 @@ const SERVICE: Record<ServiceKey, string> = {
   it: 'S3 Intelligent-Tiering',
   cs: 'S3 Glacier Instant Retrieval and Deep Archive',
   replica: 'S3 Glacier Deep Archive, US West (Oregon)',
+};
+/** What each service holds, for the sheet's captions, whose Region is given beside it. */
+const HOLDS: Record<ServiceKey, string> = {
+  std: 'S3 Standard',
+  it: 'S3 Intelligent-Tiering',
+  cs: 'CargoShip archives in Glacier Instant Retrieval and Deep Archive',
+  replica: 'the second copy, in Deep Archive',
 };
 /** The month field's ceiling: the longest horizon the storage rail allows, with room. */
 const MAX_MONTH = 600;
@@ -141,6 +149,12 @@ export const EXPORT_RESULTS_HTML = `
     <div class="scroll"><table id="ex-groups"></table></div>
     <p class="cap" id="ex-groups-cap"></p>
   </div>
+  <div class="block" id="ex-sheet-block">
+    <h3>Manual entry sheet</h3>
+    <p>For entering the estimate by hand, without <code>lading-calc</code>: each service’s values in the order the calculator’s S3 form asks for them, under the labels it shows. Its total should come to the calculator figure above.</p>
+    <div class="chips"><button type="button" class="chip" id="ex-print">Print the entry sheet</button></div>
+    <details class="sheet-d" id="ex-sheet-d"><summary>Show the entry sheet</summary><div id="ex-sheet"></div></details>
+  </div>
   <div class="block">
     <h3>Take it to the calculator</h3>
     <p>The estimate file holds every value to type into calculator.aws, in the order its S3 form asks for them, and the figures above. <code>lading-calc</code> enters it in the calculator as a person would, at a person’s pace, saves it in the browser, reads the calculator’s own figures back and prints this reconciliation beside them. It publishes nothing unless given <code>--share</code>, which saves the estimate on AWS and prints its share link.</p>
@@ -233,7 +247,8 @@ export function renderExport(v: Values, x: ExportInputs): void {
     last = null;
     for (const id of ['ex-model', 'ex-calc', 'ex-diff']) $(id).textContent = '…';
     for (const id of ['ex-model-b', 'ex-calc-b', 'ex-diff-b', 'ex-summary', 'ex-recon-cap', 'ex-groups-cap']) $(id).textContent = '';
-    for (const id of ['ex-recon', 'ex-groups', 'ex-skipped']) $(id).innerHTML = '';
+    for (const id of ['ex-recon', 'ex-groups', 'ex-skipped', 'ex-sheet']) $(id).innerHTML = '';
+    $<HTMLButtonElement>('ex-print').disabled = true;
     $('ex-status').textContent = b.why;
     $<HTMLButtonElement>('ex-download').disabled = true;
     section.dataset['ready'] = 'pending';
@@ -296,13 +311,62 @@ export function renderExport(v: Values, x: ExportInputs): void {
     '</tbody>';
   $('ex-groups-cap').textContent =
     'Services are in US East (N. Virginia) unless named. Each service’s figure is to the cent, as the calculator shows it; the calculator’s total is their sum.';
+  $('ex-sheet').innerHTML = sheetHtml(e);
+  $<HTMLButtonElement>('ex-print').disabled = false;
   $<HTMLButtonElement>('ex-download').disabled = false;
   section.dataset['ready'] = 'ready';
 }
 
+const today = (d = new Date()) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+
+/** The manual entry sheet for an estimate (SPEC §6.4, #44), from the form map lading-calc fills from. */
+export function sheetHtml(e: CalcEstimate, made = today()): string {
+  const s = entrySheet(e);
+  const grouped = s.groups.some((g) => g.name !== null);
+  const steps = [
+    `Open <a href="${esc(s.site)}">calculator.aws</a> and choose Create estimate.`,
+    ...(grouped ? [`For each group below, on My Estimate choose Create group and give it the group’s name; the services added next go into it.`] : []),
+    `For each service: choose Add service, pick the Region (the form opens on ${esc(s.defaultRegion)}), search for “Amazon S3” and choose Configure. Paste the description, set the switches, then enter each value in the order listed. Each service’s monthly figure at the foot of the form should match the one given here. Choose Save and view summary.`,
+    `Choose Edit My Estimate and name the estimate <strong>${esc(s.name)}</strong>.`,
+  ];
+  const service = (x: (typeof s.groups)[number]['services'][number]) =>
+    `<table class="sheet-t" data-service="${x.key}"><caption>Amazon S3 in ${esc(x.region)}, ${esc(HOLDS[x.key])}: should show <strong>${usd(x.expected)}</strong> a month</caption>` +
+    `<tbody><tr><th scope="row">Region</th><td colspan="2">${esc(x.region)}</td></tr>` +
+    `<tr><th scope="row">Description</th><td colspan="2" class="desc">${esc(x.description)}</td></tr>` +
+    `<tr><th scope="row">Switch on</th><td colspan="2">${x.switchOn.map(esc).join(', ')}</td></tr>` +
+    (x.switchOff.length ? `<tr><th scope="row">Switch off</th><td colspan="2">${x.switchOff.map(esc).join(', ')}</td></tr>` : '') +
+    x.rows.map((r) => `<tr><th scope="row">${esc(r.label)}<br><small>${esc(r.heading)}</small></th><td class="v">${esc(r.value)}</td><td>${r.how === 'pick' ? 'pick' : 'type'}</td></tr>`).join('') +
+    '</tbody></table>';
+  return (
+    `<h4>Entry sheet: ${esc(s.name)}</h4>` +
+    `<p class="cap">Made ${longDate(made)}. Field labels, their order, the switches and the Regions are as calculator.aws showed them on ${longDate(s.observed)}; a nightly check compares them with the live form. Rates: S3 published ${longDate(DATES.s3)}.</p>` +
+    `<ol class="steps">${steps.map((x) => `<li>${x}</li>`).join('')}</ol>` +
+    s.groups
+      .map((g) => `<section class="sheet-g">${g.name !== null ? `<h5>Group ${esc(g.name)}: should show ${usd(g.expected)} a month</h5>` : ''}${g.services.map(service).join('')}</section>`)
+      .join('') +
+    `<p>The estimate should come to <strong>${usd(s.expected.monthly)} a month</strong> and <strong>${usd(s.expected.twelveMonths)}</strong> as its 12-month figure.</p>`
+  );
+}
+
+/** Prints the entry sheet alone: opened, with everything else on the page hidden from print. */
+export function printSheet(): void {
+  const d = $<HTMLDetailsElement>('ex-sheet-d');
+  const wasOpen = d.open;
+  d.open = true;
+  document.body.classList.add('print-sheet');
+  window.addEventListener(
+    'afterprint',
+    () => {
+      document.body.classList.remove('print-sheet');
+      d.open = wasOpen;
+    },
+    { once: true },
+  );
+  window.print();
+}
+
 /** The file for the estimate on show; `made` is the reader's own calendar day. */
-export function exportDownload(today = new Date()): void {
+export function exportDownload(now = new Date()): void {
   if (!last) return;
-  const made = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`;
-  download('lading-estimate.json', JSON.stringify(estimateFile(last, rateFile, made), null, 2) + '\n');
+  download('lading-estimate.json', JSON.stringify(estimateFile(last, rateFile, today(now)), null, 2) + '\n');
 }
