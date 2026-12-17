@@ -266,6 +266,15 @@ All notable changes to this project are documented here. The format follows
   - **`index.html`:** author, description and canonical tags.
   - **README:** Credits and Disclaimer sections.
   - **Estimates:** each estimate's description says it was made with lading.
+- Nightly `calc-smoke.yml` (#41). Each night it compares the live
+  calculator.aws S3 form with the form map, then enters one estimate with
+  `lading-calc` and checks the figure read back. The estimate turns through
+  preset × approach, with the Oregon copy, so every form section is entered
+  within three nights. It never shares.
+  - **A failure** opens or updates an issue.
+  - **A bot check** stops the run and opens its own issue; later runs skip
+    until that issue is closed.
+  - **A pull request** touching the smoke run gets a dry run only.
 
 ### Changed
 
