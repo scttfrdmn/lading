@@ -21,6 +21,7 @@ import {
   FORM_MAP,
   labEstimate,
   lineEntry,
+  MADE_BY,
   objects,
   presetScenario,
   portfolioEstimate,
@@ -155,6 +156,9 @@ describe('cases and shapes', () => {
     const e = presetEstimate(genomics, index, 'cs', 'run-rate', 'base', file, { url: 'https://scttfrdmn.github.io/lading/?p=genomics' });
     expect(e.name).toBe('lading genomics cs run-rate base');
     expect(e.description.endsWith('https://scttfrdmn.github.io/lading/?p=genomics')).toBe(true);
+    // Who made it, since a share link can travel far from the page (#101).
+    expect(e.description).toContain(`· ${MADE_BY} ·`);
+    expect(MADE_BY).toMatch(/independent project not affiliated with AWS/);
     expect(e.groups[0]?.services[0]?.features).toEqual(['S3 Glacier Instant Retrieval', 'S3 Glacier Deep Archive']);
   });
 
@@ -203,6 +207,7 @@ describe('cases and shapes', () => {
     const e = portfolioEstimate({ rows, approach: 'std', priceChange: 0 }, file);
     checkEstimate(e);
     expect(e.groups.map((g) => g.name)).toEqual(['general × 1', 'genomics × 2', 'climate × 3']);
+    expect(e.description).toContain(MADE_BY);
     expect(e.differences.find((d) => d.id === 'tiers')?.monthly).toBeGreaterThan(0);
   });
 });

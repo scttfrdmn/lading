@@ -55,7 +55,8 @@ test('the built files load nothing from elsewhere', () => {
   const files = ['index.html', ...readdirSync(new URL('assets/', dist)).map((f) => `assets/${f}`)].filter((f) => /\.(html|css|js)$/.test(f));
   expect(files.length).toBeGreaterThan(2);
   for (const f of files) {
-    const text = readFileSync(new URL(f, dist), 'utf8');
+    // A canonical link names the page's own address and is never fetched (#101).
+    const text = readFileSync(new URL(f, dist), 'utf8').replace(/<link rel="canonical" href="https:\/\/scttfrdmn\.github\.io\/lading\/" \/?>/, '');
     // Links in the content are navigation; nothing may be loaded, imported or fetched from another origin.
     expect(text, f).not.toMatch(/<(?:script|link|img|iframe)[^>]+(?:src|href)=["']?(?:https?:)?\/\//i);
     expect(text, f).not.toMatch(/@import\s+(?:url\()?["']?(?:https?:)?\/\//i);
