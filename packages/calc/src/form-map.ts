@@ -4,17 +4,25 @@
  * the summary page around them. The automation (#38), the manual entry sheet (#44) and
  * the nightly smoke run (#41) all read it.
  *
- * `forms` is written by map-forms.ts from the live site; nothing in it is typed by hand.
- * `services`, `lines`, `summary` and `measured` are written by hand from browser
- * sessions on the date in `measuredOn`; the measured behaviours are on #37 with their
- * evidence. form-map.test.ts checks the hand-written parts against `forms` and the model.
+ * `forms` is written by tools/calc-aws/map-forms.ts from the live site; nothing in it is
+ * typed by hand. `services`, `lines`, `summary` and `measured` are written by hand from
+ * browser sessions on the date in `measuredOn`; the measured behaviours are on #37 with
+ * their evidence. test/form-map.test.ts checks the hand-written parts against `forms` and
+ * the model.
  */
-import { readFileSync } from 'node:fs';
-import { dirname, join } from 'node:path';
-import { fileURLToPath } from 'node:url';
+import FORM_MAP_JSON from './form-map.json';
 
 export const FORM_MAP_FORMAT = 'lading-calc-form-map';
-export const FORM_MAP_PATH = join(dirname(fileURLToPath(import.meta.url)), 'form-map.json');
+
+/** The sections lading fills: id, the feature switch that shows it, and its heading. */
+export const SECTIONS = [
+  { id: 'standard', feature: 'S3 Standard', heading: 'S3 Standard' },
+  { id: 'intelligentTiering', feature: 'S3 Intelligent - Tiering', heading: 'S3 Intelligent - Tiering (S3 INT)' },
+  { id: 'glacierInstant', feature: 'S3 Glacier Instant Retrieval', heading: 'S3 Glacier Instant Retrieval' },
+  { id: 'deepArchive', feature: 'S3 Glacier Deep Archive', heading: 'S3 Glacier Deep Archive' },
+  { id: 'dataTransfer', feature: 'Data Transfer', heading: 'Data Transfer' },
+] as const;
+export type SectionId = (typeof SECTIONS)[number]['id'];
 
 export type Role = 'spinbutton' | 'textbox' | 'button';
 
@@ -70,11 +78,15 @@ export type FormMap = {
   measured: Measured[];
 };
 
-export function loadFormMap(path = FORM_MAP_PATH): FormMap {
-  const map = JSON.parse(readFileSync(path, 'utf8')) as FormMap;
-  if (map.format !== FORM_MAP_FORMAT) throw new Error(`${path}: format is ${String(map.format)}, not ${FORM_MAP_FORMAT}`);
+/** Checks a parsed form map's format. */
+export function asFormMap(json: unknown): FormMap {
+  const map = json as FormMap;
+  if (map?.format !== FORM_MAP_FORMAT || map.version !== 1) throw new Error(`not a ${FORM_MAP_FORMAT} version 1 file`);
   return map;
 }
+
+/** The form map in this package, embedded at build time. */
+export const FORM_MAP: FormMap = asFormMap(FORM_MAP_JSON);
 
 /** The map entry for a model line: its own key, or its `.t*` tier key. */
 export function lineEntry(map: Pick<FormMap, 'lines'>, line: string): LineEntry | undefined {

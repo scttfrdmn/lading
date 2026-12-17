@@ -777,12 +777,16 @@
       "how": "objects are not entered; the calculator derives ⌈GB ÷ average object size⌉, so the object size is set to objKB"
     },
     "it.rewarm": {
-      "entered": false,
-      "reason": "the model's cost of moving re-read cold objects back to Frequent; the calculator prices only the tier percentages, so this is an itemized difference in the reconciliation (#39)"
+      "service": "it",
+      "section": "intelligentTiering",
+      "field": "Percentage of Storage in INT-Frequent Access Tier",
+      "how": "in the tier shares: each GB re-read in the month adds a GB to Frequent and two to Infrequent, taken from Archive Instant Access (rewarm()); what Archive Instant Access cannot give up is itemized"
     },
     "it.ws.rewarm": {
-      "entered": false,
-      "reason": "the working set's re-warming, as it.rewarm; itemized in the reconciliation (#39)"
+      "service": "it",
+      "section": "intelligentTiering",
+      "field": "Percentage of Storage in INT-Frequent Access Tier",
+      "how": "in the tier shares: the working set's reads, as it.rewarm; a working set warm all year (the cap) stays in Frequent"
     },
     "it.put": {
       "service": "it",
@@ -1056,6 +1060,18 @@
       "finding": "Money is shown to two decimals; the working carries more digits. 'Show Details' opens every section's working and lists each feature's monthly figure in the footer.",
       "evidence": "'Total tier cost = 28.395 USD' beside 'S3 Standard cost (monthly): 28.40 USD'; footer 'Data Transfer cost (Monthly): 50.00'",
       "effect": "the read-back is good to a cent per service"
+    },
+    {
+      "id": "groups-on-empty-estimate",
+      "finding": "An empty estimate's page (#/estimate) offers 'Create group'. A group made there holds the services added from its view.",
+      "evidence": "lading-calc by-year run on 2026-12-16 (general cs, five groups 'Year 1' to 'Year 5', one service each): each group's row showed its subtotal",
+      "effect": "by-year and portfolio estimates create each group before adding its services"
+    },
+    {
+      "id": "sum-of-cents",
+      "finding": "The estimate's monthly figure is the sum of its services' monthly figures, each already rounded to the cent. The 12-month figure is 12 times that.",
+      "evidence": "general cs by-year: 45.35 + 129.77 + 214.25 + 298.73 + 383.21 = 1,071.31 USD shown, against 1,071.33 unrounded; 12 × 1,071.31 = 12,855.72",
+      "effect": "the expected figure rounds each service to the cent before adding"
     }
   ]
 }

@@ -1,0 +1,17 @@
+{
+  "name": "@lading/calc-aws",
+  "version": "0.1.0",
+  "private": true,
+  "description": "lading-calc: fills a lading estimate into calculator.aws in a real browser, at a person's pace, and reads the figures back",
+  "license": "Apache-2.0",
+  "type": "module",
+  "bin": {
+    "lading-calc": "bin/lading-calc.js"
+  },
+  "dependencies": {
+    "@lading/calc": "0.1.0",
+    "@lading/model": "0.1.0",
+    "@playwright/test": "^1.66.0",
+    "tsx": "^4.23.16"
+  }
+}
