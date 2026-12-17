@@ -50,7 +50,7 @@ export const LAB_RESULTS_HTML = `
     <h3>Monthly bill as the data accumulates</h3>
     <div class="legend" id="lab-legend"></div>
     <div class="chart" id="lab-chart"></div>
-    <p class="cap" id="lab-chart-cap">The dashed line is the usual estimate: final size at the Standard list price, charged from the first month.</p>
+    <p class="cap" id="lab-chart-cap">The dashed line is the usual estimate: final size at the Standard list price, charged from the first month. It counts storage alone, with no requests, so file size does not move it.</p>
   </div>
   <div class="block">
     <div class="head">
@@ -80,7 +80,7 @@ type TierPanel = { name: string; rate: string; color: string; tb: number[]; cost
 let labCfg: ChartConfig | null = null;
 let tierCfgs: { xt: ChartConfig['xticks']; n: number; it: TierPanel[]; cs: TierPanel[]; p: LabParams } | null = null;
 
-const CHART_CAP = 'The dashed line is the usual estimate: final size at the Standard list price, charged from the first month.';
+const CHART_CAP = 'The dashed line is the usual estimate: final size at the Standard list price, charged from the first month. It counts storage alone, with no requests, so file size does not move it.';
 const ONPREM = { name: 'On-prem build-up on the stored volume', color: 'var(--s4)' };
 
 /** Renders the results column; returns the run so other sections can reuse it. */
@@ -141,7 +141,7 @@ export function renderLab(v: Values): { p: LabParams; o: LabResult; op: OnPremRe
         last = o.stored[o.N - 1] as number;
       let sub =
         L.k === 'naive'
-          ? 'what the usual back-of-envelope figure assumes'
+          ? 'what the usual back-of-envelope figure assumes: storage alone on the final size, no requests or monitoring, so file size and reads do not move it'
           : pct(r.total) + ' of the estimate · ' + money(end) + ' a month at the end of the active period · ' + money((end * 12) / Math.max(last, 1e-9)) + ' per TB-year';
       if (p.hold > 0 && L.k !== 'naive') sub += ' · ' + money(r.tail) + ' of it in the ' + yrs(p.hold) + ' held';
       return `<div class="bar-row" data-approach="${L.k}"><span class="name">${esc(L.name)}</span><span class="amt">${money(r.total)}</span>${fill(r.total, L.color)}<span class="sub">${sub}</span>${mathHtml('lab-' + L.k, approachMath(o, L.k))}</div>`;

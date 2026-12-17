@@ -15,6 +15,8 @@ Everything the page's models use. Prices are list prices from the Price List off
 
 {{block:s3-table}}
 
+The list-price estimate, the dashed line, is the usual back-of-envelope figure. It takes the final size, with its duplicates, at the Standard list price for every month of the period, and with a second copy it adds that copy in Deep Archive on the final size. It holds storage alone: no requests, monitoring or retrievals. Neither file size nor how the data is read moves it; both move every other approach through object counts and reads.
+
 ### Compute
 
 {{block:ec2-table}}

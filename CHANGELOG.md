@@ -278,6 +278,9 @@ All notable changes to this project are documented here. The format follows
   `{ panels: false }` to skip the display series; about 2x faster, golden
   suite unchanged (#20). Lean runs also skip per-line cost arrays and
   allocate less, about 3x faster again (#14).
+- The list-price estimate says it is storage alone, on its bar, in the chart
+  caption, in its math and in the methodology, so a reader does not expect
+  file size to move it (#99).
 
 ### Fixed
 

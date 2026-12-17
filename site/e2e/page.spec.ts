@@ -110,3 +110,16 @@ test('every input has an accessible name', async ({ page }) => {
   );
   expect(unnamed).toEqual([]);
 });
+
+test('file size moves the approaches but not the list-price estimate, and its bar says why (#99)', async ({ page }) => {
+  await page.goto('./?p=genomics');
+  const naive = await amount(page, 'naive').textContent();
+  const std = await amount(page, 'std').textContent();
+  const size = page.locator('#objKB');
+  const other = await size.evaluate((s: HTMLSelectElement) => [...s.options].map((o) => o.value).find((v) => v !== s.value) ?? '');
+  await size.selectOption(other);
+  await expect(amount(page, 'std')).not.toHaveText(std ?? '');
+  await expect(amount(page, 'naive')).toHaveText(naive ?? '');
+  await expect(page.locator('#lab-bars [data-approach="naive"] .sub')).toContainText('storage alone on the final size, no requests or monitoring');
+  await expect(page.locator('#lab-chart-cap')).toContainText('It counts storage alone, with no requests');
+});
