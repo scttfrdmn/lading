@@ -278,3 +278,9 @@ All notable changes to this project are documented here. The format follows
   `{ panels: false }` to skip the display series; about 2x faster, golden
   suite unchanged (#20). Lean runs also skip per-line cost arrays and
   allocate less, about 3x faster again (#14).
+
+### Fixed
+
+- The e2e check that lab counts drive the portfolio no longer runs past its
+  timeout. It compares base figures only, which do not depend on the draw
+  count, so it computes them at 64 draws instead of 8,192 (#96).
