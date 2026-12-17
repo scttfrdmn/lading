@@ -9,6 +9,8 @@ import { randomise, ready, snapshot } from './state.ts';
 
 for (const seed of [11, 2026, 90210]) {
   test(`a random state round-trips through the URL (seed ${seed})`, async ({ page }) => {
+    // Two pages, four full band runs: on a loaded runner that nears 30 s (#109).
+    test.slow();
     await page.goto('./');
     await ready(page);
     await randomise(page, seed);

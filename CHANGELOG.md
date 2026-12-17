@@ -327,3 +327,6 @@ All notable changes to this project are documented here. The format follows
 - The e2e check that lab counts drive the portfolio no longer runs past its
   timeout. It compares base figures only, which do not depend on the draw
   count, so it computes them at 64 draws instead of 8,192 (#96).
+- The URL and settings-file round-trip e2e tests get the slow-test time
+  budget. Each computes full bands four times on two pages, which on a
+  loaded CI runner can run past 30 s (#109).
