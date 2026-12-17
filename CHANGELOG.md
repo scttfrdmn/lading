@@ -239,6 +239,19 @@ All notable changes to this project are documented here. The format follows
   It also predicts what calculator.aws will charge, from Price List rates and
   the formulas in its working. Intelligent-Tiering re-warming goes into the
   tier shares, as AWS bills it.
+- Export section with the reconciliation panel (#39). It builds the estimate
+  in the browser for this lab or the portfolio, with a choice of:
+  - approach;
+  - run rate or by year;
+  - base or conservative, the conservative case taken from the page's own
+    bands;
+  - the month to enter.
+
+  The panel shows the explorer's figure, what the AWS Pricing Calculator will
+  show, and the difference, itemized by cause. Lines with no calculator input
+  are listed with their cost. The rail is in the URL and the settings file,
+  and `lading-estimate.json` downloads for `lading-calc`. The estimate file
+  rounds every figure to 6 decimals, so no run of 12 digits appears in it.
 
 ### Changed
 

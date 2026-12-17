@@ -176,3 +176,4 @@ details.math ul{margin:0;padding-left:18px;display:flex;flex-direction:column;ga
 .settings-note:empty{display:none}
 .settings-note p,.settings-note ul{margin:0}
 .settings-note table{max-width:36em}
+tr.nil td{color:var(--muted)}

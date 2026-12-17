@@ -17,6 +17,7 @@ import { applyParams, diffParams, packJson, unpackJson, type Params } from '../s
 import { ACROSS_GROUPS, defaultRows, type AcrossRow, type SavedScenario } from './across.ts';
 import { PRESETS, RESOURCES } from './data.ts';
 import { LAB_GROUPS, RC_GROUPS } from './fields.ts';
+import { EXPORT_GROUPS } from './export.ts';
 import { FIXED_GROUPS } from './fixed.ts';
 import { FIRST_PRESET, PRESET_FIELD_IDS, labReference, rcReference } from './presetvalues.ts';
 import { labScenario } from './scenario.ts';
@@ -28,6 +29,7 @@ export type UrlState = {
   fixed: Values;
   across: Values;
   rc: Values;
+  exp: Values;
   rows: AcrossRow[];
   saved: SavedScenario[];
   open: string[];
@@ -35,7 +37,7 @@ export type UrlState = {
   tierMeasure: string;
 };
 
-const ALL_GROUPS: readonly Group[] = [...LAB_GROUPS, ...FIXED_GROUPS, ...ACROSS_GROUPS, ...RC_GROUPS];
+const ALL_GROUPS: readonly Group[] = [...LAB_GROUPS, ...FIXED_GROUPS, ...ACROSS_GROUPS, ...RC_GROUPS, ...EXPORT_GROUPS];
 export const DEFAULT_OPEN: readonly string[] = ALL_GROUPS.filter((g) => g.as === 'details' && g.open).map((g) => g.id);
 const GROUP_IDS = new Set(ALL_GROUPS.filter((g) => g.as === 'details').map((g) => g.id));
 const TIER_VIEWS = ['it', 'cs'],
@@ -54,6 +56,7 @@ export function toParams(s: UrlState): Params {
   p.push(...diffParams(FIXED_GROUPS, s.fixed, defaults(FIXED_GROUPS)));
   p.push(...diffParams(ACROSS_GROUPS, s.across, defaults(ACROSS_GROUPS)));
   p.push(...diffParams(RC_GROUPS, s.rc, rcReference(s.basePreset)));
+  p.push(...diffParams(EXPORT_GROUPS, s.exp, defaults(EXPORT_GROUPS)));
   if (!sameList(s.open, DEFAULT_OPEN)) p.push(['open', s.open.join(',')]);
   if (s.saved.length) p.push(['sv', packJson(s.saved.map((x) => ({ n: x.name, b: x.base, v: x.values, rc: x.rc })))]);
   if (rowsText(s.rows) !== rowsText(defaultRows())) p.push(['rows', rowsText(s.rows)]);
@@ -134,6 +137,7 @@ export function fromParams(q: URLSearchParams): UrlState | null {
     fixed: applyParams(FIXED_GROUPS, q, defaults(FIXED_GROUPS)),
     across: applyParams(ACROSS_GROUPS, q, defaults(ACROSS_GROUPS)),
     rc: applyParams(RC_GROUPS, q, rcReference(basePreset)),
+    exp: applyParams(EXPORT_GROUPS, q, defaults(EXPORT_GROUPS)),
     rows: rowsFrom(q.get('rows'), saved),
     saved,
     open,

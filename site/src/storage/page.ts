@@ -6,7 +6,7 @@
  */
 import { DEFAULT_DRAWS, envelope, oneAtATime, type PortfolioBands } from '@lading/model';
 import { workers } from '../pool.ts';
-import { $, esc } from '../shell/dom.ts';
+import { $, download, esc } from '../shell/dom.ts';
 import { defaults, railHtml, readValues, refreshOutputs, writeValues, type Value, type Values } from '../shell/fields.ts';
 import { longDate } from '../shell/format.ts';
 import { latest } from '../shell/latest.ts';
@@ -23,6 +23,7 @@ import { RC_RESULTS_HTML, rcPage, redrawRc, renderRc } from './recompute.ts';
 import { fromParams, toParams, type UrlState } from './url.ts';
 import { contentSections } from './assumptions.ts';
 import { fromSettings, settingsJson, toSettings } from './settings.ts';
+import { EXPORT_GROUPS, EXPORT_RESULTS_HTML, exportDownload, renderExport } from './export.ts';
 import { SETTINGS_HTML, reportHtml } from './settingsview.ts';
 
 /**
@@ -39,6 +40,7 @@ export type StorageState = {
   rows: AcrossRow[];
   saved: SavedScenario[];
   rc: Values;
+  exp: Values;
 };
 
 export const state: StorageState = {
@@ -50,6 +52,7 @@ export const state: StorageState = {
   rows: defaultRows(),
   saved: [],
   rc: defaults(RC_GROUPS),
+  exp: defaults(EXPORT_GROUPS),
 };
 let current: FixedInputs | null = null;
 
@@ -101,6 +104,7 @@ const bands = latest(
     current = { ...current, mc: b.mc };
     renderFixed(state.fixed, current);
     renderRc(state.rc, b.rc);
+    exportPanel();
   },
 );
 
@@ -132,16 +136,27 @@ function across(): void {
   renderAcross(state.across, state.rows, state.saved, state.rc, pf.bands);
 }
 
+/** The export section: the estimate the rail describes and its reconciliation (#39). */
+function exportPanel(): void {
+  if (!current) return;
+  // The address as it will be once syncUrl writes it, so the estimate leads back to these inputs.
+  const q = new URLSearchParams(toParams(urlState()));
+  const url = `${location.origin}${location.pathname}${[...q.keys()].length ? `?${q.toString()}` : ''}`;
+  renderExport(state.exp, { s: current.s, ...(current.mc ? { mc: current.mc } : {}), preset: state.preset, portfolio: portfolioOf(state.rows, state.saved, state.across), url });
+}
+
 function render(): void {
   state.lab = readValues(LAB_GROUPS);
   state.fixed = readValues(FIXED_GROUPS);
   state.across = readValues(ACROSS_GROUPS);
   state.rows = readRows();
   state.rc = readValues(RC_GROUPS);
+  state.exp = readValues(EXPORT_GROUPS);
   refreshOutputs(LAB_GROUPS, state.lab);
   refreshOutputs(FIXED_GROUPS, state.fixed);
   refreshOutputs(ACROSS_GROUPS, state.across);
   refreshOutputs(RC_GROUPS, state.rc);
+  refreshOutputs(EXPORT_GROUPS, state.exp);
   const lab = renderLab(state.lab);
   const opv = usesOnPrem(state.lab) ? onPremValues(state.lab) : null;
   const opr = opv ? onPremRangeInputs(state.lab, opv) : { given: {}, notes: [] };
@@ -153,6 +168,7 @@ function render(): void {
   renderFixed(state.fixed, current);
   renderRc(state.rc);
   across();
+  exportPanel();
   bands();
   syncUrl();
 }
@@ -184,6 +200,7 @@ function restore(u: UrlState): void {
   writeValues(FIXED_GROUPS, u.fixed);
   writeValues(ACROSS_GROUPS, u.across);
   writeValues(RC_GROUPS, u.rc);
+  writeValues(EXPORT_GROUPS, u.exp);
   drawRows();
   setOpenGroups(u.open);
   for (const id of [`tv-${u.tierView}`, `tm-${u.tierMeasure}`]) $<HTMLInputElement>(id).checked = true;
@@ -214,14 +231,7 @@ function onFile(input: HTMLInputElement, use: (text: string) => void): void {
 function wireSettings(): void {
   $('settings-save').addEventListener('click', () => {
     const f = toSettings(urlState(), totalsNow());
-    const url = URL.createObjectURL(new Blob([settingsJson(f)], { type: 'application/json' }));
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `lading-settings-${f.made}.json`;
-    document.body.append(a);
-    a.click();
-    a.remove();
-    setTimeout(() => URL.revokeObjectURL(url), 0);
+    download(`lading-settings-${f.made}.json`, settingsJson(f));
   });
   $('settings-load').addEventListener('click', () => $<HTMLInputElement>('settings-file').click());
   onFile($<HTMLInputElement>('settings-file'), (text) => {
@@ -293,6 +303,7 @@ export function mountStorage(app: HTMLElement): void {
       { href: '#recompute', label: 'Keep or recompute' },
       { href: '#assumptions', label: 'Rates and assumptions' },
       { href: '#tools', label: 'Tools the figures assume' },
+      { href: '#export', label: 'Export' },
     ],
     picker: { label: 'Start from a research domain', options: PRESETS.map((p) => ({ id: p.id, name: p.name })), customLabel: 'Custom values' },
     actions: SETTINGS_HTML,
@@ -330,6 +341,14 @@ export function mountStorage(app: HTMLElement): void {
         RC_RESULTS_HTML,
       ),
       ...contentSections(),
+      sectionHtml(
+        'export',
+        'form-export',
+        'Export to the AWS Pricing Calculator',
+        'The AWS Pricing Calculator prices a steady month at list price; the explorer models a changing series over years, with discounts and price change. An estimate here is one approach, entered as one month or as one group per year, and beside it is every difference between the two figures and why.',
+        railHtml(EXPORT_GROUPS),
+        EXPORT_RESULTS_HTML,
+      ),
     ],
     footer: [
       'Sources: <a href="https://aws.amazon.com/s3/pricing/">Amazon S3 pricing</a> (billing rules), the <a href="https://aws.amazon.com/blogs/aws/new-aws-price-list-api/">AWS Price List</a> (every S3 and EC2 on-demand rate, with its publication date), <a href="https://instances.vantage.sh/">Vantage EC2 instance pricing</a> (the Spot snapshot), <a href="https://aws.amazon.com/blogs/publicsector/data-egress-waiver-available-for-eligible-researchers-and-institutions/">AWS Global Data Egress Waiver</a>, <a href="https://cargoship.app/">CargoShip documentation</a>, <a href="https://github.com/scttfrdmn/lith">lith</a>.',
@@ -348,6 +367,10 @@ export function mountStorage(app: HTMLElement): void {
   }
   // The fixed-cost rail reads the lab; it is not part of a preset, so it leaves the picker alone.
   $('form-fixed').addEventListener('input', render);
+  // The export rail reads the page; like the fixed-cost rail, it leaves the picker alone.
+  $('form-export').addEventListener('input', render);
+  $('form-export').addEventListener('submit', (e) => e.preventDefault());
+  $('ex-download').addEventListener('click', () => exportDownload());
   $('form-fixed').addEventListener('submit', (e) => e.preventDefault());
   // Portfolio rows: edits, add, remove, and saving the current inputs as a row.
   $('form-across').addEventListener('input', render);

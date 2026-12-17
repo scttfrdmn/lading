@@ -9,16 +9,20 @@
  */
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { labParamsFromPage, s3Rates, simLab, type Preset, type PresetIndex, type RateFile } from '@lading/model';
+import { labMonteCarlo, labParamsFromPage, s3Rates, simLab, type Preset, type PresetIndex, type RateFile } from '@lading/model';
 import {
   calculatorCost,
+  caseInputs,
+  conservativeInputs,
   DIFFERENCES,
+  estimateFile,
   EXPORT_APPROACHES,
   field,
   FORM_MAP,
   labEstimate,
   lineEntry,
   objects,
+  presetScenario,
   portfolioEstimate,
   presetEstimate,
   section,
@@ -89,6 +93,9 @@ function checkEstimate(e: CalcEstimate) {
   const sum = e.differences.reduce((t, d) => t + d.monthly, 0);
   expect(close(e.model.monthly + sum, e.expected.monthly), `${e.name}: model + differences`).toBe(true);
   expect(e.differences.map((d) => d.id)).toEqual(Object.keys(DIFFERENCES));
+  // The lines with no input make up the notEntered difference.
+  const skipped = e.notEntered.reduce((t, x) => t + x.monthly, 0);
+  expect(close(-skipped, e.differences.find((d) => d.id === 'notEntered')?.monthly ?? NaN), `${e.name}: notEntered lines`).toBe(true);
   const rounding = e.differences.find((d) => d.id === 'rounding')?.monthly ?? NaN;
   const services = e.groups.reduce((t, g) => t + g.services.length, 0);
   expect(Math.abs(rounding), `${e.name}: rounding ${rounding}`).toBeLessThan(1e-3 * e.expected.monthly + 0.005 * services);
@@ -133,6 +140,13 @@ describe('cases and shapes', () => {
     expect(cons.model.monthly).toBeGreaterThan(base.model.monthly);
   });
 
+  it('the conservative case from bands already drawn is the one it draws itself', () => {
+    const s = presetScenario(genomics, index);
+    const mc = labMonteCarlo(s, s3Rates(file), { seed: 3, confidence: 0.9, draws: 256 });
+    for (const a of EXPORT_APPROACHES) expect(conservativeInputs(s, mc, a)).toEqual(caseInputs(s, a, 'conservative', file, { seed: 3, confidence: 0.9, draws: 256 }));
+    expect(conservativeInputs(s, mc, 'it').band).toMatch(/^90% band/);
+  });
+
   it('by year says its monthly total is a sum of yearly averages', () => {
     expect(presetEstimate(genomics, index, 'std', 'by-year', 'base', file).description).toContain('not a run rate');
   });
@@ -161,6 +175,7 @@ describe('cases and shapes', () => {
     expect(d['priceChange']).toBeGreaterThan(0);
     // Re-warming is in the tier shares, and fits.
     expect(d['notEntered']).toBe(0);
+    expect(e.notEntered).toEqual([]);
     expect(Math.abs(d['tiers'] ?? NaN)).toBeLessThan(0.01 * e.expected.monthly);
   });
 
@@ -169,6 +184,18 @@ describe('cases and shapes', () => {
     const e = labEstimate({ preset: 'x', approach: 'it', shape: 'run-rate', case: 'base', params: p, priceChange: 0, month: 4 }, file);
     checkEstimate(e);
     expect(e.differences.find((x) => x.id === 'notEntered')?.monthly).toBeLessThan(0);
+    expect(e.notEntered.map((x) => x.line)).toEqual(['it.rewarm']);
+    expect(e.notEntered[0]?.monthly).toBeGreaterThan(0);
+  });
+
+  it('the file has no run of 12 digits, so nothing in it can read as an account ID', () => {
+    for (const a of EXPORT_APPROACHES)
+      for (const shape of ['run-rate', 'by-year'] as const) {
+        const e = presetEstimate(genomics, index, a, shape, 'base', file, { replica: true });
+        const text = JSON.stringify(estimateFile(e, file, '2026-12-16'));
+        expect(text).not.toMatch(/\d{12}/);
+        expect(close(JSON.parse(text).calc.expected.monthly, e.expected.monthly, 1e-9)).toBe(true);
+      }
   });
 
   it('the portfolio has a group per row and shows the pooled tiers as a difference', () => {

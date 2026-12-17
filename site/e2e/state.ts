@@ -4,6 +4,8 @@ import { expect, type Page } from '@playwright/test';
 
 export const ready = async (page: Page) => {
   for (const id of ['fixed', 'across', 'recompute']) await expect(page.locator(`#${id}`)).toHaveAttribute('data-bands', 'ready', { timeout: 30_000 });
+  // The export's conservative case waits on the same bands.
+  await expect(page.locator('#export')).toHaveAttribute('data-ready', 'ready', { timeout: 30_000 });
 };
 
 /** Every control's value, the open groups, and the text of every result. */
@@ -36,7 +38,7 @@ export async function randomise(page: Page, seed: number): Promise<void> {
     const domain = document.getElementById('domain') as HTMLSelectElement;
     domain.value = pick([...domain.options].map((o) => o.value).filter((v) => v !== 'custom'));
     domain.dispatchEvent(new Event('change'));
-    for (const form of ['form-lab', 'form-fixed', 'form-across', 'form-rc']) {
+    for (const form of ['form-lab', 'form-fixed', 'form-across', 'form-rc', 'form-export']) {
       const f = document.getElementById(form) as HTMLFormElement;
       for (const e of f.querySelectorAll<HTMLInputElement>('input[type=range]')) {
         if (rnd() < 0.4) continue;
@@ -70,6 +72,11 @@ export async function randomise(page: Page, seed: number): Promise<void> {
     for (const id of ['fxSeed', 'count', 'hours', 'outGB']) {
       const e = document.getElementById(id) as HTMLInputElement;
       e.value = String(id === 'fxSeed' ? 1 + Math.floor(rnd() * 99999) : id === 'hours' ? 0.5 + Math.floor(rnd() * 40) / 2 : 1 + Math.floor(rnd() * 500));
+      fire(e);
+    }
+    if (rnd() < 0.5) {
+      const e = document.getElementById('exMonth') as HTMLInputElement;
+      e.value = String(1 + Math.floor(rnd() * 150));
       fire(e);
     }
     for (const d of document.querySelectorAll<HTMLDetailsElement>('details[data-group]')) d.open = rnd() < 0.5;
