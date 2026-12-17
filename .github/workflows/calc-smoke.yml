@@ -1,0 +1,141 @@
+# Copyright 2026 Scott Friedman. Licensed under the Apache License, Version 2.0.
+name: calc-smoke
+
+# Nightly check of the calculator.aws export (SPEC §6.2, §6.4, #41). It compares the live
+# S3 form with the form map (calc:map), then fills one estimate with lading-calc, reads
+# the calculator's figure back and compares it with the expected one. A change to the
+# calculator's form or pricing shows up here as a failing check, not as wrong links.
+#
+# calculator.aws is used as a person uses it, at a person's pace, one estimate a night
+# (tools/calc-aws/smoke.ts picks which). Nothing is shared (#2). If the site shows a
+# CAPTCHA or bot check, the run stops and opens an issue; later runs skip until that
+# issue is closed (CLAUDE.md rule 6). Any other failure opens or updates one issue.
+#
+# Pull requests that touch the smoke run get a dry run: the night's estimate is built
+# and printed, and calculator.aws is not visited.
+
+on:
+  schedule:
+    - cron: '41 6 * * *' # 06:41 UTC
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - .github/workflows/calc-smoke.yml
+      - tools/calc-aws/smoke.ts
+
+permissions:
+  contents: read
+
+concurrency:
+  group: calc-smoke
+  cancel-in-progress: false
+
+env:
+  FAILING: 'calc-smoke: the nightly calculator.aws check is failing'
+  BOT_CHECK: 'calc-smoke: calculator.aws showed a bot check'
+
+jobs:
+  dry-run:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - name: The estimate tonight's run would enter
+        run: |
+          out=$(npx tsx tools/calc-aws/smoke.ts pick)
+          preset=$(sed -n 's/^preset=//p' <<< "$out")
+          approach=$(sed -n 's/^approach=//p' <<< "$out")
+          { echo '```'; npx lading-calc --preset "$preset" --approach "$approach" --replica --dry-run; echo '```'; } | tee -a "$GITHUB_STEP_SUMMARY"
+
+  smoke:
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      issues: write # open or update the failure issue
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - name: Skip while a bot check is reported
+        id: gate
+        run: |
+          open=$(gh issue list -R "$GITHUB_REPOSITORY" --state open --search "\"$BOT_CHECK\" in:title" --json number --jq '.[0].number // empty')
+          if [ -n "$open" ]; then
+            echo "skip=true" >> "$GITHUB_OUTPUT"
+            echo "Skipped: #$open reports a bot check on calculator.aws. Close it to resume (CLAUDE.md rule 6)." >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "skip=false" >> "$GITHUB_OUTPUT"
+          fi
+      - uses: actions/checkout@v7
+        if: steps.gate.outputs.skip == 'false'
+      - uses: actions/setup-node@v7
+        if: steps.gate.outputs.skip == 'false'
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - if: steps.gate.outputs.skip == 'false'
+        run: npm ci && npx playwright install --with-deps chromium
+      - name: Tonight's estimate
+        if: steps.gate.outputs.skip == 'false'
+        id: pick
+        run: npx tsx tools/calc-aws/smoke.ts pick >> "$GITHUB_OUTPUT"
+      - name: Form map against the live S3 form
+        if: steps.gate.outputs.skip == 'false'
+        id: map
+        run: |
+          set +e
+          npm run -s calc:map > "$RUNNER_TEMP/map.txt" 2>&1
+          echo "status=$?" >> "$GITHUB_OUTPUT"
+          cat "$RUNNER_TEMP/map.txt"
+      - name: Fill, read back, compare
+        # Not after a bot check: the run stops at the first one.
+        if: steps.gate.outputs.skip == 'false' && steps.map.outputs.status != '3'
+        id: fill
+        run: |
+          set +e
+          npx lading-calc --preset "${{ steps.pick.outputs.preset }}" --approach "${{ steps.pick.outputs.approach }}" --replica --results "$RUNNER_TEMP/smoke.json" > "$RUNNER_TEMP/fill.txt" 2>&1
+          echo "status=$?" >> "$GITHUB_OUTPUT"
+          cat "$RUNNER_TEMP/fill.txt"
+      - name: Summary
+        if: steps.gate.outputs.skip == 'false'
+        id: sum
+        run: |
+          npx tsx tools/calc-aws/smoke.ts summary "$RUNNER_TEMP/smoke.json" "${{ steps.map.outputs.status }}" "${{ steps.fill.outputs.status || '-' }}" > "$RUNNER_TEMP/summary.md"
+          cat "$RUNNER_TEMP/summary.md" >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v7
+        if: steps.gate.outputs.skip == 'false'
+        with:
+          name: calc-smoke
+          path: |
+            ${{ runner.temp }}/smoke.json
+            ${{ runner.temp }}/map.txt
+            ${{ runner.temp }}/fill.txt
+          if-no-files-found: ignore
+      - name: Report a failure on an issue
+        if: steps.gate.outputs.skip == 'false' && (steps.map.outputs.status != '0' || steps.fill.outputs.status != '0')
+        env:
+          MAP: ${{ steps.map.outputs.status }}
+          FILL: ${{ steps.fill.outputs.status }}
+        run: |
+          run_url="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
+          if [ "$MAP" = 3 ] || [ "$FILL" = 3 ]; then title="$BOT_CHECK"; else title="$FAILING"; fi
+          {
+            echo "[Run $GITHUB_RUN_ID]($run_url), $(date -u +%F)."
+            echo
+            cat "$RUNNER_TEMP/summary.md"
+            echo
+            echo "The run's output (map.txt, fill.txt and smoke.json) is in the run's calc-smoke artifact."
+          } > "$RUNNER_TEMP/body.md"
+          n=$(gh issue list -R "$GITHUB_REPOSITORY" --state open --search "\"$title\" in:title" --json number --jq '.[0].number // empty')
+          if [ -n "$n" ]; then
+            gh issue comment "$n" -R "$GITHUB_REPOSITORY" --body-file "$RUNNER_TEMP/body.md"
+          else
+            gh issue create -R "$GITHUB_REPOSITORY" --title "$title" --body-file "$RUNNER_TEMP/body.md" --label 'type: bug' --label 'area: calc-aws'
+          fi
+          exit 1
