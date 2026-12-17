@@ -207,6 +207,14 @@ All notable changes to this project are documented here. The format follows
 
   A test checks that every model line has an entry pointing at a field the
   form has (#37).
+- Rate lines that calculator.aws charges and the model does not use (#95):
+  - `xferMpr`, the $0.03/GB Multipath Resilience transfer to US West
+    (Oregon);
+  - `replicaStd`, S3 Standard in US West (Oregon), for Deep Archive's
+    per-object overhead.
+
+  A rate file built for a past date leaves out a line AWS added later and
+  lists it under `absent`. The reference file lacks `xferMpr` this way.
 
 ### Changed
 

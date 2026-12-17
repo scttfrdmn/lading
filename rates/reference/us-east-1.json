@@ -22,6 +22,13 @@
       "url": "/offers/v1.0/aws/AmazonS3/20261109154310/us-east-1/index.json"
     },
     {
+      "serviceCode": "AmazonS3",
+      "region": "us-west-2",
+      "version": "20261109154310",
+      "publicationDate": "2026-11-09T15:43:10Z",
+      "url": "/offers/v1.0/aws/AmazonS3/20261109154310/us-west-2/index.json"
+    },
+    {
       "serviceCode": "AmazonS3GlacierDeepArchive",
       "region": "us-east-1",
       "version": "20260911124507",
@@ -42,6 +49,9 @@
       "publicationDate": "2026-11-03T13:31:47Z",
       "url": "/offers/v1.0/aws/AWSDataTransfer/20261103133147/us-east-1/index.json"
     }
+  ],
+  "absent": [
+    "xferMpr"
   ],
   "s3": {
     "std": {
@@ -599,6 +609,37 @@
       ],
       "publicationDate": "2026-09-11T12:45:07Z",
       "version": "20260911124507"
+    },
+    "replicaStd": {
+      "serviceCode": "AmazonS3",
+      "region": "us-west-2",
+      "sku": "Z3FQZG73HYSPVABR",
+      "usageType": "USW2-TimedStorage-ByteHrs",
+      "operation": "",
+      "unit": "GB-Mo",
+      "description": "$0.023 per GB - first 50 TB / month of storage used",
+      "tiers": [
+        {
+          "from": 0,
+          "to": 51200,
+          "price": 0.023,
+          "rateCode": "Z3FQZG73HYSPVABR.JRTCKXETXF.PGHJ3S3EYE"
+        },
+        {
+          "from": 51200,
+          "to": 512000,
+          "price": 0.022,
+          "rateCode": "Z3FQZG73HYSPVABR.JRTCKXETXF.D42MF2PVJS"
+        },
+        {
+          "from": 512000,
+          "to": null,
+          "price": 0.021,
+          "rateCode": "Z3FQZG73HYSPVABR.JRTCKXETXF.PXJDJ3YRG3"
+        }
+      ],
+      "publicationDate": "2026-11-09T15:43:10Z",
+      "version": "20261109154310"
     }
   },
   "ec2": [

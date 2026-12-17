@@ -153,7 +153,9 @@ const files = ['rates/us-east-1.json', 'rates/reference/us-east-1.json'].map(
 describe.each(files)('%s (SPEC §8 rate provenance)', (_f, file) => {
   it('carries SKU, usage type, operation, unit, tiers and publication date from a listed offer on every rate', () => {
     const offers = new Map(file.offers.map((o) => [`${o.serviceCode}/${o.region}/${o.version}`, o]));
-    expect(Object.keys(file.s3)).toEqual([...S3_RATE_KEYS]);
+    // Every key, except lines AWS added after a past build date, which are listed as absent (#95).
+    if (file.absent) expect(file.asOf, 'absent lines in a current build').toBeDefined();
+    expect(Object.keys(file.s3)).toEqual(S3_RATE_KEYS.filter((k) => !file.absent?.includes(k)));
     const all = [...Object.entries(file.s3), ...file.ec2.map((e) => [e.id, e] as const)];
     for (const [k, l] of all) {
       expect(l.sku, k).toMatch(/^[A-Z0-9]{16}$/);

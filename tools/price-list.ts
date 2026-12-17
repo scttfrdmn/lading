@@ -75,6 +75,10 @@ export const S3_LINES: Record<S3RateKey, LineSelector> = {
   toDa: gda('Requests-Tier3', 'S3-GDATransition'),
   xfer: { serviceCode: 'AWSDataTransfer', region: REGION, usageType: 'USE1-USW2-AWS-Out-Bytes' },
   replicaDa: gda('USW2-TimedStorage-GDA-ByteHrs', undefined, REPLICA_REGION),
+  // calculator.aws adds this line to xfer for transfer to US West (Oregon) (#37, #95).
+  xferMpr: { serviceCode: 'AWSDataTransfer', region: REGION, usageType: 'USE1-USW2-MultipathResilience-Out-Bytes' },
+  // S3 Standard in the second copy's Region: the calculator prices Deep Archive's 8 KB per-object overhead at it (#93, #95).
+  replicaStd: { serviceCode: 'AmazonS3', region: REPLICA_REGION, usageType: 'USW2-TimedStorage-ByteHrs', tiered: true },
 };
 
 /** Recompute resources, in the reference's order; the first is the weighting base. */
@@ -297,7 +301,8 @@ export function stringifyRates(file: RateFile): string {
     source: file.source,
     ...(file.asOf ? { asOf: file.asOf } : {}),
     offers: [...file.offers].sort((a, b) => `${a.serviceCode}/${a.region}`.localeCompare(`${b.serviceCode}/${b.region}`)),
-    s3: Object.fromEntries(S3_RATE_KEYS.map((k) => [k, file.s3[k]])) as RateFile['s3'],
+    ...(file.absent?.length ? { absent: S3_RATE_KEYS.filter((k) => file.absent?.includes(k)) } : {}),
+    s3: Object.fromEntries(S3_RATE_KEYS.filter((k) => k in file.s3).map((k) => [k, file.s3[k]])) as RateFile['s3'],
     ec2: file.ec2,
   };
   return JSON.stringify(ordered, null, 2) + '\n';

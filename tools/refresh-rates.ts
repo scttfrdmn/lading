@@ -121,10 +121,20 @@ async function main() {
     refs.push({ serviceCode, region, version: offer.version, publicationDate: offer.publicationDate, url: regionOfferPath(serviceCode, offer.version, region) });
     console.log(`${key}: version ${offer.version}, published ${offer.publicationDate}`);
   }
+  // Built for a past date, a line AWS added later has no product yet: it is left out and
+  // listed as absent (#95). In a current build every line must be there.
+  const absent: S3RateKey[] = [];
   const s3 = Object.fromEntries(
-    S3_RATE_KEYS.map((k) => {
+    S3_RATE_KEYS.flatMap((k) => {
       const sel = S3_LINES[k];
-      return [k, pickLine(offers.get(`${sel.serviceCode}/${sel.region}`) as Offer, sel)];
+      try {
+        return [[k, pickLine(offers.get(`${sel.serviceCode}/${sel.region}`) as Offer, sel)]];
+      } catch (e) {
+        if (!asOf || !/: 0 products match$/.test(String((e as Error).message))) throw e;
+        console.log(`${k}: no ${sel.usageType} line in the ${sel.serviceCode} offer in effect on ${asOf}; left out`);
+        absent.push(k);
+        return [];
+      }
     }),
   ) as Record<S3RateKey, RateLine>;
 
@@ -149,13 +159,14 @@ async function main() {
     source: `AWS Price List bulk API, ${PRICING_HOST}; written by tools/refresh-rates.ts`,
     ...(asOf ? { asOf: { s3: asOf, ec2: ec2AsOf as string } } : {}),
     offers: refs,
+    ...(absent.length ? { absent } : {}),
     s3,
     ec2,
   };
   const out = join(ROOT, values.out);
   mkdirSync(dirname(out), { recursive: true });
   writeFileSync(out, stringifyRates(file));
-  console.log(`wrote ${values.out}: ${S3_RATE_KEYS.length} S3 rates, ${ec2.length} EC2 prices in ${((performance.now() - t0) / 1000).toFixed(1)} s`);
+  console.log(`wrote ${values.out}: ${Object.keys(s3).length} S3 rates, ${ec2.length} EC2 prices in ${((performance.now() - t0) / 1000).toFixed(1)} s`);
 }
 
 main().catch((e: unknown) => {

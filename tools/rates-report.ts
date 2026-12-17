@@ -80,6 +80,7 @@ export function report(oldFile: RateFile, newFile: RateFile, spot: SpotFile, opt
   for (const k of S3_RATE_KEYS) {
     const o = oldFile.s3[k] as RateFile['s3'][S3RateKey] | undefined,
       n = newFile.s3[k] as RateFile['s3'][S3RateKey] | undefined;
+    if (!o && !n) continue; // absent from both, e.g. a line AWS added after the reference date (#95)
     if (!o || !n) {
       // A line added to (or dropped from) the rate file's keys, e.g. #87.
       const l = (n ?? o) as RateFile['s3'][S3RateKey];
