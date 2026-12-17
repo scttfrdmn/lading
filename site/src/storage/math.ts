@@ -25,7 +25,7 @@ export function lineName(id: string): string {
   const tier = t ? `, ${tierName(Number(t[1]) - 1)}` : '';
   const base = id.replace(/\.t\d$/, '');
   const names: Record<string, string> = {
-    'naive.storage': 'Standard list price on the final size, every month',
+    'naive.storage': 'Standard list price on the final size, every month; storage alone, no requests',
     'naive.replica.storage': 'Second copy in Deep Archive on the final size, every month',
     'std.storage': 'S3 Standard storage',
     'std.put': 'PUT requests',
