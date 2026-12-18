@@ -7,6 +7,13 @@ name: rates
 # years. Pull requests that touch the rate pipeline get the same refresh and report as
 # a check, without opening anything.
 #
+# When the rates change, the same run re-makes the site's calculator.aws links whose
+# expected figure moved (tools/calc-aws/links.ts, #40), at a person's pace, and puts
+# site/calc-links.json in the same pull request. A shared estimate keeps the prices of
+# the day it was saved, so only those links are published again (decision on #2). If
+# that step fails, the previous links stay and an issue is opened; while an issue reports
+# a bot check on calculator.aws, the step is skipped (CLAUDE.md rule 6).
+#
 # Needs the repo setting "Allow GitHub Actions to create and approve pull requests".
 # Pushes made with GITHUB_TOKEN start no workflows, so CI is dispatched on the branch.
 
@@ -52,8 +59,11 @@ jobs:
       contents: write # push the rates/refresh branch
       pull-requests: write # open or update its pull request
       actions: write # dispatch ci.yml on that branch
+      issues: write # report a failed links run
     env:
       BRANCH: rates/refresh
+      LINKS_FAILED: 'rates: the calculator.aws links could not be re-made'
+      BOT_CHECK: 'calc-smoke: calculator.aws showed a bot check'
       BASE: ${{ github.ref_name }}
       GH_TOKEN: ${{ github.token }}
     steps:
@@ -73,6 +83,39 @@ jobs:
           npx tsx tools/rates-report.ts --old "$RUNNER_TEMP/old.json" --new rates/us-east-1.json --out "$RUNNER_TEMP/report.md"
           cat "$RUNNER_TEMP/report.md" >> "$GITHUB_STEP_SUMMARY"
           if git diff --quiet -- rates/us-east-1.json; then echo "changed=false" >> "$GITHUB_OUTPUT"; else echo "changed=true" >> "$GITHUB_OUTPUT"; fi
+      - name: Skip the links while a bot check is reported
+        id: gate
+        if: steps.report.outputs.changed == 'true'
+        run: |
+          open=$(gh issue list -R "$GITHUB_REPOSITORY" --state open --search "\"$BOT_CHECK\" in:title" --json number --jq '.[0].number // empty')
+          if [ -n "$open" ]; then
+            echo "skip=true" >> "$GITHUB_OUTPUT"
+            echo "Calculator links not re-made: #$open reports a bot check on calculator.aws." >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "skip=false" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Install Chromium for calculator.aws
+        if: steps.gate.outputs.skip == 'false'
+        run: npx playwright install --with-deps chromium
+      - name: Re-make the calculator links the change moved
+        id: links
+        if: steps.gate.outputs.skip == 'false'
+        continue-on-error: true
+        timeout-minutes: 120
+        run: |
+          set -o pipefail
+          npx tsx tools/calc-aws/links.ts --write 2>&1 | tee "$RUNNER_TEMP/links.log"
+      - name: Keep the previous links and report the failure
+        if: steps.links.outcome == 'failure'
+        run: |
+          git checkout -- site/calc-links.json
+          run_url="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
+          title="$LINKS_FAILED"
+          if grep -q 'showed a bot check' "$RUNNER_TEMP/links.log"; then title="$BOT_CHECK"; fi
+          { echo "The rates refresh [run $GITHUB_RUN_ID]($run_url) could not re-make the calculator.aws links, so \`site/calc-links.json\` keeps the previous ones (#40)."; echo; echo '```'; tail -40 "$RUNNER_TEMP/links.log"; echo '```'; } > "$RUNNER_TEMP/issue.md"
+          n=$(gh issue list -R "$GITHUB_REPOSITORY" --state open --search "\"$title\" in:title" --json number --jq '.[0].number // empty')
+          if [ -n "$n" ]; then gh issue comment "$n" -R "$GITHUB_REPOSITORY" --body-file "$RUNNER_TEMP/issue.md"
+          else gh issue create -R "$GITHUB_REPOSITORY" --title "$title" --body-file "$RUNNER_TEMP/issue.md" --label 'type: bug' --label 'area: calc-aws'; fi
       - name: Open or update the pull request
         if: steps.report.outputs.changed == 'true'
         run: |
@@ -81,11 +124,11 @@ jobs:
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
           git switch -C "$BRANCH"
-          git add rates/us-east-1.json
+          git add rates/us-east-1.json site/calc-links.json
           git commit -m "Price List refresh, $day" -m "Written by .github/workflows/rates.yml (#26), run $run_url."
           git push --force origin "$BRANCH"
           {
-            echo "Weekly Price List refresh by \`.github/workflows/rates.yml\` (#26), [run $GITHUB_RUN_ID]($run_url). The only change is \`rates/us-east-1.json\`, written by \`tools/refresh-rates.ts\`; CI is dispatched on this branch. Scott merges."
+            echo "Weekly Price List refresh by \`.github/workflows/rates.yml\` (#26), [run $GITHUB_RUN_ID]($run_url). It changes \`rates/us-east-1.json\`, written by \`tools/refresh-rates.ts\`, and \`site/calc-links.json\` where a link was re-made (\`tools/calc-aws/links.ts\`, outcome: ${{ steps.links.outcome || 'skipped' }}); CI is dispatched on this branch. Scott merges."
             echo
             cat "$RUNNER_TEMP/report.md"
           } > "$RUNNER_TEMP/body.md"

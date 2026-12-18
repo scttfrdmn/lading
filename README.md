@@ -11,7 +11,13 @@ The name comes from the bill of lading, which lists a cargo and its charges, as 
 - Simulates a lab's storage month by month across S3 Standard, Intelligent-Tiering, archive packing (CargoShip) and a campus rate, starting from eight research-domain presets (genomics, cryo-EM, microscopy, climate, molecular dynamics, ML, sensors, general).
 - Expresses the variable S3 bill as fixed-cost equivalents (flat annual budget, $/TB-yr stored, $/TB-yr of peak capacity), with a confidence band from a seeded Monte Carlo run.
 - Compares keeping a result with recomputing it, and rolls many labs up into an institution portfolio.
-- Exports an AWS Pricing Calculator estimate. The page reconciles its figures with the explorer's, and `lading-calc` enters the estimate into calculator.aws. Still in progress (0.6.0): pre-built share links, an in-console workload estimate, a manual entry sheet, and a bill of lading (CSV/JSON of every line item by month).
+- Exports to the AWS Pricing Calculator. Each preset, as it opens, links to estimates already built on calculator.aws, one per approach. For other inputs:
+  - the page reconciles its figures with the explorer's;
+  - `lading-calc` enters the estimate into calculator.aws;
+  - a manual entry sheet lists every value to type;
+  - a bill of lading gives every line item by month, as CSV or JSON.
+
+  Still in progress (0.6.0): an in-console workload estimate.
 - Planned (0.7.0): fitting the inputs from a lab's own S3 billing data, parsed in the browser.
 
 ## Run it

@@ -114,7 +114,7 @@ async function rename(page: Page, name: string): Promise<void> {
 }
 
 /** The summary's three figures and the top level's group rows. */
-async function readSummary(page: Page): Promise<Omit<ReadBack, 'services'>> {
+export async function readSummary(page: Page): Promise<Omit<ReadBack, 'services'>> {
   const text = (await page.locator('body').innerText()).replace(/\s+/g, ' ');
   const fig = (label: string) => usd(new RegExp(`${label} ([\\d,]+\\.\\d+ USD)`).exec(text)?.[1] ?? '');
   const groups: { name: string; monthly: number }[] = [];
@@ -145,6 +145,19 @@ async function share(page: Page): Promise<string> {
   const hit = link.exec(await page.locator('body').innerText());
   if (!hit) throw new Error('saved, but no share link was found on the page');
   return hit[0];
+}
+
+/**
+ * Opens a shared estimate and reads its figures. The page is a read-only copy at the
+ * prices of the day it was saved (measured 2026-12-17, #40); opening it publishes nothing.
+ */
+export async function readShared(page: Page, url: string): Promise<Omit<ReadBack, 'services'> & { name: string }> {
+  await page.goto(url, { waitUntil: 'networkidle', timeout: 60_000 });
+  await pause(3000);
+  await stopAtBotCheck(page, 'a shared estimate');
+  const text = (await page.locator('body').innerText()).replace(/\s+/g, ' ');
+  const name = /Your (.+?) was last updated on /.exec(text)?.[1] ?? '';
+  return { ...(await readSummary(page)), name };
 }
 
 /** Fills, saves in the browser, names and reads back an estimate; shares it only if asked. */

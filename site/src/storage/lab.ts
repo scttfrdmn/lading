@@ -39,6 +39,7 @@ export function labParams(v: Values): LabParams {
 export const LAB_RESULTS_HTML = `
 <div class="results">
   <p class="summary" id="lab-summary"></p>
+  <p class="cap" id="lab-calc"></p>
   <p class="note" id="lab-note" hidden></p>
   <div class="block">
     <h3 id="lab-bars-title">Total over the period</h3>
