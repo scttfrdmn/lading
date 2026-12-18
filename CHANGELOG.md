@@ -296,6 +296,17 @@ All notable changes to this project are documented here. The format follows
   - **JSON:** the same rows, with each approach's total.
 
   The rows add up to the totals in the bars.
+- BCM mapping check, `npm run bcm:map` (`tools/bcm-map.ts`, #42). It prices
+  each of the 30 rate lines alone in a throwaway in-console workload
+  estimate, compares the cost with the rate file, and deletes the estimate.
+  The results go in `rates/bcm-mapping.json`. The 2026-12-17 run confirmed
+  all 30 at BEFORE_DISCOUNTS. It also established:
+  - the amount is in the Price List unit;
+  - a tiered line is priced whole at the tier its quantity reaches, not
+    graduated through the tiers;
+  - two lines of one usage type are priced apart, not pooled;
+  - `GetUsageLinesEstimatedCost` gives the same costs without creating
+    anything.
 
 ### Changed
 

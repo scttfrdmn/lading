@@ -91,6 +91,7 @@ npm run rates:reference     # the reference's rates, rebuilt from the offers in 
 npx lading-calc --preset genomics --approach it [--shape by-year] [--case conservative] [--replica] [--dry-run] [--share]
                             # fill calculator.aws at a person's pace and read it back; --share publishes a link
 npm run calc:map            # compare the live calculator.aws S3 form with the form map (--write records it)
+npm run bcm:map             # price each rate line in a throwaway BCM workload estimate, delete it (--write → rates/bcm-mapping.json)
 ```
 
 TypeScript is pinned to ~6.0 until typescript-eslint supports TS 7 (#4).
