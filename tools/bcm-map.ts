@@ -19,6 +19,7 @@
 import { execFileSync } from 'node:child_process';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
+import { bcmCost } from '@lading/calc';
 import { S3_RATE_KEYS, type RateFile, type RateLine, type S3RateKey } from '@lading/model';
 
 const ROOT = new URL('../', import.meta.url);
@@ -46,15 +47,8 @@ export function quantitiesFor(line: RateLine): number[] {
   });
 }
 
-/**
- * BCM's cost of `amount` of a line, as measured on 2026-12-17 (#42): the whole quantity
- * at the price of the tier the quantity falls in, not graduated through the tiers.
- */
-export function bcmCost(line: RateLine, amount: number): number {
-  let price = line.tiers[0]?.price ?? NaN;
-  for (const t of line.tiers) if (amount >= t.from) price = t.price;
-  return amount * price;
-}
+/** BCM's cost of `amount` of a line, as measured on 2026-12-17: whole at its tier (packages/calc). */
+export { bcmCost };
 
 /** The graduated cost, as AWS bills a month's usage and as the explorer prices it. */
 export function graduatedCost(line: RateLine, amount: number): number {

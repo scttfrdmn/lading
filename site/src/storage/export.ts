@@ -10,6 +10,8 @@
  * calculator.aws. lading-calc enters the same file there and reads the real figure back.
  */
 import {
+  bcmEstimate,
+  confirmedTriples,
   conservativeInputs,
   entrySheet,
   estimateFile,
@@ -17,6 +19,7 @@ import {
   FORM_MAP,
   labEstimate,
   portfolioEstimate,
+  type BcmEstimate,
   type CalcEstimate,
   type Case,
   type DifferenceId,
@@ -28,7 +31,10 @@ import { scenarioParams, type LabScenario, type McResult, type Portfolio } from 
 import { $, download, esc } from '../shell/dom.ts';
 import type { Group, Values } from '../shell/fields.ts';
 import { longDate, num, yrs } from '../shell/format.ts';
-import { DATES, rateFile } from './data.ts';
+import { bcmMapping, DATES, rateFile } from './data.ts';
+import SCRIPT from '../../public/lading-estimate.sh?raw';
+
+const CONFIRMED = confirmedTriples(bcmMapping);
 
 const NAME: Record<ExportApproach, string> = { std: 'Standard', it: 'Intelligent-Tiering', cs: 'CargoShip archives' };
 const SERVICE: Record<ServiceKey, string> = {
@@ -171,6 +177,15 @@ export const EXPORT_RESULTS_HTML = `
     <div class="chips"><button type="button" class="chip" id="ex-download">Download lading-estimate.json</button></div>
     <p class="cap">From a clone of <a href="https://github.com/scttfrdmn/lading">the repository</a>: <code>npm ci</code>, <code>npx playwright install chromium</code>, then <code>npx lading-calc lading-estimate.json</code>. The file holds no account ID or credential; its description carries this page’s URL, so the estimate leads back here.</p>
   </div>
+  <div class="block" id="ex-bcm-block">
+    <h3>At your own account’s rates</h3>
+    <p>For a lab’s run rate, the same file also holds the usage lines of a workload estimate in AWS Billing and Cost Management, which prices them at your account’s own rates. <code>lading-estimate.sh</code> (bash, the AWS CLI v2 and jq) creates the estimate with the credentials your shell already has. It posts the lines, waits for AWS to price them, and prints AWS’s figure beside lading’s. With <code>--after-discounts</code> it makes a second estimate at your discounts, which checks the EDP and PPA sliders against your agreement. Workload estimates are free. The script reads your account ID to fill each line and never prints or saves it. Without the script, import a calculator.aws share link, such as one above, into the console’s Pricing Calculator.</p>
+    <div class="stats" id="ex-bcm"></div>
+    <div class="scroll"><table id="ex-bcm-lines"></table></div>
+    <p class="cap" id="ex-bcm-cap"></p>
+    <div class="chips"><button type="button" class="chip" id="ex-script">Download lading-estimate.sh</button></div>
+    <details id="ex-script-d"><summary>The script</summary><pre id="ex-script-text"></pre></details>
+  </div>
 </div>`;
 
 /** Dollars to the cent, as the calculator shows them. */
@@ -215,7 +230,7 @@ export type ExportInputs = {
 };
 
 /** `months`: the length of the period, for the run rate's "month m of M". */
-type Built = { ok: true; e: CalcEstimate; months: number; note: string } | { ok: false; why: string };
+type Built = { ok: true; e: CalcEstimate; bcm?: BcmEstimate; months: number; note: string } | { ok: false; why: string };
 
 /** The estimate the rail describes, or why there is none yet. */
 export function buildExport(v: Values, x: ExportInputs): Built {
@@ -241,10 +256,13 @@ export function buildExport(v: Values, x: ExportInputs): Built {
     { preset: x.preset, approach, shape, case: c, params: inputs.params, priceChange: inputs.priceChange, url: x.url, ...(m !== undefined ? { month: m } : {}), ...(inputs.band ? { band: inputs.band } : {}) },
     rateFile,
   );
-  return { ok: true, e, months: M, note: m !== undefined && m !== month ? `The period is ${num(M)} months, so month ${num(M)} is entered.` : '' };
+  // The in-console estimate: a lab's run rate (SPEC §6.3).
+  const bcm = shape === 'run-rate' ? bcmEstimate({ preset: x.preset, approach, params: inputs.params, ...(e.month !== undefined ? { month: e.month } : {}) }, rateFile, CONFIRMED) : undefined;
+  return { ok: true, e, ...(bcm ? { bcm } : {}), months: M, note: m !== undefined && m !== month ? `The period is ${num(M)} months, so month ${num(M)} is entered.` : '' };
 }
 
 let last: CalcEstimate | null = null;
+let lastBcm: BcmEstimate | null = null;
 
 /** The panel for the estimate the rail describes. */
 export function renderExport(v: Values, x: ExportInputs): void {
@@ -324,6 +342,8 @@ export function renderExport(v: Values, x: ExportInputs): void {
   $('ex-sheet').innerHTML = sheetHtml(e);
   $<HTMLButtonElement>('ex-print').disabled = false;
   $<HTMLButtonElement>('ex-download').disabled = false;
+  lastBcm = b.bcm ?? null;
+  renderBcm(b.bcm);
   section.dataset['ready'] = 'ready';
 }
 
@@ -378,5 +398,34 @@ export function printSheet(): void {
 /** The file for the estimate on show; `made` is the reader's own calendar day. */
 export function exportDownload(now = new Date()): void {
   if (!last) return;
-  download('lading-estimate.json', JSON.stringify(estimateFile(last, rateFile, today(now)), null, 2) + '\n');
+  download('lading-estimate.json', JSON.stringify(estimateFile(last, rateFile, today(now), lastBcm ?? undefined), null, 2) + '\n');
+}
+
+/** lading-estimate.sh, as the page shows it. */
+export function scriptDownload(): void {
+  download('lading-estimate.sh', SCRIPT, 'text/x-shellscript');
+}
+
+/** The in-console part: what BCM should show, and each usage line. */
+function renderBcm(b: BcmEstimate | undefined): void {
+  $('ex-script-text').textContent = SCRIPT;
+  if (!b) {
+    $('ex-bcm').innerHTML = '';
+    $('ex-bcm-lines').innerHTML = '';
+    $('ex-bcm-cap').textContent = 'The workload estimate covers one lab’s run rate. Choose This lab and Run rate above to add it to the file.';
+    return;
+  }
+  const skipped = b.notExported.reduce((t, n) => t + n.cost, 0);
+  $('ex-bcm').innerHTML =
+    `<div class="stat"><div class="v" id="ex-bcm-expected">${usd(b.bcmExpected)}</div><div class="l">BCM should show a month, at list (BEFORE_DISCOUNTS)</div></div>` +
+    `<div class="stat"><div class="v">${usd(b.expectedCost)}</div><div class="l">lading’s figure at list, month ${num(b.month)}</div></div>` +
+    `<div class="stat"><div class="v">${num(b.lines.length)}</div><div class="l">usage lines</div></div>`;
+  $('ex-bcm-lines').innerHTML =
+    `<thead><tr><th>Key</th><th>Service</th><th>Usage type</th><th>Operation</th><th class="r">Amount</th></tr></thead><tbody>` +
+    b.lines.map((l) => `<tr><td>${esc(l.key)}</td><td>${esc(l.serviceCode)}</td><td><code>${esc(l.usageType)}</code></td><td>${l.operation ? `<code>${esc(l.operation)}</code>` : ''}</td><td class="r">${num(l.amount, 2)}</td></tr>`).join('') +
+    '</tbody>';
+  $('ex-bcm-cap').textContent =
+    `From lading’s ${usd(b.expectedCost)}: ${skipped ? `less ${usd(skipped)} for ${b.notExported.map((n) => n.line).join(', ')}, which no usage type carries, ` : ''}` +
+    `and ${signed(b.tiers)} because BCM prices each line whole at the tier its quantity reaches, where a bill graduates through the tiers (measured, rates/bcm-mapping.json). ` +
+    'Amounts are in each usage type’s Price List unit: GB-Mo, GB, requests or objects.';
 }

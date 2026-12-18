@@ -320,6 +320,20 @@ All notable changes to this project are documented here. The format follows
   - **Rates workflow:** after a rate change it runs the tool and adds the
     file to its pull request. If the run fails, the old links stay and an
     issue is opened.
+- In-console workload estimate (#43, SPEC §6.3).
+  - **File:** for a lab's run rate, `lading-estimate.json` also holds the
+    usage lines of an AWS Billing and Cost Management workload estimate:
+    one line per usage type confirmed by the #42 mapping check, with no
+    account ID. The lines come with lading's figure at list, what BCM should
+    show, the lines it cannot carry (Intelligent-Tiering re-warming) and the
+    page's discounts.
+  - **Script:** `lading-estimate.sh` (bash, AWS CLI v2, jq) creates the
+    estimate in the reader's own account. It posts the lines in batches of
+    25, waits for AWS to price them, and prints AWS's figure beside lading's.
+    `--after-discounts` adds a second estimate at the account's rates;
+    `--delete` removes each estimate after reading it.
+  - **Page:** the Export section shows the BCM figure and every usage line,
+    shows the script itself, and offers it for download.
 
 ### Changed
 

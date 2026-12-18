@@ -9,9 +9,12 @@ import examplesJson from '../../../presets/examples.json';
 import indexJson from '../../../presets/index.json';
 import rateJson from '../../../rates/us-east-1.json';
 import spotJson from '../../../rates/spot.json';
+import bcmJson from '../../../rates/bcm-mapping.json';
 
 export const rateFile = rateJson as unknown as RateFile;
 export const spotFile = spotJson as unknown as SpotFile;
+/** The BCM mapping check's results (#42): which usage lines the in-console estimate may use. */
+export const bcmMapping = bcmJson as unknown as { lines: Record<string, { serviceCode: string; usageType: string; operation: string; ok: boolean } | undefined> };
 export const rates = s3Rates(rateFile);
 export const spot = spotSnapshot(spotFile);
 export const RESOURCES = resources(rateFile, spotFile);

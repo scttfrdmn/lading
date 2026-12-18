@@ -23,7 +23,7 @@ import { RC_RESULTS_HTML, rcPage, redrawRc, renderRc } from './recompute.ts';
 import { fromParams, toParams, type UrlState } from './url.ts';
 import { contentSections } from './assumptions.ts';
 import { fromSettings, settingsJson, toSettings } from './settings.ts';
-import { EXPORT_GROUPS, EXPORT_RESULTS_HTML, exportDownload, printSheet, renderExport } from './export.ts';
+import { EXPORT_GROUPS, EXPORT_RESULTS_HTML, exportDownload, printSheet, renderExport, scriptDownload } from './export.ts';
 import { calcLinksHtml } from './calclinks.ts';
 import { billByYearCsv, billCsv, billInputs, billJson, type BillMeta } from './bill.ts';
 import { SETTINGS_HTML, reportHtml } from './settingsview.ts';
@@ -406,6 +406,7 @@ export function mountStorage(app: HTMLElement): void {
   $('form-export').addEventListener('input', render);
   $('form-export').addEventListener('submit', (e) => e.preventDefault());
   $('ex-download').addEventListener('click', () => exportDownload());
+  $('ex-script').addEventListener('click', () => scriptDownload());
   $('ex-print').addEventListener('click', printSheet);
   $('bill-csv').addEventListener('click', () => bill('csv'));
   $('bill-year').addEventListener('click', () => bill('year'));

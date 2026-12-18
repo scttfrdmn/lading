@@ -24,8 +24,11 @@ import {
   ESTIMATE_FORMAT,
   EXPORT_APPROACHES,
   estimateFile,
+  confirmedTriples,
   portfolioEstimate,
+  presetBcm,
   presetEstimate,
+  type BcmEstimate,
   type CalcEstimate,
   type Case,
   type EstimateFile,
@@ -73,6 +76,7 @@ export function buildEstimate(values: Record<string, string | boolean | undefine
   const approach = pick<ExportApproach>(values['approach'] as string | undefined, EXPORT_APPROACHES, 'approach');
   const month = values['month'] === undefined ? undefined : Number(values['month']);
   let calc: CalcEstimate;
+  let bcm: BcmEstimate | undefined;
   if (typeof values['portfolio'] === 'string') {
     const rows = values['portfolio'].split(',').map((r) => {
       const [id, labs] = r.split(':');
@@ -84,9 +88,12 @@ export function buildEstimate(values: Record<string, string | boolean | undefine
   } else {
     const shape = pick<Shape>(values['shape'] as string | undefined, ['run-rate', 'by-year'], 'shape', 'run-rate');
     const c = pick<Case>(values['case'] as string | undefined, ['base', 'conservative'], 'case', 'base');
-    calc = presetEstimate(preset(String(values['preset'])), index, approach, shape, c, rates, { replica: Boolean(values['replica']), ...(month !== undefined ? { month } : {}) });
+    const opts = { replica: Boolean(values['replica']), ...(month !== undefined ? { month } : {}) };
+    calc = presetEstimate(preset(String(values['preset'])), index, approach, shape, c, rates, opts);
+    // The in-console part: a lab's run rate only (SPEC §6.3).
+    if (shape === 'run-rate') bcm = presetBcm(preset(String(values['preset'])), index, approach, c, rates, confirmedTriples(readRepo('rates/bcm-mapping.json')), opts);
   }
-  return estimateFile(calc, rates, localDate());
+  return estimateFile(calc, rates, localDate(), bcm);
 }
 
 /** The values to type, service by service: the manual entry sheet as text. */

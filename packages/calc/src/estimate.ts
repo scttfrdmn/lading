@@ -38,6 +38,7 @@ import {
 } from '@lading/model';
 import { calculatorCost, intCost, INT_MIN_OBJECT_GB, KB_GB, tiered, type Region, type S3Entry, type SizeUnit } from './calculator.ts';
 import { FORM_MAP, lineEntry, SECTIONS, type SectionId } from './form-map.ts';
+import type { BcmEstimate } from './bcm.ts';
 
 export const ESTIMATE_FORMAT = 'lading-estimate';
 export const EXPORT_APPROACHES = ['std', 'it', 'cs'] as const;
@@ -112,6 +113,8 @@ export type EstimateFile = {
   /** Publication date of the S3 offer the figures use. */
   rateDate: string;
   calc: CalcEstimate;
+  /** The in-console workload estimate (SPEC §6.3): a lab's run rate only. */
+  bcm?: BcmEstimate;
 };
 
 // ---------------------------------------------------------------------------------------
@@ -530,9 +533,9 @@ function tidy<T>(x: T): T {
   return x;
 }
 
-/** lading-estimate.json with the calculator part. */
-export function estimateFile(calc: CalcEstimate, file: RateFile, made: string): EstimateFile {
+/** lading-estimate.json: the calculator part, and for a lab's run rate the in-console one. */
+export function estimateFile(calc: CalcEstimate, file: RateFile, made: string, bcm?: BcmEstimate): EstimateFile {
   const s3 = file.offers.find((o) => o.serviceCode === 'AmazonS3' && o.region === file.region);
-  return { format: ESTIMATE_FORMAT, version: 1, made, rateDate: s3?.publicationDate ?? '', calc: tidy(calc) };
+  return { format: ESTIMATE_FORMAT, version: 1, made, rateDate: s3?.publicationDate ?? '', calc: tidy(calc), ...(bcm ? { bcm: tidy(bcm) } : {}) };
 }
 
