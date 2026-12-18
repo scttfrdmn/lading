@@ -1,0 +1,246 @@
+{
+  "format": "lading-calc-links",
+  "version": 1,
+  "links": [
+    {
+      "preset": "general",
+      "approach": "std",
+      "url": "https://calculator.aws/#/estimate?id=7dc255c2b1e68de5d138c0ddc65f70c6364b48b7",
+      "inputs": "1gcd0cu-12f4mtk",
+      "monthly": 2304.09,
+      "expected": 2304.09,
+      "made": "2026-12-17",
+      "checked": "2026-12-17"
+    },
+    {
+      "preset": "general",
+      "approach": "it",
+      "url": "https://calculator.aws/#/estimate?id=9a2ec1309a76c4402eb08125e9767142fba28c08",
+      "inputs": "astzhz-19y5jqt",
+      "monthly": 486.04,
+      "expected": 486.04,
+      "made": "2026-12-17",
+      "checked": "2026-12-17"
+    },
+    {
+      "preset": "general",
+      "approach": "cs",
+      "url": "https://calculator.aws/#/estimate?id=98564e4ae3c0911047cbdd8def83295bd480c089",
+      "inputs": "19sf2eh-19y2atv",
+      "monthly": 421.93,
+      "expected": 421.93,
+      "made": "2026-12-17",
+      "checked": "2026-12-17"
+    },
+    {
+      "preset": "genomics",
+      "approach": "std",
+      "url": "https://calculator.aws/#/estimate?id=2dcb3ed9d4396a67c1b456a3f703ec988a725178",
+      "inputs": "1bw1kcr-1pp2otd",
+      "monthly": 5367.83,
+      "expected": 5367.83,
+      "made": "2026-12-17",
+      "checked": "2026-12-17"
+    },
+    {
+      "preset": "genomics",
+      "approach": "it",
+      "url": "https://calculator.aws/#/estimate?id=33ece02fccfdd75ed668bf87fc5a577343ed54f2",
+      "inputs": "19xplqn-w3ka6p",
+      "monthly": 1381.73,
+      "expected": 1381.73,
+      "made": "2026-12-17",
+      "checked": "2026-12-17"
+    },
+    {
+      "preset": "genomics",
+      "approach": "cs",
+      "url": "https://calculator.aws/#/estimate?id=77c0e4c67738f39b97be022f0e48b65acec7d3ca",
+      "inputs": "saafy8-19eixfe",
+      "monthly": 481.25,
+      "expected": 481.25,
+      "made": "2026-12-17",
+      "checked": "2026-12-17"
+    },
+    {
+      "preset": "cryoem",
+      "approach": "std",
+      "url": "https://calculator.aws/#/estimate?id=16d78d0f0d75eeca726f0f84f57911e7c9dac2c1",
+      "inputs": "sotpm3-x9xc85",
+      "monthly": 12713,
+      "expected": 12713,
+      "made": "2026-12-17",
+      "checked": "2026-12-17"
+    },
+    {
+      "preset": "cryoem",
+      "approach": "it",
+      "url": "https://calculator.aws/#/estimate?id=429ea492a7d47375a09c6687998f71fafb06bca0",
+      "inputs": "9q9t1i-86p8r0",
+      "monthly": 2732.29,
+      "expected": 2732.29,
+      "made": "2026-12-17",
+      "checked": "2026-12-17"
+    },
+    {
+      "preset": "cryoem",
+      "approach": "cs",
+      "url": "https://calculator.aws/#/estimate?id=c0d581a0729e822628f61ba69cb1e4ba808f988e",
+      "inputs": "ht7ner-xu30wl",
+      "monthly": 589.86,
+      "expected": 589.86,
+      "made": "2026-12-17",
+      "checked": "2026-12-17"
+    },
+    {
+      "preset": "imaging",
+      "approach": "std",
+      "url": "https://calculator.aws/#/estimate?id=26dab7017ae84046b4c7c308e916513daac7e75a",
+      "inputs": "q781wh-1ouri8f",
+      "monthly": 4578.65,
+      "expected": 4578.65,
+      "made": "2026-12-17",
+      "checked": "2026-12-17"
+    },
+    {
+      "preset": "imaging",
+      "approach": "it",
+      "url": "https://calculator.aws/#/estimate?id=e0948a22e5aa8fce67a115628c532f48322b3d52",
+      "inputs": "u82t2k-1pezt6y",
+      "monthly": 1586.52,
+      "expected": 1586.52,
+      "made": "2026-12-17",
+      "checked": "2026-12-17"
+    },
+    {
+      "preset": "imaging",
+      "approach": "cs",
+      "url": "https://calculator.aws/#/estimate?id=bfe07543e454332a0b109cfb2b23cfbede2b1c90",
+      "inputs": "1uolefy-x2wxk4",
+      "monthly": 314.55,
+      "expected": 314.55,
+      "made": "2026-12-17",
+      "checked": "2026-12-17"
+    },
+    {
+      "preset": "climate",
+      "approach": "std",
+      "url": "https://calculator.aws/#/estimate?id=931dd34dd6b0b05a1c02d40b45117ad7db00cce9",
+      "inputs": "hpjqj7-f9fgf9",
+      "monthly": 7755.8,
+      "expected": 7755.8,
+      "made": "2026-12-17",
+      "checked": "2026-12-17"
+    },
+    {
+      "preset": "climate",
+      "approach": "it",
+      "url": "https://calculator.aws/#/estimate?id=9bc11afe7db4cc5b12f682345d4d97d0efc7f77c",
+      "inputs": "1ai1ckc-13r2iwm",
+      "monthly": 3040.71,
+      "expected": 3040.71,
+      "made": "2026-12-17",
+      "checked": "2026-12-17"
+    },
+    {
+      "preset": "climate",
+      "approach": "cs",
+      "url": "https://calculator.aws/#/estimate?id=a9bd071cc7cb346831faef42dc482c89c61f0a5c",
+      "inputs": "1n8kdcd-6w0atn",
+      "monthly": 1139.41,
+      "expected": 1139.41,
+      "made": "2026-12-17",
+      "checked": "2026-12-17"
+    },
+    {
+      "preset": "md",
+      "approach": "std",
+      "url": "https://calculator.aws/#/estimate?id=e98bcf5636d877f52ec9f40d39ec096edb82225a",
+      "inputs": "1aok6y3-1v95r4t",
+      "monthly": 2213.95,
+      "expected": 2213.95,
+      "made": "2026-12-17",
+      "checked": "2026-12-17"
+    },
+    {
+      "preset": "md",
+      "approach": "it",
+      "url": "https://calculator.aws/#/estimate?id=6ff2560f4b177f31351fad248eea60e199d396de",
+      "inputs": "1meqija-hmcqew",
+      "monthly": 458.22,
+      "expected": 458.22,
+      "made": "2026-12-17",
+      "checked": "2026-12-17"
+    },
+    {
+      "preset": "md",
+      "approach": "cs",
+      "url": "https://calculator.aws/#/estimate?id=81f6642dd78e6aa7a3bea5c325786a3a15b4dbeb",
+      "inputs": "em63ew-13qc59u",
+      "monthly": 153.06,
+      "expected": 153.06,
+      "made": "2026-12-17",
+      "checked": "2026-12-17"
+    },
+    {
+      "preset": "ml",
+      "approach": "std",
+      "url": "https://calculator.aws/#/estimate?id=745c5bc5c851af0c81b59f20f024b0ed78fbfea0",
+      "inputs": "y27r7c-1pjxezq",
+      "monthly": 2570.04,
+      "expected": 2570.04,
+      "made": "2026-12-17",
+      "checked": "2026-12-17"
+    },
+    {
+      "preset": "ml",
+      "approach": "it",
+      "url": "https://calculator.aws/#/estimate?id=2bf5bfd4426b75cb0a4654713a7a493ef18f7d8e",
+      "inputs": "ufoh9u-ncf0dc",
+      "monthly": 2570.04,
+      "expected": 2570.04,
+      "made": "2026-12-17",
+      "checked": "2026-12-17"
+    },
+    {
+      "preset": "ml",
+      "approach": "cs",
+      "url": "https://calculator.aws/#/estimate?id=a70f9d24626a4b9ee22ffa54ffb4e29d7937f08b",
+      "inputs": "t8j21n-1xqpgjt",
+      "monthly": 2401.02,
+      "expected": 2401.02,
+      "made": "2026-12-17",
+      "checked": "2026-12-17"
+    },
+    {
+      "preset": "sensor",
+      "approach": "std",
+      "url": "https://calculator.aws/#/estimate?id=f3c3c4c7cff186874a9977f0a7996075ee76a774",
+      "inputs": "b677n6-s1bcsg",
+      "monthly": 953.48,
+      "expected": 953.48,
+      "made": "2026-12-17",
+      "checked": "2026-12-17"
+    },
+    {
+      "preset": "sensor",
+      "approach": "it",
+      "url": "https://calculator.aws/#/estimate?id=66b80018fa7e60d714db42418480b7bae0ffb5d5",
+      "inputs": "1vxbxdc-5rt31i",
+      "monthly": 953.48,
+      "expected": 953.48,
+      "made": "2026-12-17",
+      "checked": "2026-12-17"
+    },
+    {
+      "preset": "sensor",
+      "approach": "cs",
+      "url": "https://calculator.aws/#/estimate?id=1b4fb6eeff0441b0081ffe654b7781c72adc4273",
+      "inputs": "1jw5ai6-1dwlg6k",
+      "monthly": 19.47,
+      "expected": 19.47,
+      "made": "2026-12-17",
+      "checked": "2026-12-17"
+    }
+  ]
+}

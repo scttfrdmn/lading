@@ -296,6 +296,19 @@ All notable changes to this project are documented here. The format follows
   - **JSON:** the same rows, with each approach's total.
 
   The rows add up to the totals in the bars.
+- "Open in AWS Pricing Calculator" beside the summary sentence (#40).
+  - **Links:** for each preset as it opens, one pre-built calculator.aws
+    estimate per approach, at the run rate and base case: 24 links in
+    `site/calc-links.json`.
+  - **Matching:** a link shows only when the page's own estimate would type
+    the same values. Otherwise the line points to the export.
+  - **Tool:** `npm run calc:links` (`tools/calc-aws/links.ts`) checks the
+    links, and with `--write` makes the ones that need it. It re-makes a link
+    only when its inputs or its expected figure change, because a shared
+    estimate keeps the prices of the day it was saved.
+  - **Rates workflow:** after a rate change it runs the tool and adds the
+    file to its pull request. If the run fails, the old links stay and an
+    issue is opened.
 
 ### Changed
 

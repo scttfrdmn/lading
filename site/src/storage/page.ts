@@ -24,6 +24,7 @@ import { fromParams, toParams, type UrlState } from './url.ts';
 import { contentSections } from './assumptions.ts';
 import { fromSettings, settingsJson, toSettings } from './settings.ts';
 import { EXPORT_GROUPS, EXPORT_RESULTS_HTML, exportDownload, printSheet, renderExport } from './export.ts';
+import { calcLinksHtml } from './calclinks.ts';
 import { billByYearCsv, billCsv, billInputs, billJson, type BillMeta } from './bill.ts';
 import { SETTINGS_HTML, reportHtml } from './settingsview.ts';
 
@@ -191,6 +192,7 @@ function render(): void {
   const r = mcOptions(state.fixed).discountRate ?? 0;
   const oat = oneAtATime(s, rates, r);
   current = { ...lab, s, oat, env: envelope(s, rates, r, oat) };
+  $('lab-calc').innerHTML = calcLinksHtml(state.preset, s);
   renderFixed(state.fixed, current);
   renderRc(state.rc);
   across();
