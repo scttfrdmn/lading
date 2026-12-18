@@ -32,8 +32,7 @@
     "rates:reference": "tsx tools/refresh-rates.ts --as-of 2026-10-15 --ec2-as-of 2026-10-12 --out rates/reference/us-east-1.json",
     "rates:report": "tsx tools/rates-report.ts",
     "calc:map": "tsx tools/calc-aws/map-forms.ts",
-    "calc:links": "tsx tools/calc-aws/links.ts",
-    "bcm:map": "tsx tools/bcm-map.ts"
+    "calc:links": "tsx tools/calc-aws/links.ts"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
