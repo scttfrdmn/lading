@@ -315,6 +315,12 @@ All notable changes to this project are documented here. The format follows
   writes the run to `results/`, saving after each estimate.
   `results/2026-12-17-reconciliation-calc.json` holds 74 of the 96: every
   one within 0.0017% of the figure lading expected.
+- Bill lines → model inputs (#50). `packages/model` gains
+  `classifyUsage()`, which gives each S3 bill line its role (storage by
+  class, PUT, GET, transition, retrieval, monitoring, transfer between
+  Regions, or other). It reads the Region off the usage-type prefix and uses
+  the names in the rate file. `DETERMINES` and `NOT_IN_BILL` say which
+  inputs a bill can fit or bound, and which stay at preset values.
 
 ### Changed
 
