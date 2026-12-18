@@ -91,7 +91,7 @@ export function s3Table(): string {
       'Requests',
       `${tok['putStd*1000']} per 1,000 uploads to Standard, ${tok['putIt*1000']} to Intelligent-Tiering; ${tok['putGir*1000']} per 1,000 to Glacier Instant Retrieval; ${tok['toDa*1000']} per 1,000 lifecycle transitions to Deep Archive; ${tok['getStd*1000']} per 1,000 GETs`,
     ) +
-    wide('Second copy', `Deep Archive in US West (Oregon) ${tok['replicaDa']} per GB-month; inter-Region transfer ${tok['xfer']} per GB`) +
+    wide('Second copy', `Deep Archive in US West (Oregon) ${tok['replicaDa']} per GB-month, with each object’s 8 KB of overhead at US West (Oregon) Standard, ${tok['replicaStd']}; inter-Region transfer ${tok['xfer']} per GB`) +
     wide('Source', `AWS Price List offers: ${offers}`) +
     `</tbody></table></div>`
   );

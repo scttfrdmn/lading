@@ -183,6 +183,19 @@ describe('cases and shapes', () => {
     expect(Math.abs(d['tiers'] ?? NaN)).toBeLessThan(0.01 * e.expected.monthly);
   });
 
+  it('Deep Archive’s per-object overhead is in the explorer, so it differs from the calculator by under a cent', () => {
+    const cases = [
+      ['ml', 'std'],
+      ['genomics', 'it'],
+      ['general', 'cs'],
+    ] as const;
+    for (const [id, a] of cases) {
+      const e = presetEstimate(presets.find((p) => p.id === id) as Preset, index, a, 'run-rate', 'base', file, { replica: true });
+      checkEstimate(e);
+      expect(Math.abs(e.differences.find((d) => d.id === 'overhead')?.monthly ?? NaN), `${id} ${a}`).toBeLessThan(0.01);
+    }
+  });
+
   it('re-warming that Archive Instant Access cannot hold yet stays out, and is itemized', () => {
     const p = { ...labParamsFromPage(genomics.lab), backlog: 0, ws: 0.6, wsReads: 12 };
     const e = labEstimate({ preset: 'x', approach: 'it', shape: 'run-rate', case: 'base', params: p, priceChange: 0, month: 4 }, file);

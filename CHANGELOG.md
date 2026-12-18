@@ -311,6 +311,16 @@ All notable changes to this project are documented here. The format follows
 - The list-price estimate says it is storage alone, on its bar, in the chart
   caption, in its math and in the methodology, so a reader does not expect
   file size to move it (#99).
+- The model charges Deep Archive's per-object overhead, as AWS bills it and
+  calculator.aws prices it: 32 KB at the Deep Archive rate and 8 KB at the
+  S3 Standard rate for every object there. That covers each chunk the archive
+  path holds in Deep Archive and each object in a second copy: each file
+  under Standard and Intelligent-Tiering, each chunk under the archive path.
+  On a second copy of 64 KB files the overhead costs 3.4 times the bytes
+  themselves, mostly the 8 KB at Standard.
+  Each charge is its own line in the math, and the calculator export's
+  overhead difference falls to under a cent. The golden suite runs with it
+  off, as the reference had it (#93).
 
 ### Fixed
 

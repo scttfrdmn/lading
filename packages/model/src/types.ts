@@ -40,6 +40,11 @@ export type S3Rates = {
   xfer: number;
   /** Deep Archive $/GB-month in the second copy's Region (the reference used `da`). */
   replicaDa: number;
+  /**
+   * S3 Standard $/GB-month in the second copy's Region, first tier: Deep Archive's
+   * per-object overhead there is billed partly at it (#93).
+   */
+  replicaStd: number;
   /** CargoShip archive chunk size, MB. Not a price. */
   chunkMB: number;
   /** Where each rate came from; line items carry it (SPEC §4.2, §6.2). Absent: lines carry none. */
