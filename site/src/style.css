@@ -197,3 +197,5 @@ ol.steps{padding-left:20px;display:flex;flex-direction:column;gap:4px;font-size:
   body.print-sheet #export .bench{display:block}
   .sheet-t tr,.sheet-t caption{break-inside:avoid}
 }
+/* From your bill (#51): a block with nothing to show yet stays out of the column. */
+.block[hidden]{display:none}

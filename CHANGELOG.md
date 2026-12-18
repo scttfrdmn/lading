@@ -321,6 +321,21 @@ All notable changes to this project are documented here. The format follows
   Regions, or other). It reads the Region off the usage-type prefix and uses
   the names in the rate file. `DETERMINES` and `NOT_IN_BILL` say which
   inputs a bill can fit or bound, and which stay at preset values.
+- Billing files read in the browser (#51). A new package, `packages/billing`,
+  reads three formats: Cost Explorer's CSV grouped by usage type (cost, and
+  usage quantity as a second download), Data Exports (CUR 2.0) as CSV, gzip
+  or Parquet (legacy CUR column names too), and the eCSV monthly report. The
+  Bills page no longer downloads the eCSV (since 2025-11-01, per AWS's
+  guide). Every format parses to one normalized monthly series {month,
+  charge, service, usage type, operation, quantity, unit, cost}, and each
+  refused file is reported with the reason. Only the columns the series
+  needs are read: other CSV fields are never built into strings, and other
+  Parquet columns are never decoded, so account IDs, ARNs, bucket names,
+  resource IDs and tag values are dropped at parse. A remaining value that
+  looks like an identifier is withheld, and a 12-digit run in a file name is
+  masked. Parsing runs in a worker. The page's new "From your bill" section
+  shows the files read, what was left out, and S3 by month. The synthetic
+  fixtures in `fixtures/billing/` come from a model run (`npm run bills`).
 
 ### Changed
 
