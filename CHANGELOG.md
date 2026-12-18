@@ -334,9 +334,25 @@ All notable changes to this project are documented here. The format follows
     `--delete` removes each estimate after reading it.
   - **Page:** the Export section shows the BCM figure and every usage line,
     shows the script itself, and offers it for download.
+- Reconciliation records (#46): `tools/reconcile.ts` writes dated raw
+  output to `results/`.
+  - **`calc`:** fills each preset × {std, it, cs} × {run rate, by year} ×
+    {base, conservative} into calculator.aws at a person's pace, without
+    sharing, and reads each back.
+  - **`bcm`:** runs `lading-estimate.sh --delete` for each preset × {std,
+    it, cs} at the default month.
+
+  Each run is saved as it finishes. A run already in the day's file is
+  skipped, so an interrupted pass picks up where it stopped.
 
 ### Changed
 
+- `bcm:map` puts all its checks in one workload estimate and reads each
+  line's own cost. BCM allows an account 50 workload estimates a month and
+  does not give one back when it is deleted (measured, #42). BCM prices the
+  lines of one estimate apart, so the check is unchanged and costs one of
+  the 50 instead of 37. The page and `lading-estimate.sh` mention the limit
+  (#46).
 - Intelligent-Tiering PUTs are priced from their own line (`putIt`,
   `Requests-INT-Tier1`) and the second copy from Deep Archive in its own
   Region (`replicaDa`, us-west-2); both equal the rates the reference used,

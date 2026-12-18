@@ -14,6 +14,7 @@
 # `aws sts get-caller-identity` for each usage line. It is passed to the AWS CLI in a
 # temporary file that only you can read, removed on exit, and is never printed. Workload
 # estimates are free and stay in your account until you delete them (or with --delete).
+# An account may create 50 a month; deleting one does not give it back.
 #
 # lading is an independent project, not affiliated with AWS; AWS has not reviewed this
 # script or the estimates it makes.

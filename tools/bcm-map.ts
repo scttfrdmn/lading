@@ -1,10 +1,14 @@
 // Copyright 2026 Scott Friedman. Licensed under the Apache License, Version 2.0.
 /**
  * BCM mapping verification (SPEC §6.3, #42): before lading relies on a rate line's
- * (serviceCode, usageType, operation) triple in an in-console workload estimate, one
- * throwaway estimate per check prices the line alone at a round quantity. The tool then
- * compares totalCost with the cost from rates/us-east-1.json, records the triple, the
- * unit BCM states and the date in rates/bcm-mapping.json, and deletes the estimate.
+ * (serviceCode, usageType, operation) triple in an in-console workload estimate, a
+ * throwaway estimate prices the line at a round quantity. The tool compares each line's
+ * cost with the cost from rates/us-east-1.json, records the triple, the unit BCM states
+ * and the date in rates/bcm-mapping.json, and deletes the estimate.
+ *
+ * An account may create 50 workload estimates a month (Service Quotas L-8A5F08B3, not
+ * adjustable; deleting one does not give it back). BCM prices each line of an estimate
+ * on its own, so all the checks share one estimate: one of the 50 per run.
  *
  *   npm run bcm:map                 check every line and print the table
  *   npm run bcm:map -- --write      and write rates/bcm-mapping.json
@@ -118,23 +122,42 @@ const bcm = (op: string, ...args: string[]) => aws(['bcm-pricing-calculator', op
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 type Usage = { serviceCode: string; usageType: string; operation: string; key: string; amount: number };
-type Priced = { totalCost: number | null; status: string; items: { key?: string; cost?: number; status?: string; quantity?: { unit?: string }; location?: string }[]; errors: string[] };
+type Priced = { totalCost: number | null; status: string; cost: Map<string, number | null>; unit: Map<string, string | null>; location: Map<string, string | null>; errors: string[] };
+type Item = { id?: string; key?: string; cost?: number; status?: string; quantity?: { unit?: string }; location?: string };
 
-/** One throwaway workload estimate holding `usage`: create, post, wait, read, delete. */
+/**
+ * One throwaway workload estimate holding every line: create, post in batches of 25, wait,
+ * read each line's own cost, delete. BCM prices the lines of one estimate apart (measured
+ * 2026-12-17), so one estimate checks them all, which matters at 50 estimates a month.
+ */
 async function price(account: string, name: string, usage: Usage[]): Promise<Priced> {
   const { id } = bcm('create-workload-estimate', '--name', name, '--rate-type', 'BEFORE_DISCOUNTS') as { id: string };
   try {
-    const posted = bcm('batch-create-workload-estimate-usage', '--workload-estimate-id', id, '--usage', JSON.stringify(usage.map((u) => ({ ...u, usageAccountId: account })))) as {
-      errors?: { key?: string; errorCode?: string; errorMessage?: string }[];
-    };
-    const errors = (posted.errors ?? []).map((x) => mask(`${x.key}: ${x.errorCode} ${x.errorMessage ?? ''}`.trim()));
+    const keyOf = new Map<string, string>();
+    const errors: string[] = [];
+    for (let i = 0; i < usage.length; i += 25) {
+      const batch = usage.slice(i, i + 25).map((u) => ({ ...u, usageAccountId: account }));
+      const posted = bcm('batch-create-workload-estimate-usage', '--workload-estimate-id', id, '--usage', JSON.stringify(batch)) as { items?: Item[]; errors?: { key?: string; errorCode?: string; errorMessage?: string }[] };
+      for (const x of posted.items ?? []) if (x.id && x.key) keyOf.set(x.id, x.key);
+      errors.push(...(posted.errors ?? []).map((x) => mask(`${x.key}: ${x.errorCode} ${x.errorMessage ?? ''}`.trim())));
+    }
     let est = { status: 'UPDATING', totalCost: null as number | null };
     for (let i = 0; i < 60 && est.status === 'UPDATING'; i++) {
       await sleep(i ? 5000 : 3000);
       est = bcm('get-workload-estimate', '--identifier', id) as typeof est;
     }
-    const { items } = bcm('list-workload-estimate-usage', '--workload-estimate-id', id) as Priced;
-    return { totalCost: est.totalCost ?? null, status: est.status, items, errors };
+    const { items } = bcm('list-workload-estimate-usage', '--workload-estimate-id', id) as { items: Item[] };
+    const cost = new Map<string, number | null>(),
+      unit = new Map<string, string | null>(),
+      location = new Map<string, string | null>();
+    for (const x of items) {
+      const k = x.key ?? (x.id ? keyOf.get(x.id) : undefined);
+      if (!k) continue;
+      cost.set(k, x.status === 'VALID' ? (x.cost ?? null) : null);
+      unit.set(k, x.quantity?.unit ?? null);
+      location.set(k, x.location ?? null);
+    }
+    return { totalCost: est.totalCost ?? null, status: est.status, cost, unit, location, errors };
   } finally {
     bcm('delete-workload-estimate', '--identifier', id);
   }
@@ -154,6 +177,8 @@ function usageLines(usage: Usage[]): Map<string, number | null> {
   return new Map((r.lineItems ?? []).map((x) => [x.key, x.estimatedCost?.cost ?? null]));
 }
 
+/** A usage line's key: letters and digits, at most 10. */
+const keyFor = (k: string, i: number) => `${k.replace(/[^a-zA-Z0-9]/g, '').slice(0, 8)}${i}`;
 const fmt = (v: number | null) => (v === null ? '—' : v.toLocaleString('en-US', { maximumFractionDigits: 6 }));
 
 async function main(): Promise<void> {
@@ -171,45 +196,35 @@ async function main(): Promise<void> {
     for (const k of S3_RATE_KEYS) {
       const l = file.s3[k];
       if (!l) continue;
-      quantitiesFor(l).forEach((amount, i) => all.push({ serviceCode: l.serviceCode, usageType: l.usageType, operation: l.operation, key: `${k.replace(/[^a-zA-Z0-9]/g, '').slice(0, 8)}${i}`, amount }));
+      quantitiesFor(l).forEach((amount, i) => all.push({ serviceCode: l.serviceCode, usageType: l.usageType, operation: l.operation, key: keyFor(k, i), amount }));
     }
+    // Are tiers computed across lines of one estimate, or per line? Two 40,000 GB-Mo Standard lines.
+    const std = file.s3.std;
+    const half = 40_000;
+    const pool = [0, 1].map((i) => ({ serviceCode: std.serviceCode, usageType: std.usageType, operation: std.operation, key: `pool${i}`, amount: half }));
     const cross = usageLines(all);
+    const r = await price(account, `${PREFIX}${day}`, [...all, ...pool]);
+    console.log(`one workload estimate, ${all.length + pool.length} lines: ${r.status}, totalCost ${fmt(r.totalCost)}${r.errors.length ? `; ${r.errors.join('; ')}` : ''}`);
     for (const k of S3_RATE_KEYS) {
       const l = file.s3[k];
       if (!l) continue;
-      const checks: Check[] = [];
-      let unit: string | null = null,
-        location: string | null = null;
-      for (const [i, amount] of quantitiesFor(l).entries()) {
-        const key = `${k.replace(/[^a-zA-Z0-9]/g, '').slice(0, 8)}${i}`;
-        const r = await price(account, `${PREFIX}${k}-${i}`, [{ serviceCode: l.serviceCode, usageType: l.usageType, operation: l.operation, key, amount }]);
-        const item = r.items[0];
-        unit ??= item?.quantity?.unit ?? null;
-        location ??= item?.location ?? null;
+      const checks: Check[] = quantitiesFor(l).map((amount, i) => {
+        const key = keyFor(k, i);
         const expected = bcmCost(l, amount);
-        checks.push({
-          amount,
-          cost: r.totalCost,
-          expected,
-          ...(l.tiers.length > 1 ? { graduated: graduatedCost(l, amount) } : {}),
-          usageLinesCost: cross.get(key) ?? null,
-          status: [r.status, ...r.errors].join('; '),
-        });
-        console.log(`${k.padEnd(11)} ${fmt(amount).padStart(9)} ${l.unit.padEnd(8)} BCM ${fmt(r.totalCost).padStart(10)}  expected ${fmt(expected).padStart(10)}  ${r.status}${r.errors.length ? ` ${r.errors.join('; ')}` : ''}`);
-      }
+        const cost = r.cost.get(key) ?? null;
+        console.log(`${k.padEnd(11)} ${fmt(amount).padStart(9)} ${l.unit.padEnd(8)} BCM ${fmt(cost).padStart(10)}  expected ${fmt(expected).padStart(10)}`);
+        return { amount, cost, expected, ...(l.tiers.length > 1 ? { graduated: graduatedCost(l, amount) } : {}), usageLinesCost: cross.get(key) ?? null, status: cost === null ? 'not priced' : 'VALID' };
+      });
       // Confirmed by the workload estimate, which the export uses; the cross-check is recorded beside it.
       const ok = checks.every((c) => matches(c.cost, c.expected));
       if (!ok) failed++;
-      lines[k] = { serviceCode: l.serviceCode, usageType: l.usageType, operation: l.operation, unit, location, checks, ok };
+      const k0 = keyFor(k, 0);
+      lines[k] = { serviceCode: l.serviceCode, usageType: l.usageType, operation: l.operation, unit: r.unit.get(k0) ?? null, location: r.location.get(k0) ?? null, checks, ok };
     }
-    // Are tiers computed across lines of one estimate, or per line?
-    const std = file.s3.std;
-    const half = 40_000;
-    const two = await price(account, `${PREFIX}pooled`, [0, 1].map((i) => ({ serviceCode: std.serviceCode, usageType: std.usageType, operation: std.operation, key: `pool${i}`, amount: half })));
-    const pooled = bcmCost(std, 2 * half),
-      apart = 2 * bcmCost(std, half);
-    measured['pooling'] =
-      matches(two.totalCost, pooled) ? `pooled: two ${fmt(half)} GB-Mo Standard lines in one estimate cost ${fmt(two.totalCost)}, the price of ${fmt(2 * half)}` : matches(two.totalCost, apart) ? `per line: two ${fmt(half)} GB-Mo Standard lines in one estimate cost ${fmt(two.totalCost)}, each priced alone` : `neither: two ${fmt(half)} GB-Mo Standard lines cost ${fmt(two.totalCost)}`;
+    const each = pool.map((u) => r.cost.get(u.key) ?? null);
+    measured['pooling'] = each.every((c) => matches(c, bcmCost(std, half)))
+      ? `per line: two ${fmt(half)} GB-Mo Standard lines in one estimate cost ${each.map(fmt).join(' and ')}, each priced alone`
+      : `not per line: two ${fmt(half)} GB-Mo Standard lines in one estimate cost ${each.map(fmt).join(' and ')}`;
     console.log(measured['pooling']);
     const tiered = Object.values(lines).filter((l) => l.checks.length > 1);
     measured['tiers'] = tiered.every((l) => l.ok)

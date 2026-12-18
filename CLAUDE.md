@@ -92,6 +92,7 @@ npx lading-calc --preset genomics --approach it [--shape by-year] [--case conser
                             # fill calculator.aws at a person's pace and read it back; --share publishes a link
 npm run calc:map            # compare the live calculator.aws S3 form with the form map (--write records it)
 npm run calc:links          # check the site's 24 pre-built calculator.aws links (--write re-makes the ones that moved, and shares them)
+npx tsx tools/reconcile.ts calc|bcm   # SPEC §8 reconciliations → results/DATE-reconciliation-{calc,bcm}.json (bcm uses one of the 50 monthly workload estimates per run)
 npm run bcm:map             # price each rate line in a throwaway BCM workload estimate, delete it (--write → rates/bcm-mapping.json)
 ```
 
