@@ -330,7 +330,8 @@ function group(run: LabResult, p: LabParams, a: ExportApproach, months: readonly
     main.da = { gb: r6(Q('cs.da.storage')), objectSize: CARGOSHIP_CHUNK_MB, objectUnit: 'MB', retrievalGB: r6(Q('cs.da.retrieval')) };
   }
   if (replica) {
-    main.transferGB = r6(Q(`${a}.replica.transfer`));
+    // calculator.aws refuses a decimal transfer amount (form map: transfer-whole, #116).
+    main.transferGB = Math.round(Q(`${a}.replica.transfer`));
     replica.da = { gb: r6(Q(`${a}.replica.storage`)), ...(a === 'cs' ? { objectSize: CARGOSHIP_CHUNK_MB, objectUnit: 'MB' as const } : objectSize(p.objKB)), retrievalGB: 0 };
   }
   d.tiers = tierCalc - tierList;

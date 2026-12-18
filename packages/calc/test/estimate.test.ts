@@ -215,6 +215,18 @@ describe('cases and shapes', () => {
       }
   });
 
+  it('the transfer to the second Region is typed in whole GB, which is all the calculator takes', () => {
+    for (const preset of presets)
+      for (const a of EXPORT_APPROACHES)
+        for (const shape of ['run-rate', 'by-year'] as const) {
+          const e = presetEstimate(preset, index, a, shape, 'base', file, { replica: true });
+          checkEstimate(e);
+          const typed = e.groups.flatMap((g) => g.services.flatMap((s) => s.values.filter((v) => v.section === 'dataTransfer' && v.field === 'Enter Amount Enter amount')));
+          expect(typed.length, `${preset.id} ${a} ${shape}`).toBeGreaterThan(0);
+          for (const v of typed) expect(v.value, `${preset.id} ${a} ${shape}`).toMatch(/^\d+$/);
+        }
+  });
+
   it('the portfolio has a group per row and shows the pooled tiers as a difference', () => {
     const rows = ['general', 'genomics', 'climate'].map((id, i) => ({ id, labs: i + 1, params: labParamsFromPage((presets.find((p) => p.id === id) as Preset).lab) }));
     const e = portfolioEstimate({ rows, approach: 'std', priceChange: 0 }, file);

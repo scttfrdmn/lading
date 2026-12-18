@@ -1074,6 +1074,12 @@
       "effect": "lading rounds counts before entering them"
     },
     {
+      "id": "transfer-whole",
+      "finding": "The Data Transfer amount must be a whole number of GB: a decimal is refused with 'Data Transfer cannot be in decimal.'",
+      "evidence": "nightly calc-smoke run 50304384649 on 2026-12-18 (#116): a std estimate with the second copy entered a decimal transfer amount and the form refused it",
+      "effect": "lading rounds the transfer to the nearest GB; the difference is in rounding"
+    },
+    {
       "id": "gb-decimals",
       "finding": "Storage GB keeps decimals, at least six.",
       "evidence": "1,234.567891 GB x 0.023 USD; total tier cost = 28.3951 USD",
