@@ -309,6 +309,12 @@ All notable changes to this project are documented here. The format follows
   - **Rates workflow:** after a rate change it runs the tool and adds the
     file to its pull request. If the run fails, the old links stay and an
     issue is opened.
+- Calculator reconciliation record (#46). `tools/reconcile.ts` fills each
+  preset × {std, it, cs} × {run rate, by year} × {base, conservative} into
+  calculator.aws at a person's pace, without sharing. It reads each back and
+  writes the run to `results/`, saving after each estimate.
+  `results/2026-12-17-reconciliation-calc.json` holds 74 of the 96: every
+  one within 0.0017% of the figure lading expected.
 
 ### Changed
 

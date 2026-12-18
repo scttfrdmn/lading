@@ -70,7 +70,7 @@ tools/calc-aws/     Playwright: calculator.aws filler and form mapper, `lading-c
 reference/          the v3 artifact, unchanged (test oracle; no header added)
 fixtures/golden/    generated from reference/ by make-golden.ts
 presets/            domain presets with {lax, base, conservative} ranges and source
-rates/              us-east-1.json (Price List), reference/us-east-1.json (pinned), spot.json (dated), bcm-mapping.json
+rates/              us-east-1.json (Price List), reference/us-east-1.json (pinned), spot.json (dated)
 results/            dated raw run output, e.g. YYYY-MM-DD-reconciliation-calc.json
 .github/workflows/  ci.yml, pages.yml, later rates.yml and calc-smoke.yml
 ```
@@ -91,6 +91,7 @@ npm run rates:reference     # the reference's rates, rebuilt from the offers in 
 npx lading-calc --preset genomics --approach it [--shape by-year] [--case conservative] [--replica] [--dry-run] [--share]
                             # fill calculator.aws at a person's pace and read it back; --share publishes a link
 npm run calc:map            # compare the live calculator.aws S3 form with the form map (--write records it)
+npx tsx tools/reconcile.ts  # fill every preset × approach × shape × case into calculator.aws and record the read-back (results/)
 npm run calc:links          # check the site's 24 pre-built calculator.aws links (--write re-makes the ones that moved, and shares them)
 ```
 
