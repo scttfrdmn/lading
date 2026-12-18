@@ -1,0 +1,2306 @@
+{
+  "date": "2026-12-17",
+  "kind": "calc",
+  "rateDate": "2026-12-14T23:07:27Z",
+  "tolerance": 0.01,
+  "runs": [
+    {
+      "id": "general:std:run-rate:base",
+      "preset": "general",
+      "approach": "std",
+      "shape": "run-rate",
+      "case": "base",
+      "model": {
+        "monthly": 2304.087381,
+        "twelveMonths": 27649.048576
+      },
+      "expected": {
+        "monthly": 2304.09,
+        "twelveMonths": 27649.08
+      },
+      "readBack": {
+        "monthly": 2304.09,
+        "twelveMonths": 27649.08
+      },
+      "differences": {
+        "discount": 0,
+        "priceChange": 0,
+        "notEntered": 0,
+        "tiers": 0,
+        "shares": 0,
+        "transfer": 0,
+        "overhead": 0,
+        "rounding": 0.002619
+      },
+      "off": 0,
+      "pass": true
+    },
+    {
+      "id": "general:std:run-rate:conservative",
+      "preset": "general",
+      "approach": "std",
+      "shape": "run-rate",
+      "case": "conservative",
+      "model": {
+        "monthly": 3272.8008,
+        "twelveMonths": 39273.609599
+      },
+      "expected": {
+        "monthly": 3636.94,
+        "twelveMonths": 43643.28
+      },
+      "readBack": {
+        "monthly": 3636.94,
+        "twelveMonths": 43643.28
+      },
+      "differences": {
+        "discount": 0,
+        "priceChange": 364.142638,
+        "notEntered": 0,
+        "tiers": 0,
+        "shares": 0,
+        "transfer": 0,
+        "overhead": 0,
+        "rounding": -0.003438
+      },
+      "off": 0,
+      "pass": true
+    },
+    {
+      "id": "general:std:by-year:base",
+      "preset": "general",
+      "approach": "std",
+      "shape": "by-year",
+      "case": "base",
+      "model": {
+        "monthly": 5920.436907,
+        "twelveMonths": 71045.24288
+      },
+      "expected": {
+        "monthly": 5922.56,
+        "twelveMonths": 71070.72
+      },
+      "readBack": {
+        "monthly": 5922.56,
+        "twelveMonths": 71070.72
+      },
+      "differences": {
+        "discount": 0,
+        "priceChange": 0,
+        "notEntered": 0,
+        "tiers": 2.133333,
+        "shares": 0,
+        "transfer": 0,
+        "overhead": 0,
+        "rounding": -0.01024
+      },
+      "off": 0,
+      "pass": true
+    },
+    {
+      "id": "general:std:by-year:conservative",
+      "preset": "general",
+      "approach": "std",
+      "shape": "by-year",
+      "case": "conservative",
+      "model": {
+        "monthly": 8220.179262,
+        "twelveMonths": 98642.15114
+      },
+      "expected": {
+        "monthly": 8851.97,
+        "twelveMonths": 106223.64
+      },
+      "readBack": {
+        "monthly": 8851.97,
+        "twelveMonths": 106223.64
+      },
+      "differences": {
+        "discount": 0,
+        "priceChange": 630.531156,
+        "notEntered": 0,
+        "tiers": 1.262906,
+        "shares": 0,
+        "transfer": 0,
+        "overhead": 0,
+        "rounding": -0.003323
+      },
+      "off": 0,
+      "pass": true
+    },
+    {
+      "id": "general:it:run-rate:base",
+      "preset": "general",
+      "approach": "it",
+      "shape": "run-rate",
+      "case": "base",
+      "model": {
+        "monthly": 488.340821,
+        "twelveMonths": 5860.089856
+      },
+      "expected": {
+        "monthly": 486.04,
+        "twelveMonths": 5832.48
+      },
+      "readBack": {
+        "monthly": 486.04,
+        "twelveMonths": 5832.48
+      },
+      "differences": {
+        "discount": 0,
+        "priceChange": 0,
+        "notEntered": 0,
+        "tiers": 0,
+        "shares": -2.304,
+        "transfer": 0,
+        "overhead": 0,
+        "rounding": 0.003179
+      },
+      "off": 0,
+      "pass": true
+    },
+    {
+      "id": "general:it:run-rate:conservative",
+      "preset": "general",
+      "approach": "it",
+      "shape": "run-rate",
+      "case": "conservative",
+      "model": {
+        "monthly": 756.57333,
+        "twelveMonths": 9078.879963
+      },
+      "expected": {
+        "monthly": 900.58,
+        "twelveMonths": 10806.96
+      },
+      "readBack": {
+        "monthly": 900.58,
+        "twelveMonths": 10806.96
+      },
+      "differences": {
+        "discount": 0,
+        "priceChange": 137.546092,
+        "notEntered": 0,
+        "tiers": 0,
+        "shares": 6.465117,
+        "transfer": 0,
+        "overhead": 0,
+        "rounding": -0.004539
+      },
+      "off": 0,
+      "pass": true
+    },
+    {
+      "id": "general:it:by-year:base",
+      "preset": "general",
+      "approach": "it",
+      "shape": "by-year",
+      "case": "base",
+      "model": {
+        "monthly": 1387.003733,
+        "twelveMonths": 16644.0448
+      },
+      "expected": {
+        "monthly": 1390.45,
+        "twelveMonths": 16685.4
+      },
+      "readBack": {
+        "monthly": 1390.45,
+        "twelveMonths": 16685.4
+      },
+      "differences": {
+        "discount": 0,
+        "priceChange": 0,
+        "notEntered": 0,
+        "tiers": 0,
+        "shares": 3.438933,
+        "transfer": 0,
+        "overhead": 0,
+        "rounding": 0.007333
+      },
+      "off": 0,
+      "pass": true
+    },
+    {
+      "id": "general:it:by-year:conservative",
+      "preset": "general",
+      "approach": "it",
+      "shape": "by-year",
+      "case": "conservative",
+      "model": {
+        "monthly": 2019.857407,
+        "twelveMonths": 24238.288884
+      },
+      "expected": {
+        "monthly": 2269.55,
+        "twelveMonths": 27234.6
+      },
+      "readBack": {
+        "monthly": 2269.55,
+        "twelveMonths": 27234.6
+      },
+      "differences": {
+        "discount": 0,
+        "priceChange": 241.340906,
+        "notEntered": 0,
+        "tiers": 0,
+        "shares": 8.354041,
+        "transfer": 0,
+        "overhead": 0,
+        "rounding": -0.002354
+      },
+      "off": 0,
+      "pass": true
+    },
+    {
+      "id": "general:cs:run-rate:base",
+      "preset": "general",
+      "approach": "cs",
+      "shape": "run-rate",
+      "case": "base",
+      "model": {
+        "monthly": 421.934763,
+        "twelveMonths": 5063.217152
+      },
+      "expected": {
+        "monthly": 421.93,
+        "twelveMonths": 5063.16
+      },
+      "readBack": {
+        "monthly": 421.93,
+        "twelveMonths": 5063.16
+      },
+      "differences": {
+        "discount": 0,
+        "priceChange": 0,
+        "notEntered": 0,
+        "tiers": 0,
+        "shares": 0,
+        "transfer": 0,
+        "overhead": 0,
+        "rounding": -0.004763
+      },
+      "off": 0,
+      "pass": true
+    },
+    {
+      "id": "general:cs:run-rate:conservative",
+      "preset": "general",
+      "approach": "cs",
+      "shape": "run-rate",
+      "case": "conservative",
+      "model": {
+        "monthly": 535.510983,
+        "twelveMonths": 6426.13179
+      },
+      "expected": {
+        "monthly": 682.79,
+        "twelveMonths": 8193.48
+      },
+      "readBack": {
+        "monthly": 682.79,
+        "twelveMonths": 8193.48
+      },
+      "differences": {
+        "discount": 0,
+        "priceChange": 147.282332,
+        "notEntered": 0,
+        "tiers": 0,
+        "shares": 0,
+        "transfer": 0,
+        "overhead": 0,
+        "rounding": -0.003314
+      },
+      "off": 0,
+      "pass": true
+    },
+    {
+      "id": "general:cs:by-year:base",
+      "preset": "general",
+      "approach": "cs",
+      "shape": "by-year",
+      "case": "base",
+      "model": {
+        "monthly": 1071.327147,
+        "twelveMonths": 12855.92576
+      },
+      "expected": {
+        "monthly": 1071.31,
+        "twelveMonths": 12855.72
+      },
+      "readBack": {
+        "monthly": 1071.31,
+        "twelveMonths": 12855.72
+      },
+      "differences": {
+        "discount": 0,
+        "priceChange": 0,
+        "notEntered": 0,
+        "tiers": 0,
+        "shares": 0,
+        "transfer": 0,
+        "overhead": 0,
+        "rounding": -0.017147
+      },
+      "off": 0,
+      "pass": true
+    },
+    {
+      "id": "general:cs:by-year:conservative",
+      "preset": "general",
+      "approach": "cs",
+      "shape": "by-year",
+      "case": "conservative",
+      "model": {
+        "monthly": 1375.538775,
+        "twelveMonths": 16506.465296
+      },
+      "expected": {
+        "monthly": 1630.41,
+        "twelveMonths": 19564.92
+      },
+      "readBack": {
+        "monthly": 1630.41,
+        "twelveMonths": 19564.92
+      },
+      "differences": {
+        "discount": 0,
+        "priceChange": 254.862582,
+        "notEntered": 0,
+        "tiers": 0,
+        "shares": 0,
+        "transfer": 0,
+        "overhead": 0,
+        "rounding": 0.008643
+      },
+      "off": 0,
+      "pass": true
+    },
+    {
+      "id": "genomics:std:run-rate:base",
+      "preset": "genomics",
+      "approach": "std",
+      "shape": "run-rate",
+      "case": "base",
+      "model": {
+        "monthly": 5367.825067,
+        "twelveMonths": 64413.9008
+      },
+      "expected": {
+        "monthly": 5367.83,
+        "twelveMonths": 64413.96
+      },
+      "readBack": {
+        "monthly": 5367.83,
+        "twelveMonths": 64413.96
+      },
+      "differences": {
+        "discount": 0,
+        "priceChange": 0,
+        "notEntered": 0,
+        "tiers": 0,
+        "shares": 0,
+        "transfer": 0,
+        "overhead": 0,
+        "rounding": 0.004933
+      },
+      "off": 0,
+      "pass": true
+    },
+    {
+      "id": "genomics:std:run-rate:conservative",
+      "preset": "genomics",
+      "approach": "std",
+      "shape": "run-rate",
+      "case": "conservative",
+      "model": {
+        "monthly": 7546.693788,
+        "twelveMonths": 90560.325458
+      },
+      "expected": {
+        "monthly": 7633.57,
+        "twelveMonths": 91602.84
+      },
+      "readBack": {
+        "monthly": 7633.56,
+        "twelveMonths": 91602.72
+      },
+      "differences": {
+        "discount": 0,
+        "priceChange": 86.871226,
+        "notEntered": 0,
+        "tiers": 0,
+        "shares": 0,
+        "transfer": 0,
+        "overhead": 0,
+        "rounding": 0.004986
+      },
+      "off": -0.000001,
+      "pass": true
+    },
+    {
+      "id": "genomics:std:by-year:base",
+      "preset": "genomics",
+      "approach": "std",
+      "shape": "by-year",
+      "case": "base",
+      "model": {
+        "monthly": 45230.208,
+        "twelveMonths": 542762.496
+      },
+      "expected": {
+        "monthly": 45230.22,
+        "twelveMonths": 542762.64
+      },
+      "readBack": {
+        "monthly": 45230.22,
+        "twelveMonths": 542762.64
+      },
+      "differences": {
+        "discount": 0,
+        "priceChange": 0,
+        "notEntered": 0,
+        "tiers": 0,
+        "shares": 0,
+        "transfer": 0,
+        "overhead": 0,
+        "rounding": 0.012
+      },
+      "off": 0,
+      "pass": true
+    },
+    {
+      "id": "genomics:std:by-year:conservative",
+      "preset": "genomics",
+      "approach": "std",
+      "shape": "by-year",
+      "case": "conservative",
+      "model": {
+        "monthly": 61152.038126,
+        "twelveMonths": 733824.457513
+      },
+      "expected": {
+        "monthly": 62015.39,
+        "twelveMonths": 744184.68
+      },
+      "readBack": {
+        "monthly": 62015.42,
+        "twelveMonths": 744185.04
+      },
+      "differences": {
+        "discount": 0,
+        "priceChange": 863.363659,
+        "notEntered": 0,
+        "tiers": 0,
+        "shares": 0,
+        "transfer": 0,
+        "overhead": 0,
+        "rounding": -0.011785
+      },
+      "off": 0,
+      "pass": true
+    },
+    {
+      "id": "genomics:it:run-rate:base",
+      "preset": "genomics",
+      "approach": "it",
+      "shape": "run-rate",
+      "case": "base",
+      "model": {
+        "monthly": 1377.082027,
+        "twelveMonths": 16524.98432
+      },
+      "expected": {
+        "monthly": 1381.73,
+        "twelveMonths": 16580.76
+      },
+      "readBack": {
+        "monthly": 1381.73,
+        "twelveMonths": 16580.76
+      },
+      "differences": {
+        "discount": 0,
+        "priceChange": 0,
+        "notEntered": 0,
+        "tiers": 0,
+        "shares": 4.64896,
+        "transfer": 0,
+        "overhead": 0,
+        "rounding": -0.000987
+      },
+      "off": 0,
+      "pass": true
+    },
+    {
+      "id": "genomics:it:run-rate:conservative",
+      "preset": "genomics",
+      "approach": "it",
+      "shape": "run-rate",
+      "case": "conservative",
+      "model": {
+        "monthly": 2137.366108,
+        "twelveMonths": 25648.393293
+      },
+      "expected": {
+        "monthly": 2274.58,
+        "twelveMonths": 27294.96
+      },
+      "readBack": {
+        "monthly": 2274.58,
+        "twelveMonths": 27294.96
+      },
+      "differences": {
+        "discount": 0,
+        "priceChange": 141.04803,
+        "notEntered": 0,
+        "tiers": 0,
+        "shares": -3.836901,
+        "transfer": 0,
+        "overhead": 0,
+        "rounding": 0.002763
+      },
+      "off": 0,
+      "pass": true
+    },
+    {
+      "id": "genomics:it:by-year:base",
+      "preset": "genomics",
+      "approach": "it",
+      "shape": "by-year",
+      "case": "base",
+      "model": {
+        "monthly": 11468.946489,
+        "twelveMonths": 137627.357867
+      },
+      "expected": {
+        "monthly": 11416.42,
+        "twelveMonths": 136997.04
+      },
+      "readBack": {
+        "monthly": 11416.42,
+        "twelveMonths": 136997.04
+      },
+      "differences": {
+        "discount": 0,
+        "priceChange": 0,
+        "notEntered": 0,
+        "tiers": 4.551111,
+        "shares": -57.055573,
+        "transfer": 0,
+        "overhead": 0,
+        "rounding": -0.022027
+      },
+      "off": 0,
+      "pass": true
+    },
+    {
+      "id": "genomics:it:by-year:conservative",
+      "preset": "genomics",
+      "approach": "it",
+      "shape": "by-year",
+      "case": "conservative",
+      "model": {
+        "monthly": 16380.558056,
+        "twelveMonths": 196566.696674
+      },
+      "expected": {
+        "monthly": 17577.05,
+        "twelveMonths": 210924.6
+      },
+      "readBack": {
+        "monthly": 17577.05,
+        "twelveMonths": 210924.6
+      },
+      "differences": {
+        "discount": 0,
+        "priceChange": 1293.613978,
+        "notEntered": 0,
+        "tiers": 5.02822,
+        "shares": -102.138502,
+        "transfer": 0,
+        "overhead": 0,
+        "rounding": -0.011752
+      },
+      "off": 0,
+      "pass": true
+    },
+    {
+      "id": "genomics:cs:run-rate:base",
+      "preset": "genomics",
+      "approach": "cs",
+      "shape": "run-rate",
+      "case": "base",
+      "model": {
+        "monthly": 481.25127,
+        "twelveMonths": 5775.015238
+      },
+      "expected": {
+        "monthly": 481.25,
+        "twelveMonths": 5775
+      },
+      "readBack": {
+        "monthly": 481.25,
+        "twelveMonths": 5775
+      },
+      "differences": {
+        "discount": 0,
+        "priceChange": 0,
+        "notEntered": 0,
+        "tiers": 0,
+        "shares": 0,
+        "transfer": 0,
+        "overhead": 0,
+        "rounding": -0.00127
+      },
+      "off": 0,
+      "pass": true
+    },
+    {
+      "id": "genomics:cs:run-rate:conservative",
+      "preset": "genomics",
+      "approach": "cs",
+      "shape": "run-rate",
+      "case": "conservative",
+      "model": {
+        "monthly": 748.267825,
+        "twelveMonths": 8979.213904
+      },
+      "expected": {
+        "monthly": 774.56,
+        "twelveMonths": 9294.72
+      },
+      "readBack": {
+        "monthly": 774.56,
+        "twelveMonths": 9294.72
+      },
+      "differences": {
+        "discount": 0,
+        "priceChange": 26.293364,
+        "notEntered": 0,
+        "tiers": 0,
+        "shares": 0,
+        "transfer": 0,
+        "overhead": 0,
+        "rounding": -0.00119
+      },
+      "off": 0,
+      "pass": true
+    },
+    {
+      "id": "genomics:cs:by-year:base",
+      "preset": "genomics",
+      "approach": "cs",
+      "shape": "by-year",
+      "case": "base",
+      "model": {
+        "monthly": 3416.533794,
+        "twelveMonths": 40998.405527
+      },
+      "expected": {
+        "monthly": 3416.54,
+        "twelveMonths": 40998.48
+      },
+      "readBack": {
+        "monthly": 3416.52,
+        "twelveMonths": 40998.24
+      },
+      "differences": {
+        "discount": 0,
+        "priceChange": 0,
+        "notEntered": 0,
+        "tiers": 0,
+        "shares": 0,
+        "transfer": 0,
+        "overhead": 0.000001,
+        "rounding": 0.006205
+      },
+      "off": -0.000006,
+      "pass": true
+    },
+    {
+      "id": "genomics:cs:by-year:conservative",
+      "preset": "genomics",
+      "approach": "cs",
+      "shape": "by-year",
+      "case": "conservative",
+      "model": {
+        "monthly": 4898.537853,
+        "twelveMonths": 58782.454237
+      },
+      "expected": {
+        "monthly": 5074.9,
+        "twelveMonths": 60898.8
+      },
+      "readBack": {
+        "monthly": 5074.9,
+        "twelveMonths": 60898.8
+      },
+      "differences": {
+        "discount": 0,
+        "priceChange": 176.346406,
+        "notEntered": 0,
+        "tiers": 0,
+        "shares": 0,
+        "transfer": 0,
+        "overhead": 0.000001,
+        "rounding": 0.01574
+      },
+      "off": 0,
+      "pass": true
+    },
+    {
+      "id": "cryoem:std:run-rate:base",
+      "preset": "cryoem",
+      "approach": "std",
+      "shape": "run-rate",
+      "case": "base",
+      "model": {
+        "monthly": 12713.002667,
+        "twelveMonths": 152556.032
+      },
+      "expected": {
+        "monthly": 12713,
+        "twelveMonths": 152556
+      },
+      "readBack": {
+        "monthly": 12713,
+        "twelveMonths": 152556
+      },
+      "differences": {
+        "discount": 0,
+        "priceChange": 0,
+        "notEntered": 0,
+        "tiers": 0,
+        "shares": 0,
+        "transfer": 0,
+        "overhead": 0,
+        "rounding": -0.002667
+      },
+      "off": 0,
+      "pass": true
+    },
+    {
+      "id": "cryoem:std:run-rate:conservative",
+      "preset": "cryoem",
+      "approach": "std",
+      "shape": "run-rate",
+      "case": "conservative",
+      "model": {
+        "monthly": 17281.17421,
+        "twelveMonths": 207374.090515
+      },
+      "expected": {
+        "monthly": 17375.37,
+        "twelveMonths": 208504.44
+      },
+      "readBack": {
+        "monthly": 17375.37,
+        "twelveMonths": 208504.44
+      },
+      "differences": {
+        "discount": 0,
+        "priceChange": 94.199863,
+        "notEntered": 0,
+        "tiers": 0,
+        "shares": 0,
+        "transfer": 0,
+        "overhead": 0,
+        "rounding": -0.004072
+      },
+      "off": 0,
+      "pass": true
+    },
+    {
+      "id": "cryoem:std:by-year:base",
+      "preset": "cryoem",
+      "approach": "std",
+      "shape": "by-year",
+      "case": "base",
+      "model": {
+        "monthly": 106429.525333,
+        "twelveMonths": 1277154.304
+      },
+      "expected": {
+        "monthly": 106429.52,
+        "twelveMonths": 1277154.24
+      },
+      "readBack": {
+        "monthly": 106429.52,
+        "twelveMonths": 1277154.24
+      },
+      "differences": {
+        "discount": 0,
+        "priceChange": 0,
+        "notEntered": 0,
+        "tiers": 0,
+        "shares": 0,
+        "transfer": 0,
+        "overhead": 0,
+        "rounding": -0.005333
+      },
+      "off": 0,
+      "pass": true
+    },
+    {
+      "id": "cryoem:std:by-year:conservative",
+      "preset": "cryoem",
+      "approach": "std",
+      "shape": "by-year",
+      "case": "conservative",
+      "model": {
+        "monthly": 141470.286261,
+        "twelveMonths": 1697643.435134
+      },
+      "expected": {
+        "monthly": 142475.71,
+        "twelveMonths": 1709708.52
+      },
+      "readBack": {
+        "monthly": 142475.71,
+        "twelveMonths": 1709708.52
+      },
+      "differences": {
+        "discount": 0,
+        "priceChange": 992.725271,
+        "notEntered": 0,
+        "tiers": 12.702425,
+        "shares": 0,
+        "transfer": 0,
+        "overhead": 0,
+        "rounding": -0.003957
+      },
+      "off": 0,
+      "pass": true
+    },
+    {
+      "id": "cryoem:it:run-rate:base",
+      "preset": "cryoem",
+      "approach": "it",
+      "shape": "run-rate",
+      "case": "base",
+      "model": {
+        "monthly": 2705.873067,
+        "twelveMonths": 32470.4768
+      },
+      "expected": {
+        "monthly": 2732.29,
+        "twelveMonths": 32787.48
+      },
+      "readBack": {
+        "monthly": 2732.29,
+        "twelveMonths": 32787.48
+      },
+      "differences": {
+        "discount": 0,
+        "priceChange": 0,
+        "notEntered": 0,
+        "tiers": 0,
+        "shares": 26.4192,
+        "transfer": 0,
+        "overhead": 0,
+        "rounding": -0.002267
+      },
+      "off": 0,
+      "pass": true
+    },
+    {
+      "id": "cryoem:it:run-rate:conservative",
+      "preset": "cryoem",
+      "approach": "it",
+      "shape": "run-rate",
+      "case": "conservative",
+      "model": {
+        "monthly": 3923.826718,
+        "twelveMonths": 47085.920618
+      },
+      "expected": {
+        "monthly": 4081.15,
+        "twelveMonths": 48973.8
+      },
+      "readBack": {
+        "monthly": 4081.15,
+        "twelveMonths": 48973.8
+      },
+      "differences": {
+        "discount": 0,
+        "priceChange": 133.49029,
+        "notEntered": 0,
+        "tiers": 0,
+        "shares": 23.82873,
+        "transfer": 0,
+        "overhead": 0,
+        "rounding": 0.004261
+      },
+      "off": 0,
+      "pass": true
+    },
+    {
+      "id": "cryoem:it:by-year:base",
+      "preset": "cryoem",
+      "approach": "it",
+      "shape": "by-year",
+      "case": "base",
+      "model": {
+        "monthly": 22157.470222,
+        "twelveMonths": 265889.642667
+      },
+      "expected": {
+        "monthly": 22083.05,
+        "twelveMonths": 264996.6
+      },
+      "readBack": {
+        "monthly": 22083.05,
+        "twelveMonths": 264996.6
+      },
+      "differences": {
+        "discount": 0,
+        "priceChange": 0,
+        "notEntered": 0,
+        "tiers": 13.511111,
+        "shares": -87.937067,
+        "transfer": 0,
+        "overhead": 0,
+        "rounding": 0.005733
+      },
+      "off": 0,
+      "pass": true
+    },
+    {
+      "id": "cryoem:it:by-year:conservative",
+      "preset": "cryoem",
+      "approach": "it",
+      "shape": "by-year",
+      "case": "conservative",
+      "model": {
+        "monthly": 30394.654729,
+        "twelveMonths": 364735.856748
+      },
+      "expected": {
+        "monthly": 31613.61,
+        "twelveMonths": 379363.32
+      },
+      "readBack": {
+        "monthly": 31613.61,
+        "twelveMonths": 379363.32
+      },
+      "differences": {
+        "discount": 0,
+        "priceChange": 1251.182388,
+        "notEntered": 0,
+        "tiers": 15.080933,
+        "shares": -47.292867,
+        "transfer": 0,
+        "overhead": 0,
+        "rounding": -0.015184
+      },
+      "off": 0,
+      "pass": true
+    },
+    {
+      "id": "cryoem:cs:run-rate:base",
+      "preset": "cryoem",
+      "approach": "cs",
+      "shape": "run-rate",
+      "case": "base",
+      "model": {
+        "monthly": 589.864164,
+        "twelveMonths": 7078.369963
+      },
+      "expected": {
+        "monthly": 589.86,
+        "twelveMonths": 7078.32
+      },
+      "readBack": {
+        "monthly": 589.86,
+        "twelveMonths": 7078.32
+      },
+      "differences": {
+        "discount": 0,
+        "priceChange": 0,
+        "notEntered": 0,
+        "tiers": 0,
+        "shares": 0,
+        "transfer": 0,
+        "overhead": 0,
+        "rounding": -0.004164
+      },
+      "off": 0,
+      "pass": true
+    },
+    {
+      "id": "cryoem:cs:run-rate:conservative",
+      "preset": "cryoem",
+      "approach": "cs",
+      "shape": "run-rate",
+      "case": "conservative",
+      "model": {
+        "monthly": 843.402555,
+        "twelveMonths": 10120.830661
+      },
+      "expected": {
+        "monthly": 883.98,
+        "twelveMonths": 10607.76
+      },
+      "readBack": {
+        "monthly": 883.98,
+        "twelveMonths": 10607.76
+      },
+      "differences": {
+        "discount": 0,
+        "priceChange": 40.581088,
+        "notEntered": 0,
+        "tiers": 0,
+        "shares": 0,
+        "transfer": 0,
+        "overhead": 0,
+        "rounding": -0.003643
+      },
+      "off": 0,
+      "pass": true
+    },
+    {
+      "id": "cryoem:cs:by-year:base",
+      "preset": "cryoem",
+      "approach": "cs",
+      "shape": "by-year",
+      "case": "base",
+      "model": {
+        "monthly": 4377.62106,
+        "twelveMonths": 52531.452718
+      },
+      "expected": {
+        "monthly": 4377.63,
+        "twelveMonths": 52531.56
+      },
+      "readBack": {
+        "monthly": 4377.63,
+        "twelveMonths": 52531.56
+      },
+      "differences": {
+        "discount": 0,
+        "priceChange": 0,
+        "notEntered": 0,
+        "tiers": 0,
+        "shares": 0,
+        "transfer": 0,
+        "overhead": 0.000001,
+        "rounding": 0.008939
+      },
+      "off": 0,
+      "pass": true
+    },
+    {
+      "id": "cryoem:cs:by-year:conservative",
+      "preset": "cryoem",
+      "approach": "cs",
+      "shape": "by-year",
+      "case": "conservative",
+      "model": {
+        "monthly": 5890.7855,
+        "twelveMonths": 70689.426001
+      },
+      "expected": {
+        "monthly": 6209.62,
+        "twelveMonths": 74515.44
+      },
+      "readBack": {
+        "monthly": 6209.62,
+        "twelveMonths": 74515.44
+      },
+      "differences": {
+        "discount": 0,
+        "priceChange": 318.846981,
+        "notEntered": 0,
+        "tiers": 0,
+        "shares": 0,
+        "transfer": 0,
+        "overhead": 0.000001,
+        "rounding": -0.012482
+      },
+      "off": 0,
+      "pass": true
+    },
+    {
+      "id": "imaging:std:run-rate:base",
+      "preset": "imaging",
+      "approach": "std",
+      "shape": "run-rate",
+      "case": "base",
+      "model": {
+        "monthly": 4578.645333,
+        "twelveMonths": 54943.744
+      },
+      "expected": {
+        "monthly": 4578.65,
+        "twelveMonths": 54943.8
+      },
+      "readBack": {
+        "monthly": 4578.65,
+        "twelveMonths": 54943.8
+      },
+      "differences": {
+        "discount": 0,
+        "priceChange": 0,
+        "notEntered": 0,
+        "tiers": 0,
+        "shares": 0,
+        "transfer": 0,
+        "overhead": 0,
+        "rounding": 0.004667
+      },
+      "off": 0,
+      "pass": true
+    },
+    {
+      "id": "imaging:std:run-rate:conservative",
+      "preset": "imaging",
+      "approach": "std",
+      "shape": "run-rate",
+      "case": "conservative",
+      "model": {
+        "monthly": 7104.920514,
+        "twelveMonths": 85259.046172
+      },
+      "expected": {
+        "monthly": 7990.74,
+        "twelveMonths": 95888.88
+      },
+      "readBack": {
+        "monthly": 7990.74,
+        "twelveMonths": 95888.88
+      },
+      "differences": {
+        "discount": 0,
+        "priceChange": 885.8189,
+        "notEntered": 0,
+        "tiers": 0,
+        "shares": 0,
+        "transfer": 0,
+        "overhead": 0,
+        "rounding": 0.000586
+      },
+      "off": 0,
+      "pass": true
+    },
+    {
+      "id": "imaging:std:by-year:base",
+      "preset": "imaging",
+      "approach": "std",
+      "shape": "by-year",
+      "case": "base",
+      "model": {
+        "monthly": 27973.205333,
+        "twelveMonths": 335678.464
+      },
+      "expected": {
+        "monthly": 27973.19,
+        "twelveMonths": 335678.28
+      },
+      "readBack": {
+        "monthly": 27973.19,
+        "twelveMonths": 335678.28
+      },
+      "differences": {
+        "discount": 0,
+        "priceChange": 0,
+        "notEntered": 0,
+        "tiers": 0,
+        "shares": 0,
+        "transfer": 0,
+        "overhead": 0,
+        "rounding": -0.015333
+      },
+      "off": 0,
+      "pass": true
+    },
+    {
+      "id": "imaging:std:by-year:conservative",
+      "preset": "imaging",
+      "approach": "std",
+      "shape": "by-year",
+      "case": "conservative",
+      "model": {
+        "monthly": 42060.931238,
+        "twelveMonths": 504731.174859
+      },
+      "expected": {
+        "monthly": 47275.84,
+        "twelveMonths": 567310.08
+      },
+      "readBack": {
+        "monthly": 47275.84,
+        "twelveMonths": 567310.08
+      },
+      "differences": {
+        "discount": 0,
+        "priceChange": 5214.900974,
+        "notEntered": 0,
+        "tiers": 0,
+        "shares": 0,
+        "transfer": 0,
+        "overhead": 0,
+        "rounding": 0.007788
+      },
+      "off": 0,
+      "pass": true
+    },
+    {
+      "id": "imaging:it:run-rate:base",
+      "preset": "imaging",
+      "approach": "it",
+      "shape": "run-rate",
+      "case": "base",
+      "model": {
+        "monthly": 1576.533333,
+        "twelveMonths": 18918.4
+      },
+      "expected": {
+        "monthly": 1586.52,
+        "twelveMonths": 19038.24
+      },
+      "readBack": {
+        "monthly": 1586.52,
+        "twelveMonths": 19038.24
+      },
+      "differences": {
+        "discount": 0,
+        "priceChange": 0,
+        "notEntered": 0,
+        "tiers": 0,
+        "shares": 9.984,
+        "transfer": 0,
+        "overhead": 0,
+        "rounding": 0.002667
+      },
+      "off": 0,
+      "pass": true
+    },
+    {
+      "id": "imaging:it:run-rate:conservative",
+      "preset": "imaging",
+      "approach": "it",
+      "shape": "run-rate",
+      "case": "conservative",
+      "model": {
+        "monthly": 6287.379008,
+        "twelveMonths": 75448.548101
+      },
+      "expected": {
+        "monthly": 8241.1,
+        "twelveMonths": 98893.2
+      },
+      "readBack": {
+        "monthly": 8241.1,
+        "twelveMonths": 98893.2
+      },
+      "differences": {
+        "discount": 0,
+        "priceChange": 1953.724372,
+        "notEntered": 0,
+        "tiers": 0,
+        "shares": 0,
+        "transfer": 0,
+        "overhead": 0,
+        "rounding": -0.00338
+      },
+      "off": 0,
+      "pass": true
+    },
+    {
+      "id": "imaging:it:by-year:base",
+      "preset": "imaging",
+      "approach": "it",
+      "shape": "by-year",
+      "case": "base",
+      "model": {
+        "monthly": 9583.239111,
+        "twelveMonths": 114998.869333
+      },
+      "expected": {
+        "monthly": 9594.43,
+        "twelveMonths": 115133.16
+      },
+      "readBack": {
+        "monthly": 9594.43,
+        "twelveMonths": 115133.16
+      },
+      "differences": {
+        "discount": 0,
+        "priceChange": 0,
+        "notEntered": 0,
+        "tiers": 0.355556,
+        "shares": 10.842667,
+        "transfer": 0,
+        "overhead": 0,
+        "rounding": -0.007333
+      },
+      "off": 0,
+      "pass": true
+    },
+    {
+      "id": "imaging:it:by-year:conservative",
+      "preset": "imaging",
+      "approach": "it",
+      "shape": "by-year",
+      "case": "conservative",
+      "model": {
+        "monthly": 37582.530163,
+        "twelveMonths": 450990.361961
+      },
+      "expected": {
+        "monthly": 48671.15,
+        "twelveMonths": 584053.8
+      },
+      "readBack": {
+        "monthly": 48671.15,
+        "twelveMonths": 584053.8
+      },
+      "differences": {
+        "discount": 0,
+        "priceChange": 11088.618895,
+        "notEntered": 0,
+        "tiers": 0,
+        "shares": 0,
+        "transfer": 0,
+        "overhead": 0,
+        "rounding": 0.000942
+      },
+      "off": 0,
+      "pass": true
+    },
+    {
+      "id": "imaging:cs:run-rate:base",
+      "preset": "imaging",
+      "approach": "cs",
+      "shape": "run-rate",
+      "case": "base",
+      "model": {
+        "monthly": 314.550027,
+        "twelveMonths": 3774.60032
+      },
+      "expected": {
+        "monthly": 314.55,
+        "twelveMonths": 3774.6
+      },
+      "readBack": {
+        "monthly": 314.55,
+        "twelveMonths": 3774.6
+      },
+      "differences": {
+        "discount": 0,
+        "priceChange": 0,
+        "notEntered": 0,
+        "tiers": 0,
+        "shares": 0,
+        "transfer": 0,
+        "overhead": 0,
+        "rounding": -0.000027
+      },
+      "off": 0,
+      "pass": true
+    },
+    {
+      "id": "imaging:cs:run-rate:conservative",
+      "preset": "imaging",
+      "approach": "cs",
+      "shape": "run-rate",
+      "case": "conservative",
+      "model": {
+        "monthly": 512.891011,
+        "twelveMonths": 6154.692133
+      },
+      "expected": {
+        "monthly": 609.39,
+        "twelveMonths": 7312.68
+      },
+      "readBack": {
+        "monthly": 609.39,
+        "twelveMonths": 7312.68
+      },
+      "differences": {
+        "discount": 0,
+        "priceChange": 96.498333,
+        "notEntered": 0,
+        "tiers": 0,
+        "shares": 0,
+        "transfer": 0,
+        "overhead": 0,
+        "rounding": 0.000656
+      },
+      "off": 0,
+      "pass": true
+    },
+    {
+      "id": "imaging:cs:by-year:base",
+      "preset": "imaging",
+      "approach": "cs",
+      "shape": "by-year",
+      "case": "base",
+      "model": {
+        "monthly": 1807.794191,
+        "twelveMonths": 21693.530295
+      },
+      "expected": {
+        "monthly": 1807.81,
+        "twelveMonths": 21693.72
+      },
+      "readBack": {
+        "monthly": 1807.78,
+        "twelveMonths": 21693.36
+      },
+      "differences": {
+        "discount": 0,
+        "priceChange": 0,
+        "notEntered": 0,
+        "tiers": 0,
+        "shares": 0,
+        "transfer": 0,
+        "overhead": 0.000001,
+        "rounding": 0.015808
+      },
+      "off": -0.000017,
+      "pass": true
+    },
+    {
+      "id": "imaging:cs:by-year:conservative",
+      "preset": "imaging",
+      "approach": "cs",
+      "shape": "by-year",
+      "case": "conservative",
+      "model": {
+        "monthly": 2790.134959,
+        "twelveMonths": 33481.619507
+      },
+      "expected": {
+        "monthly": 3226.57,
+        "twelveMonths": 38718.84
+      },
+      "readBack": {
+        "monthly": 3226.58,
+        "twelveMonths": 38718.96
+      },
+      "differences": {
+        "discount": 0,
+        "priceChange": 436.433701,
+        "notEntered": 0,
+        "tiers": 0,
+        "shares": 0,
+        "transfer": 0,
+        "overhead": 0.000001,
+        "rounding": 0.001339
+      },
+      "off": 0.000003,
+      "pass": true
+    },
+    {
+      "id": "climate:std:run-rate:base",
+      "preset": "climate",
+      "approach": "std",
+      "shape": "run-rate",
+      "case": "base",
+      "model": {
+        "monthly": 7755.8016,
+        "twelveMonths": 93069.6192
+      },
+      "expected": {
+        "monthly": 7755.8,
+        "twelveMonths": 93069.6
+      },
+      "readBack": {
+        "monthly": 7755.8,
+        "twelveMonths": 93069.6
+      },
+      "differences": {
+        "discount": 0,
+        "priceChange": 0,
+        "notEntered": 0,
+        "tiers": 0,
+        "shares": 0,
+        "transfer": 0,
+        "overhead": 0,
+        "rounding": -0.0016
+      },
+      "off": 0,
+      "pass": true
+    },
+    {
+      "id": "climate:std:run-rate:conservative",
+      "preset": "climate",
+      "approach": "std",
+      "shape": "run-rate",
+      "case": "conservative",
+      "model": {
+        "monthly": 10912.310117,
+        "twelveMonths": 130947.721409
+      },
+      "expected": {
+        "monthly": 11728.4,
+        "twelveMonths": 140740.8
+      },
+      "readBack": {
+        "monthly": 11728.4,
+        "twelveMonths": 140740.8
+      },
+      "differences": {
+        "discount": 0,
+        "priceChange": 816.087885,
+        "notEntered": 0,
+        "tiers": 0,
+        "shares": 0,
+        "transfer": 0,
+        "overhead": 0,
+        "rounding": 0.001997
+      },
+      "off": 0,
+      "pass": true
+    },
+    {
+      "id": "climate:std:by-year:base",
+      "preset": "climate",
+      "approach": "std",
+      "shape": "by-year",
+      "case": "base",
+      "model": {
+        "monthly": 62802.112,
+        "twelveMonths": 753625.344
+      },
+      "expected": {
+        "monthly": 62802.11,
+        "twelveMonths": 753625.32
+      },
+      "readBack": {
+        "monthly": 62802.11,
+        "twelveMonths": 753625.32
+      },
+      "differences": {
+        "discount": 0,
+        "priceChange": 0,
+        "notEntered": 0,
+        "tiers": 0,
+        "shares": 0,
+        "transfer": 0,
+        "overhead": 0,
+        "rounding": -0.002
+      },
+      "off": 0,
+      "pass": true
+    },
+    {
+      "id": "climate:std:by-year:conservative",
+      "preset": "climate",
+      "approach": "std",
+      "shape": "by-year",
+      "case": "conservative",
+      "model": {
+        "monthly": 88600.05638,
+        "twelveMonths": 1063200.676565
+      },
+      "expected": {
+        "monthly": 96524.63,
+        "twelveMonths": 1158295.56
+      },
+      "readBack": {
+        "monthly": 96524.63,
+        "twelveMonths": 1158295.56
+      },
+      "differences": {
+        "discount": 0,
+        "priceChange": 7916.987656,
+        "notEntered": 0,
+        "tiers": 7.595213,
+        "shares": 0,
+        "transfer": 0,
+        "overhead": 0,
+        "rounding": -0.00925
+      },
+      "off": 0,
+      "pass": true
+    },
+    {
+      "id": "climate:it:run-rate:base",
+      "preset": "climate",
+      "approach": "it",
+      "shape": "run-rate",
+      "case": "base",
+      "model": {
+        "monthly": 3047.71072,
+        "twelveMonths": 36572.52864
+      },
+      "expected": {
+        "monthly": 3040.71,
+        "twelveMonths": 36488.52
+      },
+      "readBack": {
+        "monthly": 3040.71,
+        "twelveMonths": 36488.52
+      },
+      "differences": {
+        "discount": 0,
+        "priceChange": 0,
+        "notEntered": 0,
+        "tiers": 0,
+        "shares": -7.00416,
+        "transfer": 0,
+        "overhead": 0,
+        "rounding": 0.00344
+      },
+      "off": 0,
+      "pass": true
+    },
+    {
+      "id": "climate:it:run-rate:conservative",
+      "preset": "climate",
+      "approach": "it",
+      "shape": "run-rate",
+      "case": "conservative",
+      "model": {
+        "monthly": 4509.424849,
+        "twelveMonths": 54113.098193
+      },
+      "expected": {
+        "monthly": 4537.24,
+        "twelveMonths": 54446.88
+      },
+      "readBack": {
+        "monthly": 4537.24,
+        "twelveMonths": 54446.88
+      },
+      "differences": {
+        "discount": 0,
+        "priceChange": 74.851045,
+        "notEntered": 0,
+        "tiers": -63.2503,
+        "shares": 16.218062,
+        "transfer": 0,
+        "overhead": 0,
+        "rounding": -0.003657
+      },
+      "off": 0,
+      "pass": true
+    },
+    {
+      "id": "climate:it:by-year:base",
+      "preset": "climate",
+      "approach": "it",
+      "shape": "by-year",
+      "case": "base",
+      "model": {
+        "monthly": 24528.7424,
+        "twelveMonths": 294344.9088
+      },
+      "expected": {
+        "monthly": 24606.89,
+        "twelveMonths": 295282.68
+      },
+      "readBack": {
+        "monthly": 24606.89,
+        "twelveMonths": 295282.68
+      },
+      "differences": {
+        "discount": 0,
+        "priceChange": 0,
+        "notEntered": 0,
+        "tiers": 8.96,
+        "shares": 69.20448,
+        "transfer": 0,
+        "overhead": 0,
+        "rounding": -0.01688
+      },
+      "off": 0,
+      "pass": true
+    },
+    {
+      "id": "climate:it:by-year:conservative",
+      "preset": "climate",
+      "approach": "it",
+      "shape": "by-year",
+      "case": "conservative",
+      "model": {
+        "monthly": 34964.254508,
+        "twelveMonths": 419571.054096
+      },
+      "expected": {
+        "monthly": 35398.12,
+        "twelveMonths": 424777.44
+      },
+      "readBack": {
+        "monthly": 35398.12,
+        "twelveMonths": 424777.44
+      },
+      "differences": {
+        "discount": 0,
+        "priceChange": 692.206267,
+        "notEntered": 0,
+        "tiers": -365.693894,
+        "shares": 107.351559,
+        "transfer": 0,
+        "overhead": 0,
+        "rounding": 0.00156
+      },
+      "off": 0,
+      "pass": true
+    },
+    {
+      "id": "climate:cs:run-rate:base",
+      "preset": "climate",
+      "approach": "cs",
+      "shape": "run-rate",
+      "case": "base",
+      "model": {
+        "monthly": 1139.405243,
+        "twelveMonths": 13672.862912
+      },
+      "expected": {
+        "monthly": 1139.41,
+        "twelveMonths": 13672.92
+      },
+      "readBack": {
+        "monthly": 1139.41,
+        "twelveMonths": 13672.92
+      },
+      "differences": {
+        "discount": 0,
+        "priceChange": 0,
+        "notEntered": 0,
+        "tiers": 0,
+        "shares": 0,
+        "transfer": 0,
+        "overhead": 0,
+        "rounding": 0.004757
+      },
+      "off": 0,
+      "pass": true
+    },
+    {
+      "id": "climate:cs:run-rate:conservative",
+      "preset": "climate",
+      "approach": "cs",
+      "shape": "run-rate",
+      "case": "conservative",
+      "model": {
+        "monthly": 2248.594133,
+        "twelveMonths": 26983.129601
+      },
+      "expected": {
+        "monthly": 2602.9,
+        "twelveMonths": 31234.8
+      },
+      "readBack": {
+        "monthly": 2602.9,
+        "twelveMonths": 31234.8
+      },
+      "differences": {
+        "discount": 0,
+        "priceChange": 354.306161,
+        "notEntered": 0,
+        "tiers": 0,
+        "shares": 0,
+        "transfer": 0,
+        "overhead": 0,
+        "rounding": -0.000294
+      },
+      "off": 0,
+      "pass": true
+    },
+    {
+      "id": "climate:cs:by-year:base",
+      "preset": "climate",
+      "approach": "cs",
+      "shape": "by-year",
+      "case": "base",
+      "model": {
+        "monthly": 7832.593702,
+        "twelveMonths": 93991.124427
+      },
+      "expected": {
+        "monthly": 7832.6,
+        "twelveMonths": 93991.2
+      },
+      "readBack": {
+        "monthly": 7832.6,
+        "twelveMonths": 93991.2
+      },
+      "differences": {
+        "discount": 0,
+        "priceChange": 0,
+        "notEntered": 0,
+        "tiers": 0,
+        "shares": 0,
+        "transfer": 0,
+        "overhead": 0.000001,
+        "rounding": 0.006297
+      },
+      "off": 0,
+      "pass": true
+    },
+    {
+      "id": "climate:cs:by-year:conservative",
+      "preset": "climate",
+      "approach": "cs",
+      "shape": "by-year",
+      "case": "conservative",
+      "model": {
+        "monthly": 12791.458795,
+        "twelveMonths": 153497.50554
+      },
+      "expected": {
+        "monthly": 14650.91,
+        "twelveMonths": 175810.92
+      },
+      "readBack": {
+        "monthly": 14650.91,
+        "twelveMonths": 175810.92
+      },
+      "differences": {
+        "discount": 0,
+        "priceChange": 1859.448799,
+        "notEntered": 0,
+        "tiers": 0,
+        "shares": 0,
+        "transfer": 0,
+        "overhead": 0.000001,
+        "rounding": 0.002405
+      },
+      "off": 0,
+      "pass": true
+    },
+    {
+      "id": "md:std:run-rate:base",
+      "preset": "md",
+      "approach": "std",
+      "shape": "run-rate",
+      "case": "base",
+      "model": {
+        "monthly": 2213.953536,
+        "twelveMonths": 26567.442432
+      },
+      "expected": {
+        "monthly": 2213.95,
+        "twelveMonths": 26567.4
+      },
+      "readBack": {
+        "monthly": 2213.95,
+        "twelveMonths": 26567.4
+      },
+      "differences": {
+        "discount": 0,
+        "priceChange": 0,
+        "notEntered": 0,
+        "tiers": 0,
+        "shares": 0,
+        "transfer": 0,
+        "overhead": 0,
+        "rounding": -0.003536
+      },
+      "off": 0,
+      "pass": true
+    },
+    {
+      "id": "md:std:run-rate:conservative",
+      "preset": "md",
+      "approach": "std",
+      "shape": "run-rate",
+      "case": "conservative",
+      "model": {
+        "monthly": 3160.805325,
+        "twelveMonths": 37929.663905
+      },
+      "expected": {
+        "monthly": 3571.79,
+        "twelveMonths": 42861.48
+      },
+      "readBack": {
+        "monthly": 3571.79,
+        "twelveMonths": 42861.48
+      },
+      "differences": {
+        "discount": 0,
+        "priceChange": 410.986236,
+        "notEntered": 0,
+        "tiers": 0,
+        "shares": 0,
+        "transfer": 0,
+        "overhead": 0,
+        "rounding": -0.001561
+      },
+      "off": 0,
+      "pass": true
+    },
+    {
+      "id": "md:std:by-year:base",
+      "preset": "md",
+      "approach": "std",
+      "shape": "by-year",
+      "case": "base",
+      "model": {
+        "monthly": 18127.818752,
+        "twelveMonths": 217533.825024
+      },
+      "expected": {
+        "monthly": 18128.47,
+        "twelveMonths": 217541.64
+      },
+      "readBack": {
+        "monthly": 18128.47,
+        "twelveMonths": 217541.64
+      },
+      "differences": {
+        "discount": 0,
+        "priceChange": 0,
+        "notEntered": 0,
+        "tiers": 0.64,
+        "shares": 0,
+        "transfer": 0,
+        "overhead": 0,
+        "rounding": 0.011248
+      },
+      "off": 0,
+      "pass": true
+    },
+    {
+      "id": "md:std:by-year:conservative",
+      "preset": "md",
+      "approach": "std",
+      "shape": "by-year",
+      "case": "conservative",
+      "model": {
+        "monthly": 23989.505512,
+        "twelveMonths": 287874.066148
+      },
+      "expected": {
+        "monthly": 28014.44,
+        "twelveMonths": 336173.28
+      },
+      "readBack": {
+        "monthly": 28014.44,
+        "twelveMonths": 336173.28
+      },
+      "differences": {
+        "discount": 0,
+        "priceChange": 4022.993592,
+        "notEntered": 0,
+        "tiers": 1.936805,
+        "shares": 0,
+        "transfer": 0,
+        "overhead": 0,
+        "rounding": 0.00409
+      },
+      "off": 0,
+      "pass": true
+    },
+    {
+      "id": "md:it:run-rate:base",
+      "preset": "md",
+      "approach": "it",
+      "shape": "run-rate",
+      "case": "base",
+      "model": {
+        "monthly": 456.047718,
+        "twelveMonths": 5472.572621
+      },
+      "expected": {
+        "monthly": 458.22,
+        "twelveMonths": 5498.64
+      },
+      "readBack": {
+        "monthly": 458.22,
+        "twelveMonths": 5498.64
+      },
+      "differences": {
+        "discount": 0,
+        "priceChange": 0,
+        "notEntered": 0,
+        "tiers": 0,
+        "shares": 2.17344,
+        "transfer": 0,
+        "overhead": 0,
+        "rounding": -0.001158
+      },
+      "off": 0,
+      "pass": true
+    },
+    {
+      "id": "md:it:run-rate:conservative",
+      "preset": "md",
+      "approach": "it",
+      "shape": "run-rate",
+      "case": "conservative",
+      "model": {
+        "monthly": 692.936622,
+        "twelveMonths": 8315.23947
+      },
+      "expected": {
+        "monthly": 786.95,
+        "twelveMonths": 9443.4
+      },
+      "readBack": {
+        "monthly": 786.95,
+        "twelveMonths": 9443.4
+      },
+      "differences": {
+        "discount": 0,
+        "priceChange": 102.574678,
+        "notEntered": 0,
+        "tiers": 0,
+        "shares": -8.556829,
+        "transfer": 0,
+        "overhead": 0,
+        "rounding": -0.004471
+      },
+      "off": 0,
+      "pass": true
+    },
+    {
+      "id": "md:it:by-year:base",
+      "preset": "md",
+      "approach": "it",
+      "shape": "by-year",
+      "case": "base",
+      "model": {
+        "monthly": 3664.81152,
+        "twelveMonths": 43977.73824
+      },
+      "expected": {
+        "monthly": 3631.97,
+        "twelveMonths": 43583.64
+      },
+      "readBack": {
+        "monthly": 3631.97,
+        "twelveMonths": 43583.64
+      },
+      "differences": {
+        "discount": 0,
+        "priceChange": 0,
+        "notEntered": 0,
+        "tiers": 0,
+        "shares": -32.83904,
+        "transfer": 0,
+        "overhead": 0,
+        "rounding": -0.00248
+      },
+      "off": 0,
+      "pass": true
+    },
+    {
+      "id": "md:it:by-year:conservative",
+      "preset": "md",
+      "approach": "it",
+      "shape": "by-year",
+      "case": "conservative",
+      "model": {
+        "monthly": 5040.293517,
+        "twelveMonths": 60483.522209
+      },
+      "expected": {
+        "monthly": 6007.54,
+        "twelveMonths": 72090.48
+      },
+      "readBack": {
+        "monthly": 6007.54,
+        "twelveMonths": 72090.48
+      },
+      "differences": {
+        "discount": 0,
+        "priceChange": 901.459224,
+        "notEntered": 0,
+        "tiers": 0,
+        "shares": 65.777251,
+        "transfer": 0,
+        "overhead": 0,
+        "rounding": 0.010007
+      },
+      "off": 0,
+      "pass": true
+    },
+    {
+      "id": "md:cs:run-rate:base",
+      "preset": "md",
+      "approach": "cs",
+      "shape": "run-rate",
+      "case": "base",
+      "model": {
+        "monthly": 153.06339,
+        "twelveMonths": 1836.760674
+      },
+      "expected": {
+        "monthly": 153.06,
+        "twelveMonths": 1836.72
+      },
+      "readBack": {
+        "monthly": 153.06,
+        "twelveMonths": 1836.72
+      },
+      "differences": {
+        "discount": 0,
+        "priceChange": 0,
+        "notEntered": 0,
+        "tiers": 0,
+        "shares": 0,
+        "transfer": 0,
+        "overhead": 0,
+        "rounding": -0.00339
+      },
+      "off": 0,
+      "pass": true
+    },
+    {
+      "id": "md:cs:run-rate:conservative",
+      "preset": "md",
+      "approach": "cs",
+      "shape": "run-rate",
+      "case": "conservative",
+      "model": {
+        "monthly": 209.638858,
+        "twelveMonths": 2515.6663
+      },
+      "expected": {
+        "monthly": 227.52,
+        "twelveMonths": 2730.24
+      },
+      "readBack": {
+        "monthly": 227.52,
+        "twelveMonths": 2730.24
+      },
+      "differences": {
+        "discount": 0,
+        "priceChange": 17.883675,
+        "notEntered": 0,
+        "tiers": 0,
+        "shares": 0,
+        "transfer": 0,
+        "overhead": 0,
+        "rounding": -0.002533
+      },
+      "off": 0,
+      "pass": true
+    },
+    {
+      "id": "md:cs:by-year:base",
+      "preset": "md",
+      "approach": "cs",
+      "shape": "by-year",
+      "case": "base",
+      "model": {
+        "monthly": 1050.207742,
+        "twelveMonths": 12602.492903
+      },
+      "expected": {
+        "monthly": 1050.22,
+        "twelveMonths": 12602.64
+      },
+      "readBack": {
+        "monthly": 1050.23,
+        "twelveMonths": 12602.76
+      },
+      "differences": {
+        "discount": 0,
+        "priceChange": 0,
+        "notEntered": 0,
+        "tiers": 0,
+        "shares": 0,
+        "transfer": 0,
+        "overhead": 0.000001,
+        "rounding": 0.012257
+      },
+      "off": 0.00001,
+      "pass": true
+    },
+    {
+      "id": "md:cs:by-year:conservative",
+      "preset": "md",
+      "approach": "cs",
+      "shape": "by-year",
+      "case": "conservative",
+      "model": {
+        "monthly": 1381.143837,
+        "twelveMonths": 16573.726044
+      },
+      "expected": {
+        "monthly": 1506.83,
+        "twelveMonths": 18081.96
+      },
+      "readBack": {
+        "monthly": 1506.83,
+        "twelveMonths": 18081.96
+      },
+      "differences": {
+        "discount": 0,
+        "priceChange": 125.67777,
+        "notEntered": 0,
+        "tiers": 0,
+        "shares": 0,
+        "transfer": 0,
+        "overhead": 0.000001,
+        "rounding": 0.008392
+      },
+      "off": 0,
+      "pass": true
+    },
+    {
+      "id": "ml:std:run-rate:base",
+      "preset": "ml",
+      "approach": "std",
+      "shape": "run-rate",
+      "case": "base",
+      "model": {
+        "monthly": 2570.0352,
+        "twelveMonths": 30840.4224
+      },
+      "expected": {
+        "monthly": 2570.04,
+        "twelveMonths": 30840.48
+      },
+      "readBack": {
+        "monthly": 2570.04,
+        "twelveMonths": 30840.48
+      },
+      "differences": {
+        "discount": 0,
+        "priceChange": 0,
+        "notEntered": 0,
+        "tiers": 0,
+        "shares": 0,
+        "transfer": 0,
+        "overhead": 0,
+        "rounding": 0.0048
+      },
+      "off": 0,
+      "pass": true
+    },
+    {
+      "id": "ml:std:run-rate:conservative",
+      "preset": "ml",
+      "approach": "std",
+      "shape": "run-rate",
+      "case": "conservative",
+      "model": {
+        "monthly": 3931.876985,
+        "twelveMonths": 47182.523824
+      },
+      "expected": {
+        "monthly": 3936.76,
+        "twelveMonths": 47241.12
+      },
+      "readBack": {
+        "monthly": 3936.76,
+        "twelveMonths": 47241.12
+      },
+      "differences": {
+        "discount": 0,
+        "priceChange": 4.878578,
+        "notEntered": 0,
+        "tiers": 0,
+        "shares": 0,
+        "transfer": 0,
+        "overhead": 0,
+        "rounding": 0.004436
+      },
+      "off": 0,
+      "pass": true
+    }
+  ],
+  "summary": {
+    "runs": 74,
+    "pass": 74
+  }
+}

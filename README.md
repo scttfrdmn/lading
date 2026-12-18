@@ -16,8 +16,6 @@ The name comes from the bill of lading, which lists a cargo and its charges, as 
   - `lading-calc` enters the estimate into calculator.aws;
   - a manual entry sheet lists every value to type;
   - a bill of lading gives every line item by month, as CSV or JSON.
-
-  Still in progress (0.6.0): an in-console workload estimate.
 - Planned (0.7.0): fitting the inputs from a lab's own S3 billing data, parsed in the browser.
 
 ## Run it
