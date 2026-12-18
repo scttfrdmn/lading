@@ -16,7 +16,8 @@ The name comes from the bill of lading, which lists a cargo and its charges, as 
   - `lading-calc` enters the estimate into calculator.aws;
   - a manual entry sheet lists every value to type;
   - a bill of lading gives every line item by month, as CSV or JSON.
-- Planned (0.7.0): fitting the inputs from a lab's own S3 billing data, parsed in the browser.
+- Reads a lab's own S3 billing files in the browser: Cost Explorer downloads, Data Exports (CUR 2.0) files and eCSV monthly reports. It shows what the account paid month by month, and it drops identifiers as it reads. Nothing is uploaded.
+- Planned (0.7.0): fitting the explorer's inputs to that series.
 
 ## Run it
 
@@ -46,6 +47,7 @@ Presets live in `presets/*.json` (format in [#17](https://github.com/scttfrdmn/l
   - the [AWS Pricing Calculator](https://calculator.aws/), whose S3 form and pricing were measured for the export.
 - **Tools the figures assume:** [CargoShip](https://cargoship.app/) and [lith](https://github.com/scttfrdmn/lith).
 - **Typeface:** [IBM Plex](https://github.com/IBM/plex), copyright IBM Corp., under the SIL Open Font License 1.1. It is served from the site with its licenses in `site/public/fonts/`.
+- **Parquet reader:** [hyparquet](https://github.com/hyparam/hyparquet), under the MIT License. It is bundled into the billing worker, with its license in `site/public/licenses/`.
 
 ## Disclaimer
 

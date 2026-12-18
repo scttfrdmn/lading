@@ -63,12 +63,14 @@ config, fixtures and data (`rates/`, `presets/`, `results/`).
 ```
 packages/model/     pure TS storage + recompute model (no DOM, no network)
 packages/calc/      pure TS calculator export: form map, lading-estimate.json, what calculator.aws will show
+packages/billing/   pure TS billing-file parser: Cost Explorer CSV, Data Exports (CSV, Parquet), eCSV → monthly series, identifiers dropped (#51)
 site/               Vite app for GitHub Pages (base /lading/); e2e in site/e2e
 site/content/       page content, e.g. methodology.md (0.5.0)
-tools/              tsx scripts: check-repo.ts, make-golden.ts (#9), refresh-rates.ts (#23)
+tools/              tsx scripts: check-repo.ts, make-golden.ts (#9), refresh-rates.ts (#23), make-bills.ts (#51)
 tools/calc-aws/     Playwright: calculator.aws filler and form mapper, `lading-calc` bin (#38)
 reference/          the v3 artifact, unchanged (test oracle; no header added)
 fixtures/golden/    generated from reference/ by make-golden.ts
+fixtures/billing/   synthetic billing files in each format, generated from a model run by make-bills.ts
 presets/            domain presets with {lax, base, conservative} ranges and source
 rates/              us-east-1.json (Price List), reference/us-east-1.json (pinned), spot.json (dated)
 results/            dated raw run output, e.g. YYYY-MM-DD-reconciliation-calc.json
@@ -88,6 +90,7 @@ npm run test:e2e            # Playwright against vite preview (npx playwright in
 npm run dev                 # local dev server
 npm run rates               # current Price List offers → rates/us-east-1.json
 npm run rates:reference     # the reference's rates, rebuilt from the offers in effect then
+npm run bills               # synthetic billing fixtures from a model run → fixtures/billing (--check compares, writes nothing)
 npx lading-calc --preset genomics --approach it [--shape by-year] [--case conservative] [--replica] [--dry-run] [--share]
                             # fill calculator.aws at a person's pace and read it back; --share publishes a link
 npm run calc:map            # compare the live calculator.aws S3 form with the form map (--write records it)
