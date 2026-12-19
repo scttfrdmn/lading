@@ -27,6 +27,7 @@ import { EXPORT_GROUPS, EXPORT_RESULTS_HTML, exportDownload, printSheet, renderE
 import { calcLinksHtml } from './calclinks.ts';
 import { billByYearCsv, billCsv, billInputs, billJson, type BillMeta } from './bill.ts';
 import { SETTINGS_HTML, reportHtml } from './settingsview.ts';
+import { BILL_RAIL_HTML, BILL_RESULTS_HTML, billFilesHtml, billMonthsHtml, billSummary, readBills } from './frombill.ts';
 
 /**
  * Everything on the page that a person can set. `preset` is what the picker shows;
@@ -255,6 +256,32 @@ function onFile(input: HTMLInputElement, use: (text: string) => void): void {
   });
 }
 
+/** Billing files (#51): read in the billing worker; the series stays in this page. */
+function wireBill(): void {
+  const input = $<HTMLInputElement>('fb-file');
+  $('fb-load').addEventListener('click', () => input.click());
+  $('form-bill').addEventListener('submit', (e) => e.preventDefault());
+  input.addEventListener('change', () => {
+    const files = [...(input.files ?? [])];
+    input.value = '';
+    if (!files.length) return;
+    $('fb-status').textContent = `Reading ${files.length === 1 ? 'the file' : `${files.length} files`}…`;
+    readBills(files).then(
+      ({ series, ms }) => {
+        $('fb-summary').textContent = billSummary(series);
+        $('fb-files').innerHTML = billFilesHtml(series.files);
+        $('fb-months').innerHTML = billMonthsHtml(series);
+        $('fb-files-block').hidden = false;
+        $('fb-months-block').hidden = series.months.length === 0;
+        $('fb-status').textContent = `Read in ${ms < 1000 ? `${Math.max(1, Math.round(ms))} ms` : `${(ms / 1000).toFixed(1)} s`}, in this page.`;
+      },
+      (err: unknown) => {
+        $('fb-status').textContent = `Could not read the files: ${err instanceof Error ? err.message : String(err)}`;
+      },
+    );
+  });
+}
+
 /** The settings file (#48): download, load in place of the page's state, or add its scenarios as portfolio rows. */
 function wireSettings(): void {
   $('settings-save').addEventListener('click', () => {
@@ -333,6 +360,7 @@ export function mountStorage(app: HTMLElement): void {
       { href: '#assumptions', label: 'Rates and assumptions' },
       { href: '#tools', label: 'Tools the figures assume' },
       { href: '#export', label: 'Export' },
+      { href: '#frombill', label: 'From your bill' },
     ],
     picker: { label: 'Start from a research domain', options: PRESETS.map((p) => ({ id: p.id, name: p.name })), customLabel: 'Custom values' },
     actions: SETTINGS_HTML,
@@ -378,6 +406,14 @@ export function mountStorage(app: HTMLElement): void {
         railHtml(EXPORT_GROUPS),
         EXPORT_RESULTS_HTML,
       ),
+      sectionHtml(
+        'frombill',
+        'form-bill',
+        'From your bill',
+        'What an account has actually paid for S3, month by month, read from its own billing files. This is where fitting the explorer’s inputs to a real bill starts.',
+        BILL_RAIL_HTML,
+        BILL_RESULTS_HTML,
+      ),
     ],
     footer: [
       'Sources: the <a href="https://scttfrdmn.github.io/lab-storage-cost-model/">Lab Storage Cost Model</a> (the model this page ports and extends), <a href="https://aws.amazon.com/s3/pricing/">Amazon S3 pricing</a> (billing rules), the <a href="https://aws.amazon.com/blogs/aws/new-aws-price-list-api/">AWS Price List</a> (every S3 and EC2 on-demand rate, with its publication date), <a href="https://instances.vantage.sh/">Vantage EC2 instance pricing</a> (the Spot snapshot), <a href="https://aws.amazon.com/blogs/publicsector/data-egress-waiver-available-for-eligible-researchers-and-institutions/">AWS Global Data Egress Waiver</a>, <a href="https://cargoship.app/">CargoShip documentation</a>, <a href="https://github.com/scttfrdmn/lith">lith</a>, the <a href="https://calculator.aws/">AWS Pricing Calculator</a> (its S3 form and how it prices, as measured for the export).',
@@ -388,6 +424,7 @@ export function mountStorage(app: HTMLElement): void {
       },
       'Copyright 2026 Scott Friedman. Licensed under the <a href="https://github.com/scttfrdmn/lading/blob/main/LICENSE">Apache License, Version 2.0</a>. Provided &ldquo;as is&rdquo;, without warranties or conditions of any kind, and with no representation that any figure is accurate, complete or current. See sections 7 and 8 of the License.',
       'Set in <a href="https://github.com/IBM/plex">IBM Plex</a>, copyright IBM Corp., under the SIL Open Font License 1.1 (<a href="fonts/LICENSE-ibm-plex-sans.txt">Sans</a>, <a href="fonts/LICENSE-ibm-plex-sans-condensed.txt">Sans Condensed</a>, <a href="fonts/LICENSE-ibm-plex-mono.txt">Mono</a>), served from this site.',
+      'Data Exports Parquet files are read with <a href="https://github.com/hyparam/hyparquet">hyparquet</a>, under the MIT License (<a href="licenses/LICENSE-hyparquet.txt">license</a>), bundled with this site.',
     ],
   });
 
@@ -441,6 +478,7 @@ export function mountStorage(app: HTMLElement): void {
     render();
   });
   wireSettings();
+  wireBill();
   drawRows();
   for (const id of ['tv-it', 'tv-cs', 'tm-tb', 'tm-cost'])
     $(id).addEventListener('change', () => {

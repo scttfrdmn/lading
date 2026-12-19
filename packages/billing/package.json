@@ -1,0 +1,17 @@
+{
+  "name": "@lading/billing",
+  "version": "0.1.0",
+  "private": true,
+  "description": "lading's billing-file parser: Cost Explorer CSV, Data Exports (CUR 2.0, CSV and Parquet) and the eCSV monthly report, read in the browser with identifiers dropped, to a normalized monthly series. Pure TypeScript, no DOM, no network",
+  "license": "Apache-2.0",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json && tsc -p test/tsconfig.json"
+  },
+  "dependencies": {
+    "hyparquet": "1.35.2"
+  }
+}

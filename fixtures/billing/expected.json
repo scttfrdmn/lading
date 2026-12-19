@@ -1,0 +1,1336 @@
+{
+  "inputs": {
+    "preset": "genomics",
+    "approach": "it",
+    "replica": true,
+    "rates": "rates/reference/us-east-1.json",
+    "start": "2025-01",
+    "months": 24,
+    "edp": 0.06,
+    "tax": 0.05,
+    "split": 0.6
+  },
+  "products": [
+    "AmazonS3",
+    "AmazonS3GlacierDeepArchive",
+    "AWSDataTransfer"
+  ],
+  "rows": [
+    {
+      "month": "2025-01",
+      "usageType": "Monitoring-Automation-INT",
+      "quantity": 105813.33333333333,
+      "unit": "Objects",
+      "cost": 0.26453333333333334
+    },
+    {
+      "month": "2025-01",
+      "usageType": "Requests-INT-Tier1",
+      "quantity": 105813.33333333333,
+      "unit": "Requests",
+      "cost": 0.5290666666666667
+    },
+    {
+      "month": "2025-01",
+      "usageType": "TimedStorage-INT-FA-ByteHrs",
+      "quantity": 105813.33333333333,
+      "unit": "GB-Mo",
+      "cost": 2379.093333333333
+    },
+    {
+      "month": "2025-01",
+      "usageType": "USE1-USW2-AWS-Out-Bytes",
+      "quantity": 104448,
+      "unit": "GB",
+      "cost": 2088.96
+    },
+    {
+      "month": "2025-01",
+      "usageType": "USW2-TimedStorage-ByteHrs",
+      "quantity": 0.796875,
+      "unit": "GB-Mo",
+      "cost": 0.018328125
+    },
+    {
+      "month": "2025-01",
+      "usageType": "USW2-TimedStorage-GDA-ByteHrs",
+      "quantity": 104451.1875,
+      "unit": "GB-Mo",
+      "cost": 103.40667562499999
+    },
+    {
+      "month": "2025-02",
+      "usageType": "Monitoring-Automation-INT",
+      "quantity": 109226.66666666666,
+      "unit": "Objects",
+      "cost": 0.2730666666666667
+    },
+    {
+      "month": "2025-02",
+      "usageType": "Requests-INT-Tier1",
+      "quantity": 3413.3333333333335,
+      "unit": "Requests",
+      "cost": 0.017066666666666667
+    },
+    {
+      "month": "2025-02",
+      "usageType": "TimedStorage-INT-FA-ByteHrs",
+      "quantity": 3413.3333333333335,
+      "unit": "GB-Mo",
+      "cost": 78.50666666666667
+    },
+    {
+      "month": "2025-02",
+      "usageType": "TimedStorage-INT-IA-ByteHrs",
+      "quantity": 105813.33333333333,
+      "unit": "GB-Mo",
+      "cost": 1322.6666666666667
+    },
+    {
+      "month": "2025-02",
+      "usageType": "USE1-USW2-AWS-Out-Bytes",
+      "quantity": 2048,
+      "unit": "GB",
+      "cost": 40.96
+    },
+    {
+      "month": "2025-02",
+      "usageType": "USW2-TimedStorage-ByteHrs",
+      "quantity": 0.8125,
+      "unit": "GB-Mo",
+      "cost": 0.0186875
+    },
+    {
+      "month": "2025-02",
+      "usageType": "USW2-TimedStorage-GDA-ByteHrs",
+      "quantity": 106499.25,
+      "unit": "GB-Mo",
+      "cost": 105.4342575
+    },
+    {
+      "month": "2025-03",
+      "usageType": "Monitoring-Automation-INT",
+      "quantity": 112640,
+      "unit": "Objects",
+      "cost": 0.2816
+    },
+    {
+      "month": "2025-03",
+      "usageType": "Requests-INT-Tier1",
+      "quantity": 3413.333333333333,
+      "unit": "Requests",
+      "cost": 0.017066666666666667
+    },
+    {
+      "month": "2025-03",
+      "usageType": "TimedStorage-INT-FA-ByteHrs",
+      "quantity": 3413.333333333333,
+      "unit": "GB-Mo",
+      "cost": 78.50666666666666
+    },
+    {
+      "month": "2025-03",
+      "usageType": "TimedStorage-INT-IA-ByteHrs",
+      "quantity": 109226.66666666666,
+      "unit": "GB-Mo",
+      "cost": 1365.3333333333333
+    },
+    {
+      "month": "2025-03",
+      "usageType": "USE1-USW2-AWS-Out-Bytes",
+      "quantity": 2048,
+      "unit": "GB",
+      "cost": 40.96
+    },
+    {
+      "month": "2025-03",
+      "usageType": "USW2-TimedStorage-ByteHrs",
+      "quantity": 0.828125,
+      "unit": "GB-Mo",
+      "cost": 0.019046875
+    },
+    {
+      "month": "2025-03",
+      "usageType": "USW2-TimedStorage-GDA-ByteHrs",
+      "quantity": 108547.3125,
+      "unit": "GB-Mo",
+      "cost": 107.46183937500001
+    },
+    {
+      "month": "2025-04",
+      "usageType": "Monitoring-Automation-INT",
+      "quantity": 116053.33333333333,
+      "unit": "Objects",
+      "cost": 0.29013333333333335
+    },
+    {
+      "month": "2025-04",
+      "usageType": "Requests-INT-Tier1",
+      "quantity": 3413.333333333334,
+      "unit": "Requests",
+      "cost": 0.01706666666666667
+    },
+    {
+      "month": "2025-04",
+      "usageType": "TimedStorage-INT-AIA-ByteHrs",
+      "quantity": 105813.33333333333,
+      "unit": "GB-Mo",
+      "cost": 423.25333333333333
+    },
+    {
+      "month": "2025-04",
+      "usageType": "TimedStorage-INT-FA-ByteHrs",
+      "quantity": 3413.333333333334,
+      "unit": "GB-Mo",
+      "cost": 78.50666666666667
+    },
+    {
+      "month": "2025-04",
+      "usageType": "TimedStorage-INT-IA-ByteHrs",
+      "quantity": 6826.666666666666,
+      "unit": "GB-Mo",
+      "cost": 85.33333333333333
+    },
+    {
+      "month": "2025-04",
+      "usageType": "USE1-USW2-AWS-Out-Bytes",
+      "quantity": 2048,
+      "unit": "GB",
+      "cost": 40.96
+    },
+    {
+      "month": "2025-04",
+      "usageType": "USW2-TimedStorage-ByteHrs",
+      "quantity": 0.84375,
+      "unit": "GB-Mo",
+      "cost": 0.01940625
+    },
+    {
+      "month": "2025-04",
+      "usageType": "USW2-TimedStorage-GDA-ByteHrs",
+      "quantity": 110595.375,
+      "unit": "GB-Mo",
+      "cost": 109.48942124999999
+    },
+    {
+      "month": "2025-05",
+      "usageType": "Monitoring-Automation-INT",
+      "quantity": 119466.66666666666,
+      "unit": "Objects",
+      "cost": 0.2986666666666667
+    },
+    {
+      "month": "2025-05",
+      "usageType": "Requests-INT-Tier1",
+      "quantity": 3413.333333333334,
+      "unit": "Requests",
+      "cost": 0.01706666666666667
+    },
+    {
+      "month": "2025-05",
+      "usageType": "TimedStorage-INT-AIA-ByteHrs",
+      "quantity": 109226.66666666666,
+      "unit": "GB-Mo",
+      "cost": 436.90666666666664
+    },
+    {
+      "month": "2025-05",
+      "usageType": "TimedStorage-INT-FA-ByteHrs",
+      "quantity": 3413.333333333334,
+      "unit": "GB-Mo",
+      "cost": 78.50666666666667
+    },
+    {
+      "month": "2025-05",
+      "usageType": "TimedStorage-INT-IA-ByteHrs",
+      "quantity": 6826.666666666667,
+      "unit": "GB-Mo",
+      "cost": 85.33333333333334
+    },
+    {
+      "month": "2025-05",
+      "usageType": "USE1-USW2-AWS-Out-Bytes",
+      "quantity": 2048,
+      "unit": "GB",
+      "cost": 40.96
+    },
+    {
+      "month": "2025-05",
+      "usageType": "USW2-TimedStorage-ByteHrs",
+      "quantity": 0.859375,
+      "unit": "GB-Mo",
+      "cost": 0.019765625
+    },
+    {
+      "month": "2025-05",
+      "usageType": "USW2-TimedStorage-GDA-ByteHrs",
+      "quantity": 112643.4375,
+      "unit": "GB-Mo",
+      "cost": 111.517003125
+    },
+    {
+      "month": "2025-06",
+      "usageType": "Monitoring-Automation-INT",
+      "quantity": 122880,
+      "unit": "Objects",
+      "cost": 0.30720000000000003
+    },
+    {
+      "month": "2025-06",
+      "usageType": "Requests-INT-Tier1",
+      "quantity": 3413.333333333334,
+      "unit": "Requests",
+      "cost": 0.01706666666666667
+    },
+    {
+      "month": "2025-06",
+      "usageType": "TimedStorage-INT-AIA-ByteHrs",
+      "quantity": 112640,
+      "unit": "GB-Mo",
+      "cost": 450.56
+    },
+    {
+      "month": "2025-06",
+      "usageType": "TimedStorage-INT-FA-ByteHrs",
+      "quantity": 3413.333333333334,
+      "unit": "GB-Mo",
+      "cost": 78.50666666666667
+    },
+    {
+      "month": "2025-06",
+      "usageType": "TimedStorage-INT-IA-ByteHrs",
+      "quantity": 6826.666666666668,
+      "unit": "GB-Mo",
+      "cost": 85.33333333333336
+    },
+    {
+      "month": "2025-06",
+      "usageType": "USE1-USW2-AWS-Out-Bytes",
+      "quantity": 2048,
+      "unit": "GB",
+      "cost": 40.96
+    },
+    {
+      "month": "2025-06",
+      "usageType": "USW2-TimedStorage-ByteHrs",
+      "quantity": 0.875,
+      "unit": "GB-Mo",
+      "cost": 0.020125
+    },
+    {
+      "month": "2025-06",
+      "usageType": "USW2-TimedStorage-GDA-ByteHrs",
+      "quantity": 114691.5,
+      "unit": "GB-Mo",
+      "cost": 113.544585
+    },
+    {
+      "month": "2025-07",
+      "usageType": "Monitoring-Automation-INT",
+      "quantity": 126293.33333333334,
+      "unit": "Objects",
+      "cost": 0.31573333333333337
+    },
+    {
+      "month": "2025-07",
+      "usageType": "Requests-INT-Tier1",
+      "quantity": 3413.333333333334,
+      "unit": "Requests",
+      "cost": 0.01706666666666667
+    },
+    {
+      "month": "2025-07",
+      "usageType": "TimedStorage-INT-AIA-ByteHrs",
+      "quantity": 116053.33333333333,
+      "unit": "GB-Mo",
+      "cost": 464.2133333333333
+    },
+    {
+      "month": "2025-07",
+      "usageType": "TimedStorage-INT-FA-ByteHrs",
+      "quantity": 3413.333333333334,
+      "unit": "GB-Mo",
+      "cost": 78.50666666666667
+    },
+    {
+      "month": "2025-07",
+      "usageType": "TimedStorage-INT-IA-ByteHrs",
+      "quantity": 6826.666666666668,
+      "unit": "GB-Mo",
+      "cost": 85.33333333333336
+    },
+    {
+      "month": "2025-07",
+      "usageType": "USE1-USW2-AWS-Out-Bytes",
+      "quantity": 2048,
+      "unit": "GB",
+      "cost": 40.96
+    },
+    {
+      "month": "2025-07",
+      "usageType": "USW2-TimedStorage-ByteHrs",
+      "quantity": 0.890625,
+      "unit": "GB-Mo",
+      "cost": 0.020484375
+    },
+    {
+      "month": "2025-07",
+      "usageType": "USW2-TimedStorage-GDA-ByteHrs",
+      "quantity": 116739.5625,
+      "unit": "GB-Mo",
+      "cost": 115.57216687500001
+    },
+    {
+      "month": "2025-08",
+      "usageType": "Monitoring-Automation-INT",
+      "quantity": 129706.66666666667,
+      "unit": "Objects",
+      "cost": 0.3242666666666667
+    },
+    {
+      "month": "2025-08",
+      "usageType": "Requests-INT-Tier1",
+      "quantity": 3413.333333333334,
+      "unit": "Requests",
+      "cost": 0.01706666666666667
+    },
+    {
+      "month": "2025-08",
+      "usageType": "TimedStorage-INT-AIA-ByteHrs",
+      "quantity": 119466.66666666666,
+      "unit": "GB-Mo",
+      "cost": 477.8666666666666
+    },
+    {
+      "month": "2025-08",
+      "usageType": "TimedStorage-INT-FA-ByteHrs",
+      "quantity": 3413.333333333334,
+      "unit": "GB-Mo",
+      "cost": 78.50666666666667
+    },
+    {
+      "month": "2025-08",
+      "usageType": "TimedStorage-INT-IA-ByteHrs",
+      "quantity": 6826.666666666668,
+      "unit": "GB-Mo",
+      "cost": 85.33333333333336
+    },
+    {
+      "month": "2025-08",
+      "usageType": "USE1-USW2-AWS-Out-Bytes",
+      "quantity": 2048,
+      "unit": "GB",
+      "cost": 40.96
+    },
+    {
+      "month": "2025-08",
+      "usageType": "USW2-TimedStorage-ByteHrs",
+      "quantity": 0.90625,
+      "unit": "GB-Mo",
+      "cost": 0.02084375
+    },
+    {
+      "month": "2025-08",
+      "usageType": "USW2-TimedStorage-GDA-ByteHrs",
+      "quantity": 118787.625,
+      "unit": "GB-Mo",
+      "cost": 117.59974875
+    },
+    {
+      "month": "2025-09",
+      "usageType": "Monitoring-Automation-INT",
+      "quantity": 133120,
+      "unit": "Objects",
+      "cost": 0.33280000000000004
+    },
+    {
+      "month": "2025-09",
+      "usageType": "Requests-INT-Tier1",
+      "quantity": 3413.333333333334,
+      "unit": "Requests",
+      "cost": 0.01706666666666667
+    },
+    {
+      "month": "2025-09",
+      "usageType": "TimedStorage-INT-AIA-ByteHrs",
+      "quantity": 122880,
+      "unit": "GB-Mo",
+      "cost": 491.52
+    },
+    {
+      "month": "2025-09",
+      "usageType": "TimedStorage-INT-FA-ByteHrs",
+      "quantity": 3413.333333333334,
+      "unit": "GB-Mo",
+      "cost": 78.50666666666667
+    },
+    {
+      "month": "2025-09",
+      "usageType": "TimedStorage-INT-IA-ByteHrs",
+      "quantity": 6826.666666666668,
+      "unit": "GB-Mo",
+      "cost": 85.33333333333336
+    },
+    {
+      "month": "2025-09",
+      "usageType": "USE1-USW2-AWS-Out-Bytes",
+      "quantity": 2048,
+      "unit": "GB",
+      "cost": 40.96
+    },
+    {
+      "month": "2025-09",
+      "usageType": "USW2-TimedStorage-ByteHrs",
+      "quantity": 0.921875,
+      "unit": "GB-Mo",
+      "cost": 0.021203125
+    },
+    {
+      "month": "2025-09",
+      "usageType": "USW2-TimedStorage-GDA-ByteHrs",
+      "quantity": 120835.6875,
+      "unit": "GB-Mo",
+      "cost": 119.62733062499998
+    },
+    {
+      "month": "2025-10",
+      "usageType": "Monitoring-Automation-INT",
+      "quantity": 136533.33333333334,
+      "unit": "Objects",
+      "cost": 0.3413333333333334
+    },
+    {
+      "month": "2025-10",
+      "usageType": "Requests-INT-Tier1",
+      "quantity": 3413.333333333334,
+      "unit": "Requests",
+      "cost": 0.01706666666666667
+    },
+    {
+      "month": "2025-10",
+      "usageType": "TimedStorage-INT-AIA-ByteHrs",
+      "quantity": 126293.33333333334,
+      "unit": "GB-Mo",
+      "cost": 505.1733333333334
+    },
+    {
+      "month": "2025-10",
+      "usageType": "TimedStorage-INT-FA-ByteHrs",
+      "quantity": 3413.333333333334,
+      "unit": "GB-Mo",
+      "cost": 78.50666666666667
+    },
+    {
+      "month": "2025-10",
+      "usageType": "TimedStorage-INT-IA-ByteHrs",
+      "quantity": 6826.666666666668,
+      "unit": "GB-Mo",
+      "cost": 85.33333333333336
+    },
+    {
+      "month": "2025-10",
+      "usageType": "USE1-USW2-AWS-Out-Bytes",
+      "quantity": 2048,
+      "unit": "GB",
+      "cost": 40.96
+    },
+    {
+      "month": "2025-10",
+      "usageType": "USW2-TimedStorage-ByteHrs",
+      "quantity": 0.9375,
+      "unit": "GB-Mo",
+      "cost": 0.0215625
+    },
+    {
+      "month": "2025-10",
+      "usageType": "USW2-TimedStorage-GDA-ByteHrs",
+      "quantity": 122883.75,
+      "unit": "GB-Mo",
+      "cost": 121.65491250000001
+    },
+    {
+      "month": "2025-11",
+      "usageType": "Monitoring-Automation-INT",
+      "quantity": 139946.6666666667,
+      "unit": "Objects",
+      "cost": 0.34986666666666677
+    },
+    {
+      "month": "2025-11",
+      "usageType": "Requests-INT-Tier1",
+      "quantity": 3413.333333333334,
+      "unit": "Requests",
+      "cost": 0.01706666666666667
+    },
+    {
+      "month": "2025-11",
+      "usageType": "TimedStorage-INT-AIA-ByteHrs",
+      "quantity": 129706.66666666667,
+      "unit": "GB-Mo",
+      "cost": 518.8266666666667
+    },
+    {
+      "month": "2025-11",
+      "usageType": "TimedStorage-INT-FA-ByteHrs",
+      "quantity": 3413.333333333334,
+      "unit": "GB-Mo",
+      "cost": 78.50666666666667
+    },
+    {
+      "month": "2025-11",
+      "usageType": "TimedStorage-INT-IA-ByteHrs",
+      "quantity": 6826.666666666668,
+      "unit": "GB-Mo",
+      "cost": 85.33333333333336
+    },
+    {
+      "month": "2025-11",
+      "usageType": "USE1-USW2-AWS-Out-Bytes",
+      "quantity": 2048,
+      "unit": "GB",
+      "cost": 40.96
+    },
+    {
+      "month": "2025-11",
+      "usageType": "USW2-TimedStorage-ByteHrs",
+      "quantity": 0.953125,
+      "unit": "GB-Mo",
+      "cost": 0.021921875
+    },
+    {
+      "month": "2025-11",
+      "usageType": "USW2-TimedStorage-GDA-ByteHrs",
+      "quantity": 124931.8125,
+      "unit": "GB-Mo",
+      "cost": 123.68249437499999
+    },
+    {
+      "month": "2025-12",
+      "usageType": "Monitoring-Automation-INT",
+      "quantity": 143360,
+      "unit": "Objects",
+      "cost": 0.35840000000000005
+    },
+    {
+      "month": "2025-12",
+      "usageType": "Requests-INT-Tier1",
+      "quantity": 3413.333333333332,
+      "unit": "Requests",
+      "cost": 0.01706666666666666
+    },
+    {
+      "month": "2025-12",
+      "usageType": "TimedStorage-INT-AIA-ByteHrs",
+      "quantity": 133120,
+      "unit": "GB-Mo",
+      "cost": 532.48
+    },
+    {
+      "month": "2025-12",
+      "usageType": "TimedStorage-INT-FA-ByteHrs",
+      "quantity": 3413.333333333332,
+      "unit": "GB-Mo",
+      "cost": 78.50666666666663
+    },
+    {
+      "month": "2025-12",
+      "usageType": "TimedStorage-INT-IA-ByteHrs",
+      "quantity": 6826.666666666668,
+      "unit": "GB-Mo",
+      "cost": 85.33333333333336
+    },
+    {
+      "month": "2025-12",
+      "usageType": "USE1-USW2-AWS-Out-Bytes",
+      "quantity": 2048,
+      "unit": "GB",
+      "cost": 40.96
+    },
+    {
+      "month": "2025-12",
+      "usageType": "USW2-TimedStorage-ByteHrs",
+      "quantity": 0.96875,
+      "unit": "GB-Mo",
+      "cost": 0.02228125
+    },
+    {
+      "month": "2025-12",
+      "usageType": "USW2-TimedStorage-GDA-ByteHrs",
+      "quantity": 126979.875,
+      "unit": "GB-Mo",
+      "cost": 125.71007625
+    },
+    {
+      "month": "2026-01",
+      "usageType": "Monitoring-Automation-INT",
+      "quantity": 145408,
+      "unit": "Objects",
+      "cost": 0.36352
+    },
+    {
+      "month": "2026-01",
+      "usageType": "Requests-INT-Tier1",
+      "quantity": 3413.333333333332,
+      "unit": "Requests",
+      "cost": 0.01706666666666666
+    },
+    {
+      "month": "2026-01",
+      "usageType": "TimedStorage-INT-AIA-ByteHrs",
+      "quantity": 135168,
+      "unit": "GB-Mo",
+      "cost": 540.672
+    },
+    {
+      "month": "2026-01",
+      "usageType": "TimedStorage-INT-FA-ByteHrs",
+      "quantity": 3413.333333333332,
+      "unit": "GB-Mo",
+      "cost": 78.50666666666663
+    },
+    {
+      "month": "2026-01",
+      "usageType": "TimedStorage-INT-IA-ByteHrs",
+      "quantity": 6826.666666666666,
+      "unit": "GB-Mo",
+      "cost": 85.33333333333333
+    },
+    {
+      "month": "2026-01",
+      "usageType": "USE1-USW2-AWS-Out-Bytes",
+      "quantity": 2048,
+      "unit": "GB",
+      "cost": 40.96
+    },
+    {
+      "month": "2026-01",
+      "usageType": "USW2-TimedStorage-ByteHrs",
+      "quantity": 0.984375,
+      "unit": "GB-Mo",
+      "cost": 0.022640625
+    },
+    {
+      "month": "2026-01",
+      "usageType": "USW2-TimedStorage-GDA-ByteHrs",
+      "quantity": 129027.9375,
+      "unit": "GB-Mo",
+      "cost": 127.73765812500001
+    },
+    {
+      "month": "2026-02",
+      "usageType": "Monitoring-Automation-INT",
+      "quantity": 147456,
+      "unit": "Objects",
+      "cost": 0.36864
+    },
+    {
+      "month": "2026-02",
+      "usageType": "Requests-INT-Tier1",
+      "quantity": 3413.333333333332,
+      "unit": "Requests",
+      "cost": 0.01706666666666666
+    },
+    {
+      "month": "2026-02",
+      "usageType": "TimedStorage-INT-AIA-ByteHrs",
+      "quantity": 137216,
+      "unit": "GB-Mo",
+      "cost": 548.864
+    },
+    {
+      "month": "2026-02",
+      "usageType": "TimedStorage-INT-FA-ByteHrs",
+      "quantity": 3413.333333333332,
+      "unit": "GB-Mo",
+      "cost": 78.50666666666663
+    },
+    {
+      "month": "2026-02",
+      "usageType": "TimedStorage-INT-IA-ByteHrs",
+      "quantity": 6826.666666666664,
+      "unit": "GB-Mo",
+      "cost": 85.33333333333331
+    },
+    {
+      "month": "2026-02",
+      "usageType": "USE1-USW2-AWS-Out-Bytes",
+      "quantity": 2048,
+      "unit": "GB",
+      "cost": 40.96
+    },
+    {
+      "month": "2026-02",
+      "usageType": "USW2-TimedStorage-ByteHrs",
+      "quantity": 1,
+      "unit": "GB-Mo",
+      "cost": 0.023
+    },
+    {
+      "month": "2026-02",
+      "usageType": "USW2-TimedStorage-GDA-ByteHrs",
+      "quantity": 131076,
+      "unit": "GB-Mo",
+      "cost": 129.76524
+    },
+    {
+      "month": "2026-03",
+      "usageType": "Monitoring-Automation-INT",
+      "quantity": 149504,
+      "unit": "Objects",
+      "cost": 0.37376000000000004
+    },
+    {
+      "month": "2026-03",
+      "usageType": "Requests-INT-Tier1",
+      "quantity": 3413.333333333332,
+      "unit": "Requests",
+      "cost": 0.01706666666666666
+    },
+    {
+      "month": "2026-03",
+      "usageType": "TimedStorage-INT-AIA-ByteHrs",
+      "quantity": 139264,
+      "unit": "GB-Mo",
+      "cost": 557.056
+    },
+    {
+      "month": "2026-03",
+      "usageType": "TimedStorage-INT-FA-ByteHrs",
+      "quantity": 3413.333333333332,
+      "unit": "GB-Mo",
+      "cost": 78.50666666666663
+    },
+    {
+      "month": "2026-03",
+      "usageType": "TimedStorage-INT-IA-ByteHrs",
+      "quantity": 6826.666666666664,
+      "unit": "GB-Mo",
+      "cost": 85.33333333333331
+    },
+    {
+      "month": "2026-03",
+      "usageType": "USE1-USW2-AWS-Out-Bytes",
+      "quantity": 2048,
+      "unit": "GB",
+      "cost": 40.96
+    },
+    {
+      "month": "2026-03",
+      "usageType": "USW2-TimedStorage-ByteHrs",
+      "quantity": 1.015625,
+      "unit": "GB-Mo",
+      "cost": 0.023359374999999998
+    },
+    {
+      "month": "2026-03",
+      "usageType": "USW2-TimedStorage-GDA-ByteHrs",
+      "quantity": 133124.0625,
+      "unit": "GB-Mo",
+      "cost": 131.79282187500002
+    },
+    {
+      "month": "2026-04",
+      "usageType": "Monitoring-Automation-INT",
+      "quantity": 151552,
+      "unit": "Objects",
+      "cost": 0.37888000000000005
+    },
+    {
+      "month": "2026-04",
+      "usageType": "Requests-INT-Tier1",
+      "quantity": 3413.333333333332,
+      "unit": "Requests",
+      "cost": 0.01706666666666666
+    },
+    {
+      "month": "2026-04",
+      "usageType": "TimedStorage-INT-AIA-ByteHrs",
+      "quantity": 141312,
+      "unit": "GB-Mo",
+      "cost": 565.248
+    },
+    {
+      "month": "2026-04",
+      "usageType": "TimedStorage-INT-FA-ByteHrs",
+      "quantity": 3413.333333333332,
+      "unit": "GB-Mo",
+      "cost": 78.50666666666663
+    },
+    {
+      "month": "2026-04",
+      "usageType": "TimedStorage-INT-IA-ByteHrs",
+      "quantity": 6826.666666666664,
+      "unit": "GB-Mo",
+      "cost": 85.33333333333331
+    },
+    {
+      "month": "2026-04",
+      "usageType": "USE1-USW2-AWS-Out-Bytes",
+      "quantity": 2048,
+      "unit": "GB",
+      "cost": 40.96
+    },
+    {
+      "month": "2026-04",
+      "usageType": "USW2-TimedStorage-ByteHrs",
+      "quantity": 1.03125,
+      "unit": "GB-Mo",
+      "cost": 0.02371875
+    },
+    {
+      "month": "2026-04",
+      "usageType": "USW2-TimedStorage-GDA-ByteHrs",
+      "quantity": 135172.125,
+      "unit": "GB-Mo",
+      "cost": 133.82040375
+    },
+    {
+      "month": "2026-05",
+      "usageType": "Monitoring-Automation-INT",
+      "quantity": 153600,
+      "unit": "Objects",
+      "cost": 0.384
+    },
+    {
+      "month": "2026-05",
+      "usageType": "Requests-INT-Tier1",
+      "quantity": 3413.333333333332,
+      "unit": "Requests",
+      "cost": 0.01706666666666666
+    },
+    {
+      "month": "2026-05",
+      "usageType": "TimedStorage-INT-AIA-ByteHrs",
+      "quantity": 143360,
+      "unit": "GB-Mo",
+      "cost": 573.44
+    },
+    {
+      "month": "2026-05",
+      "usageType": "TimedStorage-INT-FA-ByteHrs",
+      "quantity": 3413.333333333332,
+      "unit": "GB-Mo",
+      "cost": 78.50666666666663
+    },
+    {
+      "month": "2026-05",
+      "usageType": "TimedStorage-INT-IA-ByteHrs",
+      "quantity": 6826.666666666664,
+      "unit": "GB-Mo",
+      "cost": 85.33333333333331
+    },
+    {
+      "month": "2026-05",
+      "usageType": "USE1-USW2-AWS-Out-Bytes",
+      "quantity": 2048,
+      "unit": "GB",
+      "cost": 40.96
+    },
+    {
+      "month": "2026-05",
+      "usageType": "USW2-TimedStorage-ByteHrs",
+      "quantity": 1.046875,
+      "unit": "GB-Mo",
+      "cost": 0.024078125
+    },
+    {
+      "month": "2026-05",
+      "usageType": "USW2-TimedStorage-GDA-ByteHrs",
+      "quantity": 137220.1875,
+      "unit": "GB-Mo",
+      "cost": 135.84798562499998
+    },
+    {
+      "month": "2026-06",
+      "usageType": "Monitoring-Automation-INT",
+      "quantity": 155648,
+      "unit": "Objects",
+      "cost": 0.38912
+    },
+    {
+      "month": "2026-06",
+      "usageType": "Requests-INT-Tier1",
+      "quantity": 3413.333333333332,
+      "unit": "Requests",
+      "cost": 0.01706666666666666
+    },
+    {
+      "month": "2026-06",
+      "usageType": "TimedStorage-INT-AIA-ByteHrs",
+      "quantity": 145408,
+      "unit": "GB-Mo",
+      "cost": 581.6320000000001
+    },
+    {
+      "month": "2026-06",
+      "usageType": "TimedStorage-INT-FA-ByteHrs",
+      "quantity": 3413.333333333332,
+      "unit": "GB-Mo",
+      "cost": 78.50666666666663
+    },
+    {
+      "month": "2026-06",
+      "usageType": "TimedStorage-INT-IA-ByteHrs",
+      "quantity": 6826.666666666664,
+      "unit": "GB-Mo",
+      "cost": 85.33333333333331
+    },
+    {
+      "month": "2026-06",
+      "usageType": "USE1-USW2-AWS-Out-Bytes",
+      "quantity": 2048,
+      "unit": "GB",
+      "cost": 40.96
+    },
+    {
+      "month": "2026-06",
+      "usageType": "USW2-TimedStorage-ByteHrs",
+      "quantity": 1.0625,
+      "unit": "GB-Mo",
+      "cost": 0.0244375
+    },
+    {
+      "month": "2026-06",
+      "usageType": "USW2-TimedStorage-GDA-ByteHrs",
+      "quantity": 139268.25,
+      "unit": "GB-Mo",
+      "cost": 137.87556750000002
+    },
+    {
+      "month": "2026-07",
+      "usageType": "Monitoring-Automation-INT",
+      "quantity": 157696,
+      "unit": "Objects",
+      "cost": 0.39424000000000003
+    },
+    {
+      "month": "2026-07",
+      "usageType": "Requests-INT-Tier1",
+      "quantity": 3413.333333333332,
+      "unit": "Requests",
+      "cost": 0.01706666666666666
+    },
+    {
+      "month": "2026-07",
+      "usageType": "TimedStorage-INT-AIA-ByteHrs",
+      "quantity": 147456,
+      "unit": "GB-Mo",
+      "cost": 589.8240000000001
+    },
+    {
+      "month": "2026-07",
+      "usageType": "TimedStorage-INT-FA-ByteHrs",
+      "quantity": 3413.333333333332,
+      "unit": "GB-Mo",
+      "cost": 78.50666666666663
+    },
+    {
+      "month": "2026-07",
+      "usageType": "TimedStorage-INT-IA-ByteHrs",
+      "quantity": 6826.666666666664,
+      "unit": "GB-Mo",
+      "cost": 85.33333333333331
+    },
+    {
+      "month": "2026-07",
+      "usageType": "USE1-USW2-AWS-Out-Bytes",
+      "quantity": 2048,
+      "unit": "GB",
+      "cost": 40.96
+    },
+    {
+      "month": "2026-07",
+      "usageType": "USW2-TimedStorage-ByteHrs",
+      "quantity": 1.078125,
+      "unit": "GB-Mo",
+      "cost": 0.024796875
+    },
+    {
+      "month": "2026-07",
+      "usageType": "USW2-TimedStorage-GDA-ByteHrs",
+      "quantity": 141316.3125,
+      "unit": "GB-Mo",
+      "cost": 139.903149375
+    },
+    {
+      "month": "2026-08",
+      "usageType": "Monitoring-Automation-INT",
+      "quantity": 159744,
+      "unit": "Objects",
+      "cost": 0.39936000000000005
+    },
+    {
+      "month": "2026-08",
+      "usageType": "Requests-INT-Tier1",
+      "quantity": 3413.333333333332,
+      "unit": "Requests",
+      "cost": 0.01706666666666666
+    },
+    {
+      "month": "2026-08",
+      "usageType": "TimedStorage-INT-AIA-ByteHrs",
+      "quantity": 149504,
+      "unit": "GB-Mo",
+      "cost": 598.016
+    },
+    {
+      "month": "2026-08",
+      "usageType": "TimedStorage-INT-FA-ByteHrs",
+      "quantity": 3413.333333333332,
+      "unit": "GB-Mo",
+      "cost": 78.50666666666663
+    },
+    {
+      "month": "2026-08",
+      "usageType": "TimedStorage-INT-IA-ByteHrs",
+      "quantity": 6826.666666666664,
+      "unit": "GB-Mo",
+      "cost": 85.33333333333331
+    },
+    {
+      "month": "2026-08",
+      "usageType": "USE1-USW2-AWS-Out-Bytes",
+      "quantity": 2048,
+      "unit": "GB",
+      "cost": 40.96
+    },
+    {
+      "month": "2026-08",
+      "usageType": "USW2-TimedStorage-ByteHrs",
+      "quantity": 1.09375,
+      "unit": "GB-Mo",
+      "cost": 0.025156249999999998
+    },
+    {
+      "month": "2026-08",
+      "usageType": "USW2-TimedStorage-GDA-ByteHrs",
+      "quantity": 143364.375,
+      "unit": "GB-Mo",
+      "cost": 141.93073125
+    },
+    {
+      "month": "2026-09",
+      "usageType": "Monitoring-Automation-INT",
+      "quantity": 161792,
+      "unit": "Objects",
+      "cost": 0.40448
+    },
+    {
+      "month": "2026-09",
+      "usageType": "Requests-INT-Tier1",
+      "quantity": 3413.333333333332,
+      "unit": "Requests",
+      "cost": 0.01706666666666666
+    },
+    {
+      "month": "2026-09",
+      "usageType": "TimedStorage-INT-AIA-ByteHrs",
+      "quantity": 151552,
+      "unit": "GB-Mo",
+      "cost": 606.208
+    },
+    {
+      "month": "2026-09",
+      "usageType": "TimedStorage-INT-FA-ByteHrs",
+      "quantity": 3413.333333333332,
+      "unit": "GB-Mo",
+      "cost": 78.50666666666663
+    },
+    {
+      "month": "2026-09",
+      "usageType": "TimedStorage-INT-IA-ByteHrs",
+      "quantity": 6826.666666666664,
+      "unit": "GB-Mo",
+      "cost": 85.33333333333331
+    },
+    {
+      "month": "2026-09",
+      "usageType": "USE1-USW2-AWS-Out-Bytes",
+      "quantity": 2048,
+      "unit": "GB",
+      "cost": 40.96
+    },
+    {
+      "month": "2026-09",
+      "usageType": "USW2-TimedStorage-ByteHrs",
+      "quantity": 1.109375,
+      "unit": "GB-Mo",
+      "cost": 0.025515625
+    },
+    {
+      "month": "2026-09",
+      "usageType": "USW2-TimedStorage-GDA-ByteHrs",
+      "quantity": 145412.4375,
+      "unit": "GB-Mo",
+      "cost": 143.95831312500002
+    },
+    {
+      "month": "2026-10",
+      "usageType": "Monitoring-Automation-INT",
+      "quantity": 163840,
+      "unit": "Objects",
+      "cost": 0.4096
+    },
+    {
+      "month": "2026-10",
+      "usageType": "Requests-INT-Tier1",
+      "quantity": 3413.333333333332,
+      "unit": "Requests",
+      "cost": 0.01706666666666666
+    },
+    {
+      "month": "2026-10",
+      "usageType": "TimedStorage-INT-AIA-ByteHrs",
+      "quantity": 153600,
+      "unit": "GB-Mo",
+      "cost": 614.4
+    },
+    {
+      "month": "2026-10",
+      "usageType": "TimedStorage-INT-FA-ByteHrs",
+      "quantity": 3413.333333333332,
+      "unit": "GB-Mo",
+      "cost": 78.50666666666663
+    },
+    {
+      "month": "2026-10",
+      "usageType": "TimedStorage-INT-IA-ByteHrs",
+      "quantity": 6826.666666666664,
+      "unit": "GB-Mo",
+      "cost": 85.33333333333331
+    },
+    {
+      "month": "2026-10",
+      "usageType": "USE1-USW2-AWS-Out-Bytes",
+      "quantity": 2048,
+      "unit": "GB",
+      "cost": 40.96
+    },
+    {
+      "month": "2026-10",
+      "usageType": "USW2-TimedStorage-ByteHrs",
+      "quantity": 1.125,
+      "unit": "GB-Mo",
+      "cost": 0.025875
+    },
+    {
+      "month": "2026-10",
+      "usageType": "USW2-TimedStorage-GDA-ByteHrs",
+      "quantity": 147460.5,
+      "unit": "GB-Mo",
+      "cost": 145.98589499999997
+    },
+    {
+      "month": "2026-11",
+      "usageType": "Monitoring-Automation-INT",
+      "quantity": 165888,
+      "unit": "Objects",
+      "cost": 0.41472000000000003
+    },
+    {
+      "month": "2026-11",
+      "usageType": "Requests-INT-Tier1",
+      "quantity": 3413.333333333332,
+      "unit": "Requests",
+      "cost": 0.01706666666666666
+    },
+    {
+      "month": "2026-11",
+      "usageType": "TimedStorage-INT-AIA-ByteHrs",
+      "quantity": 155648,
+      "unit": "GB-Mo",
+      "cost": 622.592
+    },
+    {
+      "month": "2026-11",
+      "usageType": "TimedStorage-INT-FA-ByteHrs",
+      "quantity": 3413.333333333332,
+      "unit": "GB-Mo",
+      "cost": 78.50666666666663
+    },
+    {
+      "month": "2026-11",
+      "usageType": "TimedStorage-INT-IA-ByteHrs",
+      "quantity": 6826.666666666664,
+      "unit": "GB-Mo",
+      "cost": 85.33333333333331
+    },
+    {
+      "month": "2026-11",
+      "usageType": "USE1-USW2-AWS-Out-Bytes",
+      "quantity": 2048,
+      "unit": "GB",
+      "cost": 40.96
+    },
+    {
+      "month": "2026-11",
+      "usageType": "USW2-TimedStorage-ByteHrs",
+      "quantity": 1.140625,
+      "unit": "GB-Mo",
+      "cost": 0.026234375
+    },
+    {
+      "month": "2026-11",
+      "usageType": "USW2-TimedStorage-GDA-ByteHrs",
+      "quantity": 149508.5625,
+      "unit": "GB-Mo",
+      "cost": 148.01347687499998
+    },
+    {
+      "month": "2026-12",
+      "usageType": "Monitoring-Automation-INT",
+      "quantity": 167936,
+      "unit": "Objects",
+      "cost": 0.41984000000000005
+    },
+    {
+      "month": "2026-12",
+      "usageType": "Requests-INT-Tier1",
+      "quantity": 3413.333333333332,
+      "unit": "Requests",
+      "cost": 0.01706666666666666
+    },
+    {
+      "month": "2026-12",
+      "usageType": "TimedStorage-INT-AIA-ByteHrs",
+      "quantity": 157696,
+      "unit": "GB-Mo",
+      "cost": 630.784
+    },
+    {
+      "month": "2026-12",
+      "usageType": "TimedStorage-INT-FA-ByteHrs",
+      "quantity": 3413.333333333332,
+      "unit": "GB-Mo",
+      "cost": 78.50666666666663
+    },
+    {
+      "month": "2026-12",
+      "usageType": "TimedStorage-INT-IA-ByteHrs",
+      "quantity": 6826.666666666664,
+      "unit": "GB-Mo",
+      "cost": 85.33333333333331
+    },
+    {
+      "month": "2026-12",
+      "usageType": "USE1-USW2-AWS-Out-Bytes",
+      "quantity": 2048,
+      "unit": "GB",
+      "cost": 40.96
+    },
+    {
+      "month": "2026-12",
+      "usageType": "USW2-TimedStorage-ByteHrs",
+      "quantity": 1.15625,
+      "unit": "GB-Mo",
+      "cost": 0.02659375
+    },
+    {
+      "month": "2026-12",
+      "usageType": "USW2-TimedStorage-GDA-ByteHrs",
+      "quantity": 151556.625,
+      "unit": "GB-Mo",
+      "cost": 150.04105875000002
+    }
+  ]
+}

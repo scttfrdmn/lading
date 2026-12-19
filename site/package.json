@@ -15,6 +15,7 @@
     "@fontsource/ibm-plex-mono": "5.3.2",
     "@fontsource/ibm-plex-sans": "5.3.1",
     "@fontsource/ibm-plex-sans-condensed": "5.3.1",
+    "@lading/billing": "0.1.0",
     "@lading/calc": "0.1.0",
     "@lading/model": "0.1.0"
   }
