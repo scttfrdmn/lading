@@ -355,3 +355,7 @@ All notable changes to this project are documented here. The format follows
 - The URL and settings-file round-trip e2e tests get the slow-test time
   budget. Each computes full bands four times on two pages, which on a
   loaded CI runner can run past 30 s (#109).
+- An estimate with the second copy enters the transfer to US West (Oregon)
+  in whole GB. calculator.aws now refuses a decimal amount ("Data Transfer
+  cannot be in decimal"), which stopped the nightly smoke run; the form map
+  records it as `transfer-whole`, and the rounding is itemized (#116).
