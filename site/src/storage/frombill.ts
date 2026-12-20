@@ -216,7 +216,10 @@ export function fitSummary(fit: FitResult): string {
   const name = LAB.find((L) => L.k === fit.approach)?.short ?? fit.approach;
   const start = fit.start === 1 ? 'It starts in the month the existing data arrived.' : `It starts in month ${num(fit.start)} of the lab, counting the month the existing data arrived as month 1.`;
   const copy = fit.params.replica ? ' A second copy is kept in another Region.' : '';
-  return `${num(fit.months.length)} months, mostly in ${BILLED_AS[fit.approach]}: fitted to the explorer’s ${esc(name)} approach. ${start}${copy}`;
+  const first = fit.months[0] as string;
+  const last = fit.months[fit.months.length - 1] as string;
+  const span = first === last ? monthName(first) : `${monthName(first)} to ${monthName(last)}`;
+  return `Measured from the bill, ${span} (${num(fit.months.length)} month${fit.months.length === 1 ? '' : 's'}), mostly in ${BILLED_AS[fit.approach]}: fitted to the explorer’s ${esc(name)} approach. ${start}${copy}`;
 }
 
 export function fitTableHtml(fit: FitResult): string {
@@ -224,14 +227,16 @@ export function fitTableHtml(fit: FitResult): string {
     const range = rangeText(x.key, x.lax, x.conservative);
     return `<tr><td>${esc(fieldLabel(x.key))}</td><td class="r">${inputText(x.key, x.value)}</td><td>${range}</td><td>${esc(x.from)}</td></tr>`;
   });
-  return `<thead><tr><th>Input</th><th class="r">From the bill</th><th>90% range, cheaper end first</th><th>What in the bill sets it</th></tr></thead><tbody>${rows.join('')}</tbody>`;
+  return `<thead><tr><th>Input</th><th class="r">Measured</th><th>90% range, cheaper end first</th><th>What in the bill sets it</th></tr></thead><tbody>${rows.join('')}</tbody>`;
 }
 
 /** The inputs the bill did not determine, by their rail names. */
 export function notDeterminedText(fit: FitResult, base: string): string {
   const shown = new Set(FIELDS.map((f) => f.id));
   const names = fit.notDetermined.filter((k) => shown.has(k)).map((k) => fieldLabel(k));
-  return names.length ? `Not shown by this bill, so left at ${esc(base)} values: ${names.map(esc).join('; ')}.` : '';
+  const d = PRESETS.find((p) => baseName(p.id) === base);
+  const label = d ? (d.source === 'illustrative' ? ', which are illustrative' : `, from ${esc(d.source)}`) : ', as entered';
+  return names.length ? `Not shown by this bill, so left at ${esc(base)} values${label}: ${names.map(esc).join('; ')}.` : '';
 }
 
 export function replayHtml(fit: FitResult): string {

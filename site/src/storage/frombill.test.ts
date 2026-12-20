@@ -3,7 +3,7 @@
 import { describe, expect, it } from 'vitest';
 import { fitBill, labParamsFromPage, simLab, syntheticBill } from '@lading/model';
 import { PRESETS, rateFile, rates } from './data.ts';
-import { fitValues, inputText, notDeterminedText, pageGrid, rangeText, replayHtml } from './frombill.ts';
+import { fitSummary, fitValues, inputText, notDeterminedText, pageGrid, rangeText, replayHtml } from './frombill.ts';
 
 const genomics = PRESETS.find((p) => p.id === 'genomics');
 if (!genomics) throw new Error('no genomics preset');
@@ -44,7 +44,12 @@ describe('the fit in the rail’s terms', () => {
     expect(v['derived']).toBe(40);
     // Nothing a bill does not show goes on the rail.
     for (const k of ['ratio', 'expire', 'hold', 'campus', 'edp', 'ppa']) expect(v).not.toHaveProperty(k);
-    expect(notDeterminedText(fit, 'the Genomics preset’s')).toMatch(/^Not shown by this bill, so left at the Genomics preset’s values: .*CargoShip compression/);
+    const base = `the ${genomics.name} preset’s`;
+    const label = genomics.source === 'illustrative' ? ', which are illustrative' : `, from ${genomics.source}`;
+    expect(notDeterminedText(fit, base)).toContain(`Not shown by this bill, so left at ${base} values${label}: `);
+    expect(notDeterminedText(fit, base)).toContain('CargoShip compression');
+    expect(notDeterminedText(fit, 'this page’s')).toContain('left at this page’s values, as entered: ');
+    expect(fitSummary(fit)).toMatch(/^Measured from the bill, Jan 2025 to Dec 2026 \(24 months\), mostly in Glacier Instant Retrieval and Deep Archive/);
     expect(replayHtml(fit).match(/<tr>/g)).toHaveLength(25);
   });
 });

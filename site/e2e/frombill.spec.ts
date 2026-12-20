@@ -117,7 +117,7 @@ test('a bill fitted in the page: the inputs it was made from, the months replaye
   await page.selectOption('#fb-base', 'genomics');
   await load(page, [fixture('cur2-2025-00001.csv.gz'), fixture('cur2-2026-00001.csv.gz')]);
   await expect(page.locator('#fb-status')).toContainText('fitted in', { timeout: 60_000 });
-  await expect(page.locator('#fb-fit-summary')).toContainText('23 months, mostly in Intelligent-Tiering');
+  await expect(page.locator('#fb-fit-summary')).toContainText('Measured from the bill, Jan 2025 to Nov 2026 (23 months), mostly in Intelligent-Tiering');
   await expect(page.locator('#fb-notes')).toContainText('Left out as still in progress: 2026-12.');
   await expect(page.locator('#fb-fit-summary')).toContainText('It starts in the month the existing data arrived. A second copy is kept in another Region.');
   const cell = (label: string) => page.locator('#fb-fit tr', { hasText: label }).locator('td').nth(1);
