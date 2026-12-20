@@ -35,7 +35,7 @@
       "usageType": "TimedStorage-INT-FA-ByteHrs",
       "quantity": 105813.33333333333,
       "unit": "GB-Mo",
-      "cost": 2379.093333333333
+      "cost": 2379.0933333333332
     },
     {
       "month": "2025-01",
@@ -56,7 +56,7 @@
       "usageType": "USW2-TimedStorage-GDA-ByteHrs",
       "quantity": 104451.1875,
       "unit": "GB-Mo",
-      "cost": 103.40667562499999
+      "cost": 103.406675625
     },
     {
       "month": "2025-02",
@@ -173,23 +173,23 @@
     {
       "month": "2025-04",
       "usageType": "TimedStorage-INT-AIA-ByteHrs",
-      "quantity": 105813.33333333333,
+      "quantity": 94464,
       "unit": "GB-Mo",
-      "cost": 423.25333333333333
+      "cost": 377.856
     },
     {
       "month": "2025-04",
       "usageType": "TimedStorage-INT-FA-ByteHrs",
-      "quantity": 3413.333333333334,
+      "quantity": 7196.444444444445,
       "unit": "GB-Mo",
-      "cost": 78.50666666666667
+      "cost": 165.51822222222222
     },
     {
       "month": "2025-04",
       "usageType": "TimedStorage-INT-IA-ByteHrs",
-      "quantity": 6826.666666666666,
+      "quantity": 14392.888888888889,
       "unit": "GB-Mo",
-      "cost": 85.33333333333333
+      "cost": 179.9111111111111
     },
     {
       "month": "2025-04",
@@ -210,7 +210,7 @@
       "usageType": "USW2-TimedStorage-GDA-ByteHrs",
       "quantity": 110595.375,
       "unit": "GB-Mo",
-      "cost": 109.48942124999999
+      "cost": 109.48942125
     },
     {
       "month": "2025-05",
@@ -229,23 +229,23 @@
     {
       "month": "2025-05",
       "usageType": "TimedStorage-INT-AIA-ByteHrs",
-      "quantity": 109226.66666666666,
+      "quantity": 97535.99999999999,
       "unit": "GB-Mo",
-      "cost": 436.90666666666664
+      "cost": 390.14399999999995
     },
     {
       "month": "2025-05",
       "usageType": "TimedStorage-INT-FA-ByteHrs",
-      "quantity": 3413.333333333334,
+      "quantity": 7310.222222222223,
       "unit": "GB-Mo",
-      "cost": 78.50666666666667
+      "cost": 168.13511111111112
     },
     {
       "month": "2025-05",
       "usageType": "TimedStorage-INT-IA-ByteHrs",
-      "quantity": 6826.666666666667,
+      "quantity": 14620.444444444445,
       "unit": "GB-Mo",
-      "cost": 85.33333333333334
+      "cost": 182.7555555555556
     },
     {
       "month": "2025-05",
@@ -285,23 +285,23 @@
     {
       "month": "2025-06",
       "usageType": "TimedStorage-INT-AIA-ByteHrs",
-      "quantity": 112640,
+      "quantity": 100608,
       "unit": "GB-Mo",
-      "cost": 450.56
+      "cost": 402.432
     },
     {
       "month": "2025-06",
       "usageType": "TimedStorage-INT-FA-ByteHrs",
-      "quantity": 3413.333333333334,
+      "quantity": 7424,
       "unit": "GB-Mo",
-      "cost": 78.50666666666667
+      "cost": 170.752
     },
     {
       "month": "2025-06",
       "usageType": "TimedStorage-INT-IA-ByteHrs",
-      "quantity": 6826.666666666668,
+      "quantity": 14848,
       "unit": "GB-Mo",
-      "cost": 85.33333333333336
+      "cost": 185.60000000000002
     },
     {
       "month": "2025-06",
@@ -322,7 +322,7 @@
       "usageType": "USW2-TimedStorage-GDA-ByteHrs",
       "quantity": 114691.5,
       "unit": "GB-Mo",
-      "cost": 113.544585
+      "cost": 113.54458500000001
     },
     {
       "month": "2025-07",
@@ -341,23 +341,23 @@
     {
       "month": "2025-07",
       "usageType": "TimedStorage-INT-AIA-ByteHrs",
-      "quantity": 116053.33333333333,
+      "quantity": 103680,
       "unit": "GB-Mo",
-      "cost": 464.2133333333333
+      "cost": 414.71999999999997
     },
     {
       "month": "2025-07",
       "usageType": "TimedStorage-INT-FA-ByteHrs",
-      "quantity": 3413.333333333334,
+      "quantity": 7537.777777777779,
       "unit": "GB-Mo",
-      "cost": 78.50666666666667
+      "cost": 173.36888888888893
     },
     {
       "month": "2025-07",
       "usageType": "TimedStorage-INT-IA-ByteHrs",
-      "quantity": 6826.666666666668,
+      "quantity": 15075.555555555558,
       "unit": "GB-Mo",
-      "cost": 85.33333333333336
+      "cost": 188.44444444444449
     },
     {
       "month": "2025-07",
@@ -397,23 +397,23 @@
     {
       "month": "2025-08",
       "usageType": "TimedStorage-INT-AIA-ByteHrs",
-      "quantity": 119466.66666666666,
+      "quantity": 106751.99999999999,
       "unit": "GB-Mo",
-      "cost": 477.8666666666666
+      "cost": 427.0079999999999
     },
     {
       "month": "2025-08",
       "usageType": "TimedStorage-INT-FA-ByteHrs",
-      "quantity": 3413.333333333334,
+      "quantity": 7651.555555555557,
       "unit": "GB-Mo",
-      "cost": 78.50666666666667
+      "cost": 175.9857777777778
     },
     {
       "month": "2025-08",
       "usageType": "TimedStorage-INT-IA-ByteHrs",
-      "quantity": 6826.666666666668,
+      "quantity": 15303.111111111113,
       "unit": "GB-Mo",
-      "cost": 85.33333333333336
+      "cost": 191.28888888888892
     },
     {
       "month": "2025-08",
@@ -453,23 +453,23 @@
     {
       "month": "2025-09",
       "usageType": "TimedStorage-INT-AIA-ByteHrs",
-      "quantity": 122880,
+      "quantity": 109824,
       "unit": "GB-Mo",
-      "cost": 491.52
+      "cost": 439.296
     },
     {
       "month": "2025-09",
       "usageType": "TimedStorage-INT-FA-ByteHrs",
-      "quantity": 3413.333333333334,
+      "quantity": 7765.333333333334,
       "unit": "GB-Mo",
-      "cost": 78.50666666666667
+      "cost": 178.60266666666666
     },
     {
       "month": "2025-09",
       "usageType": "TimedStorage-INT-IA-ByteHrs",
-      "quantity": 6826.666666666668,
+      "quantity": 15530.666666666668,
       "unit": "GB-Mo",
-      "cost": 85.33333333333336
+      "cost": 194.13333333333338
     },
     {
       "month": "2025-09",
@@ -490,7 +490,7 @@
       "usageType": "USW2-TimedStorage-GDA-ByteHrs",
       "quantity": 120835.6875,
       "unit": "GB-Mo",
-      "cost": 119.62733062499998
+      "cost": 119.627330625
     },
     {
       "month": "2025-10",
@@ -509,23 +509,23 @@
     {
       "month": "2025-10",
       "usageType": "TimedStorage-INT-AIA-ByteHrs",
-      "quantity": 126293.33333333334,
+      "quantity": 112896,
       "unit": "GB-Mo",
-      "cost": 505.1733333333334
+      "cost": 451.58400000000006
     },
     {
       "month": "2025-10",
       "usageType": "TimedStorage-INT-FA-ByteHrs",
-      "quantity": 3413.333333333334,
+      "quantity": 7879.111111111112,
       "unit": "GB-Mo",
-      "cost": 78.50666666666667
+      "cost": 181.2195555555556
     },
     {
       "month": "2025-10",
       "usageType": "TimedStorage-INT-IA-ByteHrs",
-      "quantity": 6826.666666666668,
+      "quantity": 15758.222222222224,
       "unit": "GB-Mo",
-      "cost": 85.33333333333336
+      "cost": 196.97777777777782
     },
     {
       "month": "2025-10",
@@ -565,23 +565,23 @@
     {
       "month": "2025-11",
       "usageType": "TimedStorage-INT-AIA-ByteHrs",
-      "quantity": 129706.66666666667,
+      "quantity": 115968,
       "unit": "GB-Mo",
-      "cost": 518.8266666666667
+      "cost": 463.872
     },
     {
       "month": "2025-11",
       "usageType": "TimedStorage-INT-FA-ByteHrs",
-      "quantity": 3413.333333333334,
+      "quantity": 7992.8888888888905,
       "unit": "GB-Mo",
-      "cost": 78.50666666666667
+      "cost": 183.83644444444445
     },
     {
       "month": "2025-11",
       "usageType": "TimedStorage-INT-IA-ByteHrs",
-      "quantity": 6826.666666666668,
+      "quantity": 15985.777777777781,
       "unit": "GB-Mo",
-      "cost": 85.33333333333336
+      "cost": 199.82222222222228
     },
     {
       "month": "2025-11",
@@ -602,7 +602,7 @@
       "usageType": "USW2-TimedStorage-GDA-ByteHrs",
       "quantity": 124931.8125,
       "unit": "GB-Mo",
-      "cost": 123.68249437499999
+      "cost": 123.682494375
     },
     {
       "month": "2025-12",
@@ -621,23 +621,23 @@
     {
       "month": "2025-12",
       "usageType": "TimedStorage-INT-AIA-ByteHrs",
-      "quantity": 133120,
+      "quantity": 119040,
       "unit": "GB-Mo",
-      "cost": 532.48
+      "cost": 476.16
     },
     {
       "month": "2025-12",
       "usageType": "TimedStorage-INT-FA-ByteHrs",
-      "quantity": 3413.333333333332,
+      "quantity": 8106.666666666665,
       "unit": "GB-Mo",
-      "cost": 78.50666666666663
+      "cost": 186.4533333333333
     },
     {
       "month": "2025-12",
       "usageType": "TimedStorage-INT-IA-ByteHrs",
-      "quantity": 6826.666666666668,
+      "quantity": 16213.333333333334,
       "unit": "GB-Mo",
-      "cost": 85.33333333333336
+      "cost": 202.66666666666669
     },
     {
       "month": "2025-12",
@@ -677,23 +677,23 @@
     {
       "month": "2026-01",
       "usageType": "TimedStorage-INT-AIA-ByteHrs",
-      "quantity": 135168,
+      "quantity": 120883.2,
       "unit": "GB-Mo",
-      "cost": 540.672
+      "cost": 483.5328
     },
     {
       "month": "2026-01",
       "usageType": "TimedStorage-INT-FA-ByteHrs",
-      "quantity": 3413.333333333332,
+      "quantity": 8174.9333333333325,
       "unit": "GB-Mo",
-      "cost": 78.50666666666663
+      "cost": 188.02346666666665
     },
     {
       "month": "2026-01",
       "usageType": "TimedStorage-INT-IA-ByteHrs",
-      "quantity": 6826.666666666666,
+      "quantity": 16349.866666666667,
       "unit": "GB-Mo",
-      "cost": 85.33333333333333
+      "cost": 204.37333333333333
     },
     {
       "month": "2026-01",
@@ -733,23 +733,23 @@
     {
       "month": "2026-02",
       "usageType": "TimedStorage-INT-AIA-ByteHrs",
-      "quantity": 137216,
+      "quantity": 122726.4,
       "unit": "GB-Mo",
-      "cost": 548.864
+      "cost": 490.90560000000005
     },
     {
       "month": "2026-02",
       "usageType": "TimedStorage-INT-FA-ByteHrs",
-      "quantity": 3413.333333333332,
+      "quantity": 8243.199999999999,
       "unit": "GB-Mo",
-      "cost": 78.50666666666663
+      "cost": 189.59359999999998
     },
     {
       "month": "2026-02",
       "usageType": "TimedStorage-INT-IA-ByteHrs",
-      "quantity": 6826.666666666664,
+      "quantity": 16486.399999999998,
       "unit": "GB-Mo",
-      "cost": 85.33333333333331
+      "cost": 206.07999999999998
     },
     {
       "month": "2026-02",
@@ -789,23 +789,23 @@
     {
       "month": "2026-03",
       "usageType": "TimedStorage-INT-AIA-ByteHrs",
-      "quantity": 139264,
+      "quantity": 124569.6,
       "unit": "GB-Mo",
-      "cost": 557.056
+      "cost": 498.27840000000003
     },
     {
       "month": "2026-03",
       "usageType": "TimedStorage-INT-FA-ByteHrs",
-      "quantity": 3413.333333333332,
+      "quantity": 8311.466666666665,
       "unit": "GB-Mo",
-      "cost": 78.50666666666663
+      "cost": 191.1637333333333
     },
     {
       "month": "2026-03",
       "usageType": "TimedStorage-INT-IA-ByteHrs",
-      "quantity": 6826.666666666664,
+      "quantity": 16622.93333333333,
       "unit": "GB-Mo",
-      "cost": 85.33333333333331
+      "cost": 207.78666666666663
     },
     {
       "month": "2026-03",
@@ -845,23 +845,23 @@
     {
       "month": "2026-04",
       "usageType": "TimedStorage-INT-AIA-ByteHrs",
-      "quantity": 141312,
+      "quantity": 126412.8,
       "unit": "GB-Mo",
-      "cost": 565.248
+      "cost": 505.6512
     },
     {
       "month": "2026-04",
       "usageType": "TimedStorage-INT-FA-ByteHrs",
-      "quantity": 3413.333333333332,
+      "quantity": 8379.733333333332,
       "unit": "GB-Mo",
-      "cost": 78.50666666666663
+      "cost": 192.73386666666664
     },
     {
       "month": "2026-04",
       "usageType": "TimedStorage-INT-IA-ByteHrs",
-      "quantity": 6826.666666666664,
+      "quantity": 16759.466666666664,
       "unit": "GB-Mo",
-      "cost": 85.33333333333331
+      "cost": 209.4933333333333
     },
     {
       "month": "2026-04",
@@ -901,23 +901,23 @@
     {
       "month": "2026-05",
       "usageType": "TimedStorage-INT-AIA-ByteHrs",
-      "quantity": 143360,
+      "quantity": 128256,
       "unit": "GB-Mo",
-      "cost": 573.44
+      "cost": 513.0240000000001
     },
     {
       "month": "2026-05",
       "usageType": "TimedStorage-INT-FA-ByteHrs",
-      "quantity": 3413.333333333332,
+      "quantity": 8448,
       "unit": "GB-Mo",
-      "cost": 78.50666666666663
+      "cost": 194.30399999999997
     },
     {
       "month": "2026-05",
       "usageType": "TimedStorage-INT-IA-ByteHrs",
-      "quantity": 6826.666666666664,
+      "quantity": 16896,
       "unit": "GB-Mo",
-      "cost": 85.33333333333331
+      "cost": 211.2
     },
     {
       "month": "2026-05",
@@ -938,7 +938,7 @@
       "usageType": "USW2-TimedStorage-GDA-ByteHrs",
       "quantity": 137220.1875,
       "unit": "GB-Mo",
-      "cost": 135.84798562499998
+      "cost": 135.847985625
     },
     {
       "month": "2026-06",
@@ -957,23 +957,23 @@
     {
       "month": "2026-06",
       "usageType": "TimedStorage-INT-AIA-ByteHrs",
-      "quantity": 145408,
+      "quantity": 130099.2,
       "unit": "GB-Mo",
-      "cost": 581.6320000000001
+      "cost": 520.3968000000001
     },
     {
       "month": "2026-06",
       "usageType": "TimedStorage-INT-FA-ByteHrs",
-      "quantity": 3413.333333333332,
+      "quantity": 8516.266666666666,
       "unit": "GB-Mo",
-      "cost": 78.50666666666663
+      "cost": 195.8741333333333
     },
     {
       "month": "2026-06",
       "usageType": "TimedStorage-INT-IA-ByteHrs",
-      "quantity": 6826.666666666664,
+      "quantity": 17032.533333333333,
       "unit": "GB-Mo",
-      "cost": 85.33333333333331
+      "cost": 212.90666666666667
     },
     {
       "month": "2026-06",
@@ -1013,23 +1013,23 @@
     {
       "month": "2026-07",
       "usageType": "TimedStorage-INT-AIA-ByteHrs",
-      "quantity": 147456,
+      "quantity": 131942.4,
       "unit": "GB-Mo",
-      "cost": 589.8240000000001
+      "cost": 527.7696000000001
     },
     {
       "month": "2026-07",
       "usageType": "TimedStorage-INT-FA-ByteHrs",
-      "quantity": 3413.333333333332,
+      "quantity": 8584.533333333333,
       "unit": "GB-Mo",
-      "cost": 78.50666666666663
+      "cost": 197.44426666666664
     },
     {
       "month": "2026-07",
       "usageType": "TimedStorage-INT-IA-ByteHrs",
-      "quantity": 6826.666666666664,
+      "quantity": 17169.066666666666,
       "unit": "GB-Mo",
-      "cost": 85.33333333333331
+      "cost": 214.61333333333334
     },
     {
       "month": "2026-07",
@@ -1069,23 +1069,23 @@
     {
       "month": "2026-08",
       "usageType": "TimedStorage-INT-AIA-ByteHrs",
-      "quantity": 149504,
+      "quantity": 133785.6,
       "unit": "GB-Mo",
-      "cost": 598.016
+      "cost": 535.1424
     },
     {
       "month": "2026-08",
       "usageType": "TimedStorage-INT-FA-ByteHrs",
-      "quantity": 3413.333333333332,
+      "quantity": 8652.8,
       "unit": "GB-Mo",
-      "cost": 78.50666666666663
+      "cost": 199.01439999999997
     },
     {
       "month": "2026-08",
       "usageType": "TimedStorage-INT-IA-ByteHrs",
-      "quantity": 6826.666666666664,
+      "quantity": 17305.6,
       "unit": "GB-Mo",
-      "cost": 85.33333333333331
+      "cost": 216.32
     },
     {
       "month": "2026-08",
@@ -1125,23 +1125,23 @@
     {
       "month": "2026-09",
       "usageType": "TimedStorage-INT-AIA-ByteHrs",
-      "quantity": 151552,
+      "quantity": 135628.8,
       "unit": "GB-Mo",
-      "cost": 606.208
+      "cost": 542.5151999999999
     },
     {
       "month": "2026-09",
       "usageType": "TimedStorage-INT-FA-ByteHrs",
-      "quantity": 3413.333333333332,
+      "quantity": 8721.066666666666,
       "unit": "GB-Mo",
-      "cost": 78.50666666666663
+      "cost": 200.5845333333333
     },
     {
       "month": "2026-09",
       "usageType": "TimedStorage-INT-IA-ByteHrs",
-      "quantity": 6826.666666666664,
+      "quantity": 17442.13333333333,
       "unit": "GB-Mo",
-      "cost": 85.33333333333331
+      "cost": 218.02666666666664
     },
     {
       "month": "2026-09",
@@ -1181,23 +1181,23 @@
     {
       "month": "2026-10",
       "usageType": "TimedStorage-INT-AIA-ByteHrs",
-      "quantity": 153600,
+      "quantity": 137472,
       "unit": "GB-Mo",
-      "cost": 614.4
+      "cost": 549.8879999999999
     },
     {
       "month": "2026-10",
       "usageType": "TimedStorage-INT-FA-ByteHrs",
-      "quantity": 3413.333333333332,
+      "quantity": 8789.333333333332,
       "unit": "GB-Mo",
-      "cost": 78.50666666666663
+      "cost": 202.15466666666663
     },
     {
       "month": "2026-10",
       "usageType": "TimedStorage-INT-IA-ByteHrs",
-      "quantity": 6826.666666666664,
+      "quantity": 17578.666666666664,
       "unit": "GB-Mo",
-      "cost": 85.33333333333331
+      "cost": 219.73333333333332
     },
     {
       "month": "2026-10",
@@ -1218,7 +1218,7 @@
       "usageType": "USW2-TimedStorage-GDA-ByteHrs",
       "quantity": 147460.5,
       "unit": "GB-Mo",
-      "cost": 145.98589499999997
+      "cost": 145.985895
     },
     {
       "month": "2026-11",
@@ -1237,23 +1237,23 @@
     {
       "month": "2026-11",
       "usageType": "TimedStorage-INT-AIA-ByteHrs",
-      "quantity": 155648,
+      "quantity": 139315.2,
       "unit": "GB-Mo",
-      "cost": 622.592
+      "cost": 557.2608
     },
     {
       "month": "2026-11",
       "usageType": "TimedStorage-INT-FA-ByteHrs",
-      "quantity": 3413.333333333332,
+      "quantity": 8857.599999999999,
       "unit": "GB-Mo",
-      "cost": 78.50666666666663
+      "cost": 203.72479999999996
     },
     {
       "month": "2026-11",
       "usageType": "TimedStorage-INT-IA-ByteHrs",
-      "quantity": 6826.666666666664,
+      "quantity": 17715.199999999997,
       "unit": "GB-Mo",
-      "cost": 85.33333333333331
+      "cost": 221.44
     },
     {
       "month": "2026-11",
@@ -1274,7 +1274,7 @@
       "usageType": "USW2-TimedStorage-GDA-ByteHrs",
       "quantity": 149508.5625,
       "unit": "GB-Mo",
-      "cost": 148.01347687499998
+      "cost": 148.013476875
     },
     {
       "month": "2026-12",
@@ -1293,23 +1293,23 @@
     {
       "month": "2026-12",
       "usageType": "TimedStorage-INT-AIA-ByteHrs",
-      "quantity": 157696,
+      "quantity": 141158.4,
       "unit": "GB-Mo",
-      "cost": 630.784
+      "cost": 564.6336
     },
     {
       "month": "2026-12",
       "usageType": "TimedStorage-INT-FA-ByteHrs",
-      "quantity": 3413.333333333332,
+      "quantity": 8925.866666666665,
       "unit": "GB-Mo",
-      "cost": 78.50666666666663
+      "cost": 205.2949333333333
     },
     {
       "month": "2026-12",
       "usageType": "TimedStorage-INT-IA-ByteHrs",
-      "quantity": 6826.666666666664,
+      "quantity": 17851.73333333333,
       "unit": "GB-Mo",
-      "cost": 85.33333333333331
+      "cost": 223.14666666666668
     },
     {
       "month": "2026-12",

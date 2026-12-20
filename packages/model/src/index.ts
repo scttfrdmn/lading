@@ -11,6 +11,8 @@ export const MODEL_ID = 'storage' as const;
 
 export * from './types.ts';
 export * from './billmap.ts';
+export * from './billview.ts';
+export * from './fit.ts';
 export { lineItems, OVERHEAD_DA_GB, OVERHEAD_STD_GB, rewarm, simLab, stdCost, stdTierQuantities, type SimOptions } from './storage.ts';
 export { breakeven, cum, keepYears, recompute, yearCost } from './recompute.ts';
 export {
