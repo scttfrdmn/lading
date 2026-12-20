@@ -20,8 +20,9 @@
  * leave out or keep apart: an EC2 instance (another product), a synthetic EDP discount
  * and tax (other charges), split across two buckets where a bucket would bill it, with
  * identifier columns filled with `fixture-` placeholders that no parsed value may contain.
- * Lines the model derives with no usage type of their own (Intelligent-Tiering re-warming)
- * are not billed here.
+ * Intelligent-Tiering re-warming, which the model costs as a line of its own, is billed as
+ * the storage it is: objects back in Frequent Access instead of Archive Instant Access
+ * (syntheticBill, #52).
  *
  * Where a Data Exports file bills S3's transfer between Regions is not yet checked against
  * a real export: here it is line_item_product_code AmazonS3 with product_servicecode
@@ -34,7 +35,7 @@ import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parquetWriteBuffer } from 'hyparquet-writer';
-import { labParamsFromPage, s3Rates, simLab, type Preset, type RateFile } from '@lading/model';
+import { labParamsFromPage, s3Rates, simLab, syntheticBill, type Approach, type Preset, type RateFile } from '@lading/model';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 export const OUT = join(ROOT, 'fixtures/billing');
@@ -95,20 +96,20 @@ const nextMonth = (month: string): string => {
 export function synthLines(): SynthLine[] {
   const file = read<RateFile>(BILL_INPUTS.rates);
   const preset = read<Preset>(`presets/${BILL_INPUTS.preset}.json`);
-  const run = simLab({ ...labParamsFromPage(preset.lab), replica: BILL_INPUTS.replica }, s3Rates(file));
+  const rates = s3Rates(file);
+  const run = simLab({ ...labParamsFromPage(preset.lab), replica: BILL_INPUTS.replica }, rates);
+  const bill = syntheticBill(run, BILL_INPUTS.approach as Approach, rates, file, BILL_INPUTS.start, BILL_INPUTS.months);
   const ec2 = file.ec2[0];
   if (!ec2) throw new Error('the rate file has no EC2 line');
   const out: SynthLine[] = [];
   for (let m = 0; m < BILL_INPUTS.months; m++) {
     const month = monthAt(m);
     let s3Cost = 0;
-    for (const l of run.lines) {
-      if (l.approach !== BILL_INPUTS.approach || !l.usageType || !l.serviceCode) continue;
-      const quantity = l.quantity[m] ?? 0;
-      const cost = l.cost[m] ?? 0;
-      if (quantity === 0 && cost === 0) continue;
+    for (const l of bill) {
+      if (l.month !== month) continue;
+      const { quantity, cost } = l;
       const product = l.serviceCode === 'AWSDataTransfer' ? 'AmazonS3' : l.serviceCode;
-      const base = { month, product, billingProduct: l.serviceCode, serviceCode: l.serviceCode, usageType: l.usageType, operation: l.operation ?? '', unit: l.unit };
+      const base = { month, product, billingProduct: l.serviceCode, serviceCode: l.serviceCode, usageType: l.usageType, operation: l.operation, unit: l.unit };
       // Storage is billed by bucket; requests, retrieval and transfer here are not split.
       if (l.unit === 'GB-Mo') {
         const qa = quantity * BILL_INPUTS.split;

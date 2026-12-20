@@ -129,7 +129,7 @@ export const DETERMINES: Determines[] = [
   {
     inputs: ['backlog', 'tbYr', 'growth'],
     from: 'storage GB-months of every class in the home Region, month by month',
-    how: 'the stored total over time: its level in the first month, its slope and its curvature. Derived data that expires is netted into the growth, since the bill cannot tell it apart',
+    how: 'the stored total over time: its level in the first month, its slope and its curvature',
     strength: 'fit',
   },
   {
@@ -151,10 +151,16 @@ export const DETERMINES: Determines[] = [
     strength: 'bound',
   },
   {
+    inputs: ['derived'],
+    from: 'PUT requests and transfer to a second Region (data arriving) against storage kept, month by month',
+    how: 'new data that arrives and then leaves the bill at the expiry age; the age itself stays at the preset (#52: a bill shows data leaving, not why)',
+    strength: 'fit',
+  },
+  {
     inputs: ['ws', 'wsReads'],
-    from: 'GET requests',
-    how: 'GETs × file size approximates the GB read in place a year, which bounds working-set share × reads',
-    strength: 'bound',
+    from: 'Intelligent-Tiering Frequent Access held warm; Glacier Instant Retrieval retrieval bytes beyond restores; GET requests',
+    how: 'the share kept warm or read in place, at the preset’s reads a year: the bill shows share × reads. In Intelligent-Tiering a working set and re-reads both show as re-warmed bytes, and may not be told apart (#52)',
+    strength: 'fit',
   },
   {
     inputs: ['replica'],
@@ -171,4 +177,4 @@ export const DETERMINES: Determines[] = [
 ];
 
 /** Inputs no bill line determines: they stay at preset values, with their ranges. */
-export const NOT_IN_BILL = ['ratio', 'derived', 'expire', 'expiredShare', 'years', 'hold', 'campus', 'dup'] as const;
+export const NOT_IN_BILL = ['ratio', 'expire', 'expiredShare', 'years', 'hold', 'campus', 'dup'] as const;

@@ -105,3 +105,41 @@ test('the Parquet reader bundled for it is credited, with its license served fro
   expect(r.ok()).toBe(true);
   expect(await r.text()).toContain('The MIT License');
 });
+
+// #52: the fit, in the page, from the fixtures the model made (genomics on
+// Intelligent-Tiering with a copy in Oregon), and its inputs put on the storage rail.
+test('a bill fitted in the page: the inputs it was made from, the months replayed, and the inputs used', async ({ page, baseURL }) => {
+  const off = watch(page, new URL(baseURL ?? '').origin);
+  // Read in the bill's last month, which is still in progress, so the fit leaves it out.
+  await page.clock.setFixedTime(new Date('2026-12-15T12:00:00Z'));
+  await page.goto('./');
+  await page.selectOption('#domain', 'climate');
+  await page.selectOption('#fb-base', 'genomics');
+  await load(page, [fixture('cur2-2025-00001.csv.gz'), fixture('cur2-2026-00001.csv.gz')]);
+  await expect(page.locator('#fb-status')).toContainText('fitted in', { timeout: 60_000 });
+  await expect(page.locator('#fb-fit-summary')).toContainText('Measured from the bill, Jan 2025 to Nov 2026 (23 months), mostly in Intelligent-Tiering');
+  await expect(page.locator('#fb-notes')).toContainText('Left out as still in progress: 2026-12.');
+  await expect(page.locator('#fb-fit-summary')).toContainText('It starts in the month the existing data arrived. A second copy is kept in another Region.');
+  const cell = (label: string) => page.locator('#fb-fit tr', { hasText: label }).locator('td').nth(1);
+  await expect(cell('Existing data migrated')).toHaveText('100 TB');
+  await expect(cell('New data added per year')).toHaveText('40 TB');
+  await expect(cell('derived and cheap to regenerate')).toHaveText('40%');
+  await expect(cell('Typical file size')).toHaveText('1 GB');
+  await expect(page.locator('#fb-nd')).toContainText('left at the Genomics');
+  await expect(page.locator('#fb-replay tbody tr')).toHaveCount(23);
+  await expect(page.locator('#fb-replay-summary')).toContainText('within 0.0% of it in every month');
+
+  await page.click('#fb-use');
+  await expect(page.locator('#domain')).toHaveValue('custom');
+  await expect(page.locator('#backlog')).toHaveValue('100');
+  await expect(page.locator('#tbYr')).toHaveValue('40');
+  await expect(page.locator('#reread')).toHaveValue('10');
+  await expect(page.locator('#ws')).toHaveValue('10');
+  await expect(page.locator('#derived')).toHaveValue('40');
+  await expect(page.locator('#replica')).toBeChecked();
+  await expect(page.locator('#fb-use-note')).toContainText('on the storage rail, the rest from Genomics');
+  // The fitted inputs reach the URL as rail values, as any edit does; nothing from the files does.
+  const h = await held(page);
+  for (const t of [h.html, h.url, h.storage]) expect(t).not.toContain('fixture-');
+  expect(off).toEqual([]);
+});
