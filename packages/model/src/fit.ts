@@ -109,7 +109,7 @@ const prefixOf = (usageType: string) => (BETWEEN.test(usageType) ? '' : (PREFIX.
 // The fit
 
 /** Inputs a fit can set, in model units (LabParams). */
-export const FIT_KEYS = ['backlog', 'tbYr', 'growth', 'cold', 'reread', 'objKB', 'daYears'] as const;
+export const FIT_KEYS = ['backlog', 'tbYr', 'growth', 'cold', 'reread', 'ws', 'derived', 'objKB', 'daYears'] as const;
 export type FitKey = (typeof FIT_KEYS)[number];
 
 export type FittedInput = {
@@ -240,28 +240,40 @@ export type FitOptions = {
   drop?: readonly string[];
   /** Fit as this approach instead of the one the bill holds most in. */
   approach?: FitApproach;
+  /**
+   * What the page can hold (model units): the fit searches within these bounds, and its
+   * values are snapped to the steps, so the replay is what the page will show.
+   */
+  grid?: Partial<Record<GridKey, GridStep>>;
+  /** Whose values the base holds, possessive, for the notes: "the preset’s" unless named. */
+  baseName?: string;
 };
+export type GridKey = 'backlog' | 'tbYr' | 'growth' | 'cold' | 'reread' | 'ws' | 'derived';
+export type GridStep = { min: number; max: number; step: number };
 
 /** The inputs searched over for each approach, beyond backlog and new data a year (solved for directly). */
 function outerKeys(a: FitApproach, months: number, tiny: boolean): FitKey[] {
   const keys: FitKey[] = [];
   if (months >= GROWTH_MONTHS) keys.push('growth');
-  if (a === 'cs') keys.push('cold', 'reread');
-  if (a === 'it' && !tiny) keys.push('reread');
+  if (a === 'cs') keys.push('cold', 'reread', 'ws');
+  if (a === 'it' && !tiny) keys.push('reread', 'ws');
+  // Derived data shows as data that arrives (PUTs, transfer to a second copy) and then
+  // leaves at its expiry age: a bill that sees no deletion leaves it undetermined.
+  keys.push('derived');
   if (a === 'it' || a === 'std') keys.push('objKB');
   return keys;
 }
 
 /** Search coordinates ↔ inputs: file size in log, the rest as they are, within bounds. */
-const BOUNDS: Record<FitKey, [number, number]> = { backlog: [0, 1e9], tbYr: [0, 1e9], growth: [-0.5, 2], cold: [0, 1], reread: [0, 1], objKB: [1, 1e8], daYears: [0, 5] };
+const BOUNDS: Record<FitKey, [number, number]> = { backlog: [0, 1e9], tbYr: [0, 1e9], growth: [-0.5, 2], cold: [0, 1], reread: [0, 1], ws: [0, 1], derived: [0, 0.95], objKB: [1, 1e8], daYears: [0, 5] };
 const toX = (k: FitKey, v: number) => (k === 'objKB' ? Math.log(v) : v);
-const fromX = (k: FitKey, x: number) => {
-  const [lo, hi] = BOUNDS[k];
+const fromX = (k: FitKey, x: number, lim: (k: FitKey) => [number, number] = (q) => BOUNDS[q]) => {
+  const [lo, hi] = lim(k);
   return clamp(k === 'objKB' ? Math.exp(x) : x, lo, hi);
 };
-const STEP: Record<FitKey, number> = { backlog: 0, tbYr: 0, growth: 0.1, cold: 0.15, reread: 0.05, objKB: 1, daYears: 0 };
+const STEP: Record<FitKey, number> = { backlog: 0, tbYr: 0, growth: 0.1, cold: 0.15, reread: 0.05, ws: 0.05, derived: 0.1, objKB: 1, daYears: 0 };
 /** A change big enough to matter, to tell whether the bill responds to an input at all. */
-const PROBE: Record<FitKey, number> = { backlog: 0.1, tbYr: 0.1, growth: 0.05, cold: 0.1, reread: 0.05, objKB: 0.7, daYears: 0 };
+const PROBE: Record<FitKey, number> = { backlog: 0.1, tbYr: 0.1, growth: 0.05, cold: 0.1, reread: 0.05, ws: 0.05, derived: 0.05, objKB: 0.7, daYears: 0 };
 
 const snapKB = (kb: number) => FILE_SIZE_STEPS_KB.reduce((s, x) => (Math.abs(Math.log(x / kb)) < Math.abs(Math.log(s / kb)) ? x : s), FILE_SIZE_STEPS_KB[0] as number);
 
@@ -272,6 +284,12 @@ export function fitBill(rows: readonly BillRowIn[], rates: S3Rates, file: Pick<R
   const J = obs.months.length;
   if (J === 0) throw new Error('the bill has no S3 usage to fit');
   const notes: string[] = [];
+  const of = o.baseName ?? 'the preset’s';
+  const grid = o.grid ?? {};
+  const lim = (k: FitKey): [number, number] => {
+    const g = grid[k as GridKey];
+    return g ? [Math.max(BOUNDS[k][0], g.min), Math.min(BOUNDS[k][1], g.max)] : BOUNDS[k];
+  };
   const q = obs.profile.quantity;
   const replica = obs.second !== undefined;
   const tiny = a === 'it' && q.mon.every((v) => v === 0) && q.itIa.every((v) => v === 0) && q.itAia.every((v) => v === 0);
@@ -306,9 +324,10 @@ export function fitBill(rows: readonly BillRowIn[], rates: S3Rates, file: Pick<R
   // the other inputs they are solved for directly: one run with only a backlog, one with
   // only new data, and the least-squares mix of the two.
   const keys = outerKeys(a, J, tiny);
-  const outerOf = (x: readonly number[], daYears: number): Partial<LabParams> => {
-    const p: Partial<LabParams> = { daYears };
-    keys.forEach((k, i) => (p[k] = fromX(k, x[i] as number)));
+  /** Search coordinates → inputs: `ks` from x, the rest from `fixed`. */
+  const outerOf = (x: readonly number[], daYears: number, ks: readonly FitKey[] = keys, fixed: Partial<LabParams> = {}): Partial<LabParams> => {
+    const p: Partial<LabParams> = { ...fixed, daYears };
+    ks.forEach((k, i) => (p[k] = fromX(k, x[i] as number, lim)));
     return p;
   };
   const mix = (u: readonly number[], v: readonly number[]) => {
@@ -319,13 +338,20 @@ export function fitBill(rows: readonly BillRowIn[], rates: S3Rates, file: Pick<R
     }, 0);
     return { f, b, t };
   };
-  const solve = (x: readonly number[], start: number, daYears: number) => {
-    const p = outerOf(x, daYears);
+  const solve = (x: readonly number[], start: number, daYears: number, ks: readonly FitKey[] = keys, fixed: Partial<LabParams> = {}) => {
+    const p = outerOf(x, daYears, ks, fixed);
     const m = mix(vector({ ...p, backlog: 1, tbYr: 0 }, start), vector({ ...p, backlog: 0, tbYr: 1 }, start));
     return { f: m.f, p: { ...p, backlog: m.b, tbYr: m.t } };
   };
-  const x0 = keys.map((k) => toX(k, k === 'objKB' ? clamp(base.objKB, 1, 1e8) : k === 'growth' ? 0 : (base[k] as number)));
-  const steps = keys.map((k) => STEP[k]);
+  // The search starts from the preset, except file size, which the bill gives roughly
+  // (#50): monitored GB per monitored object, or new GB per PUT.
+  const sum = (xs: readonly number[]) => xs.reduce((t, v) => t + v, 0);
+  const monitored = sum(q.itFa) + sum(q.itIa) + sum(q.itAia);
+  const added = Math.max(0, (storage[J - 1] as number) - (J > 1 ? (storage[0] as number) : 0));
+  const kbGuess = a === 'it' && sum(q.mon) > 0 ? (monitored / sum(q.mon)) * 1048576 : sum(q.put) > 0 && added > 0 ? (added / sum(q.put.slice(1))) * 1048576 : base.objKB;
+  const x0 = keys.map((k) => toX(k, k === 'objKB' ? clamp(Number.isFinite(kbGuess) && kbGuess > 0 ? kbGuess : base.objKB, 1, 1e8) : k === 'growth' ? 0 : (base[k] as number)));
+  const stepsOf = (ks: readonly FitKey[]) => ks.map((k) => STEP[k]);
+  const steps = stepsOf(keys);
 
   // The Deep Archive lifecycle moves anything only if it falls inside the bill: lifecycles
   // past its end are all the same to it, and stand for one another.
@@ -333,62 +359,96 @@ export function fitBill(rows: readonly BillRowIn[], rates: S3Rates, file: Pick<R
   // (0, no lifecycle, stands for them.)
   const visible = (d: number, start: number) => d > 0 && d * 12 < start + J - 1;
   const lifecycles = a === 'cs' ? [0, ...DA_YEARS_OPTIONS.filter((d) => visible(d, STARTS[STARTS.length - 1] as number))] : [base.daYears];
-  // A short search at every (start, lifecycle) pair; the four best a little further; the
+  // A short search at every (start, lifecycle) pair; the six best a little further; the
   // two best of those to the end.
   const quick: { start: number; daYears: number; x: number[]; f: number }[] = [];
   for (const daYears of lifecycles)
     for (const start of STARTS) {
-      const r = nelderMead((x) => solve(x, start, daYears).f, x0, steps, 80, 1e-6);
+      const r = nelderMead((x) => solve(x, start, daYears).f, x0, steps, 40 * Math.max(2, keys.length), 1e-6);
       quick.push({ start, daYears, x: r.x, f: r.f });
     }
   quick.sort((m, n) => m.f - n.f);
-  const middle = quick.slice(0, 4).map((t) => {
+  const middle = quick.slice(0, 6).map((t) => {
     const r = nelderMead((x) => solve(x, t.start, t.daYears).f, t.x, steps, 300, 1e-9);
     return { ...t, x: r.x, f: r.f };
   });
   middle.sort((m, n) => m.f - n.f);
-  let best: Best | undefined;
-  for (const t of middle.slice(0, 2)) {
-    let r = nelderMead((x) => solve(x, t.start, t.daYears).f, t.x, steps);
-    r = nelderMead((x) => solve(x, t.start, t.daYears).f, r.x, steps.map((s) => s / 10));
-    const s = solve(r.x, t.start, t.daYears);
-    if (!best || s.f < best.f * (1 - 1e-9) - 1e-15) best = { f: s.f, p: s.p, start: t.start };
-  }
-  // Intelligent-Tiering's re-warming is capped by what Archive Instant Access holds, which
-  // is not quite in proportion, so a last pass moves every input at once.
-  {
-    const b0 = best as Best;
-    const all: FitKey[] = ['backlog', 'tbYr', ...keys];
-    const at = (x: readonly number[]): Partial<LabParams> => {
-      const p: Partial<LabParams> = { ...b0.p };
-      all.forEach((k, i) => (p[k] = fromX(k, x[i] as number)));
+  /** The rest of the way from x: two passes, then every input at once. */
+  const finish = (x: readonly number[], start: number, daYears: number, ks: readonly FitKey[], fixed: Partial<LabParams>): Best => {
+    const st = stepsOf(ks);
+    let r = nelderMead((y) => solve(y, start, daYears, ks, fixed).f, [...x], st);
+    r = nelderMead((y) => solve(y, start, daYears, ks, fixed).f, r.x, st.map((v) => v / 10));
+    const s0 = solve(r.x, start, daYears, ks, fixed);
+    // Intelligent-Tiering's re-warming is capped by what Archive Instant Access holds,
+    // which is not quite in proportion, so a last pass moves every input at once.
+    const all: FitKey[] = ['backlog', 'tbYr', ...ks];
+    const at = (y: readonly number[]): Partial<LabParams> => {
+      const p: Partial<LabParams> = { ...s0.p };
+      all.forEach((k, i) => (p[k] = fromX(k, y[i] as number, k === 'backlog' || k === 'tbYr' ? undefined : lim)));
       return p;
     };
-    const f = (x: readonly number[]) => sq(residuals(at(x), b0.start));
-    const xb = all.map((k) => toX(k, b0.p[k] as number));
-    const sb = all.map((k, i) => (k === 'backlog' || k === 'tbYr' ? Math.max(Math.abs(xb[i] as number) * 0.02, (sStore / GB_PER_TB) * 1e-3) : (STEP[k] as number) / 5));
-    const r = nelderMead(f, xb, sb);
-    if (r.f < b0.f) best = { f: r.f, p: at(r.x), start: b0.start };
+    const xb = all.map((k) => toX(k, s0.p[k] as number));
+    const sb = all.map((k, i) => (k === 'backlog' || k === 'tbYr' ? Math.max(Math.abs(xb[i] as number) * 0.02, (sStore / GB_PER_TB) * 1e-3) : STEP[k] / 5));
+    const pol = nelderMead((y) => sq(residuals(at(y), start)), xb, sb);
+    return pol.f < s0.f ? { f: pol.f, p: at(pol.x), start } : { f: s0.f, p: s0.p, start };
+  };
+  let b: Best | undefined;
+  for (const t of middle.slice(0, 2)) {
+    const r = finish(t.x, t.start, t.daYears, keys, {});
+    if (!b || r.f < b.f * (1 - 1e-9) - 1e-15) b = r;
   }
-  const b = best as Best;
-  const daYears = b.p.daYears ?? base.daYears;
+  let best = b as Best;
+  const daYears = best.p.daYears ?? base.daYears;
 
-  // Inputs the bill does not respond to stay at the preset's value.
-  const natural: FitKey[] = ['backlog', 'tbYr', ...keys];
-  const r0 = residuals(b.p, b.start);
-  const nObs = r0.length;
-  const fitted: Partial<LabParams> = { ...b.p };
-  const kept: FitKey[] = [];
-  for (const k of natural) {
-    const v = fitted[k] as number;
-    const probe = k === 'backlog' || k === 'tbYr' ? Math.max(v, (sStore / GB_PER_TB) * 1e-3) * PROBE[k] : k === 'objKB' ? v * PROBE[k] : PROBE[k];
-    const moved = residuals({ ...fitted, [k]: v + probe }, b.start);
-    if (sq(moved.map((m, i) => m - (r0[i] as number))) > 1e-10 * nObs) kept.push(k);
-    else if (k !== 'backlog' && k !== 'tbYr') fitted[k] = base[k] as number;
+  // What the bill determines. An input it does not respond to stays at the preset's
+  // value. A share it leaves almost anywhere in its range (two inputs it cannot tell
+  // apart, say) is not determined either: the widest is set at the preset's value and the
+  // rest refitted, so they take up what it did, until every range left is informative.
+  const NAMES: Partial<Record<FitKey, string>> = { growth: 'growth', cold: 'the share that is cold', reread: 'the share re-read', ws: 'the working set', derived: 'the derived share' };
+  const fixed: Partial<LabParams> = {};
+  let free: FitKey[] = [...keys];
+  let kept: FitKey[] = [];
+  let r0: number[] = [];
+  let sds: number[] = [];
+  for (;;) {
+    r0 = residuals(best.p, best.start);
+    kept = [];
+    for (const k of ['backlog', 'tbYr', ...free] as FitKey[]) {
+      const v = best.p[k] as number;
+      const probe = k === 'backlog' || k === 'tbYr' ? Math.max(v, (sStore / GB_PER_TB) * 1e-3) * PROBE[k] : k === 'objKB' ? v * PROBE[k] : PROBE[k];
+      const moved = residuals({ ...best.p, [k]: v + probe }, best.start);
+      if (sq(moved.map((m, i) => m - (r0[i] as number))) > 1e-10 * r0.length || k === 'backlog' || k === 'tbYr') kept.push(k);
+      else {
+        fixed[k] = base[k] as number;
+        best = { ...best, p: { ...best.p, [k]: base[k] as number } };
+      }
+    }
+    free = free.filter((k) => kept.includes(k));
+    sds = sandwichSd(kept, best.p, best.start);
+    const wide = kept
+      .map((k, i) => ({ k, span: (2 * 1.645 * (sds[i] as number)) / (lim(k)[1] > 1 ? 1 : lim(k)[1] - lim(k)[0]) }))
+      .filter((w) => w.k in NAMES && w.span >= 0.5)
+      .sort((m, n) => n.span - m.span)[0];
+    if (!wide) break;
+    const x = xAt(best.p, wide.k);
+    const sd = sds[kept.indexOf(wide.k)] as number;
+    const pc = (v: number) => `${Math.round(clamp(v, ...lim(wide.k)) * 100)}%`;
+    notes.push(`The bill leaves ${NAMES[wide.k] as string} anywhere from ${pc(x - 1.645 * sd)} to ${pc(x + 1.645 * sd)}: it stays at ${of} value, and what it cannot be told apart from takes up its share.`);
+    fixed[wide.k] = base[wide.k] as number;
+    free = free.filter((k) => k !== wide.k);
+    best = finish(
+      free.map((k) => xAt(best.p, k)),
+      best.start,
+      daYears,
+      free,
+      fixed,
+    );
   }
-  if (a === 'cs' && !visible(daYears, b.start)) {
+  const nObs = r0.length;
+  const fitted: Partial<LabParams> = { ...best.p };
+  if (a === 'cs' && !visible(daYears, best.start)) {
     fitted.daYears = base.daYears;
-    notes.push('The bill ends before the Deep Archive lifecycle would move anything, so it stays at the preset’s value.');
+    notes.push(`The bill ends before the Deep Archive lifecycle would move anything, so it stays at ${of} value.`);
   }
 
   // The page offers file sizes in steps: the fit snaps to the nearest (in log).
@@ -398,49 +458,72 @@ export function fitBill(rows: readonly BillRowIn[], rates: S3Rates, file: Pick<R
     if (Math.abs(Math.log(fitted.objKB / kbFit)) > 0.05) notes.push(`The bill gives a typical file of ${Math.round(kbFit).toLocaleString('en-US')} KB; the page’s nearest step is ${fitted.objKB.toLocaleString('en-US')} KB.`);
   }
   const params: LabParams = { ...base, ...fitted, edp: o.base.edp, ppa: o.base.ppa };
+  // The page's steps and bounds.
+  const LABEL: Record<GridKey, [string, (v: number) => string]> = {
+    backlog: ['existing data', (v) => `${+v.toFixed(1)} TB`],
+    tbYr: ['new data a year', (v) => `${+v.toFixed(1)} TB`],
+    growth: ['growth', (v) => `${+(v * 100).toFixed(1)}%`],
+    cold: ['the cold share', (v) => `${+(v * 100).toFixed(1)}%`],
+    reread: ['the share restored a year', (v) => `${+(v * 100).toFixed(1)}%`],
+    ws: ['the working set', (v) => `${+(v * 100).toFixed(1)}%`],
+    derived: ['the derived share', (v) => `${+(v * 100).toFixed(1)}%`],
+  };
+  for (const k of Object.keys(grid) as GridKey[]) {
+    const g = grid[k] as GridStep;
+    if (!kept.includes(k)) continue;
+    const v = params[k];
+    const snapped = clamp(g.min + Math.round((v - g.min) / g.step) * g.step, g.min, g.max);
+    if (v > g.max + g.step / 2 || v < g.min - g.step / 2) notes.push(`The bill gives ${LABEL[k][0]} of ${LABEL[k][1](v)}; the page goes ${v > g.max ? 'up' : 'down'} to ${LABEL[k][1](snapped)}, so that is what it uses.`);
+    params[k] = +snapped.toFixed(10);
+  }
 
-  // Ranges: the sandwich covariance at the fit, which lets each month and series carry its
-  // own misfit, with at least 1% of each series' level.
-  const xOf = (k: FitKey) => toX(k, (k === 'objKB' ? kbFit : fitted[k]) as number);
-  const Jac = kept.map((k) => {
-    const x = xOf(k);
-    const h = k === 'backlog' || k === 'tbYr' ? Math.max(1e-6, Math.abs(x) * 1e-4) : 1e-4;
-    const at = (xx: number) => residuals({ ...fitted, ...(k === 'objKB' ? { objKB: kbFit } : {}), [k]: k === 'objKB' ? Math.exp(xx) : xx }, b.start);
-    const up = at(x + h),
-      dn = at(x - h);
-    return up.map((u, i) => (u - (dn[i] as number)) / (2 * h));
-  });
-  // A month that alone sets an input (the backlog's month, say) is fitted almost exactly,
-  // so its misfit is scaled by its leverage (HC3).
-  const outer = (wt: readonly number[] | null) => kept.map((_, i) => kept.map((__, j) => (Jac[i] as number[]).reduce((t, x, m) => t + x * ((Jac[j] as number[])[m] as number) * (wt ? (wt[m] as number) : 1), 0)));
-  const inv = invert(outer(null));
-  const lev = r0.map((_, m) => (inv ? kept.reduce((t, __, i) => t + kept.reduce((u, ___, j) => u + ((Jac[i] as number[])[m] as number) * ((inv[i] as number[])[j] as number) * ((Jac[j] as number[])[m] as number), 0), 0) : 0));
-  const w = r0.map((r, m) => Math.max((r / (1 - Math.min(lev[m] as number, 0.99))) ** 2, 1e-4));
-  const meat = outer(w);
-  const mul = (x: number[][], y: number[][]) => x.map((row) => kept.map((_, j) => row.reduce((t, v, m) => t + v * ((y[m] as number[])[j] as number), 0)));
-  const cov = inv && mul(mul(inv, meat), inv);
-  const NAMES: Partial<Record<FitKey, string>> = { growth: 'growth', cold: 'the share that is cold', reread: 'the share re-read' };
-  const fittedInputs: FittedInput[] = kept.flatMap((k, i): FittedInput[] => {
-    const sd = cov ? Math.sqrt(Math.max(0, (cov[i] as number[])[i] as number)) : Infinity;
-    const x = xOf(k);
-    let low = k === 'objKB' ? x - 1.645 * sd : clamp(x - 1.645 * sd, BOUNDS[k][0], BOUNDS[k][1]);
-    let high = k === 'objKB' ? x + 1.645 * sd : clamp(x + 1.645 * sd, BOUNDS[k][0], BOUNDS[k][1]);
+  // Ranges: 90% from the sandwich covariance. Lax is the cheaper end: less data, slower
+  // growth, fewer reads, more of it cold or derived, bigger files.
+  const fittedInputs: FittedInput[] = kept.map((k, i): FittedInput => {
+    const sd = sds[i] as number;
+    const x = xAt(fitted, k, kbFit);
+    let low = k === 'objKB' ? x - 1.645 * sd : clamp(x - 1.645 * sd, ...lim(k));
+    let high = k === 'objKB' ? x + 1.645 * sd : clamp(x + 1.645 * sd, ...lim(k));
     if (k === 'objKB') {
       low = snapKB(Math.exp(clamp(low, 0, 20)));
       high = snapKB(Math.exp(clamp(high, 0, 20)));
     }
-    // Lax is the cheaper end: less data, slower growth, fewer reads, more of it cold, bigger files.
-    // A share the bill leaves almost anywhere in its range is not determined by it.
-    const [lo, hi] = BOUNDS[k];
-    if (k in NAMES && high - low >= 0.5 * (Math.min(hi, 1) - lo)) {
-      params[k] = base[k] as never;
-      notes.push(`The bill leaves ${NAMES[k] as string} anywhere from ${+low.toFixed(2)} to ${+high.toFixed(2)}: it stays at the preset’s value.`);
-      return [];
-    }
-    const cheaperHigh = k === 'cold' || k === 'objKB';
-    return [{ key: k, value: params[k] as number, lax: cheaperHigh ? high : low, conservative: cheaperHigh ? low : high, from: fromOf(k) }];
+    const cheaperHigh = k === 'cold' || k === 'objKB' || k === 'derived';
+    return { key: k, value: params[k] as number, lax: cheaperHigh ? high : low, conservative: cheaperHigh ? low : high, from: fromOf(k) };
   });
-  if (a === 'cs' && params.daYears === daYears && daYears > 0 && daYears * 12 < b.start + J - 1) fittedInputs.push({ key: 'daYears', value: daYears, lax: daYears, conservative: daYears, from: fromOf('daYears') });
+  if (a === 'cs' && params.daYears === daYears && visible(daYears, best.start)) fittedInputs.push({ key: 'daYears', value: daYears, lax: daYears, conservative: daYears, from: fromOf('daYears') });
+  const b0 = best;
+
+  /** An input in search coordinates. */
+  function xAt(p: Partial<LabParams>, k: FitKey, kb?: number): number {
+    return toX(k, (k === 'objKB' && kb !== undefined ? kb : p[k]) as number);
+  }
+  /**
+   * Standard deviations of `ks` at p, from the sandwich covariance, which lets each month
+   * and series carry its own misfit, with at least 1% of each series' level. A month that
+   * alone sets an input (the backlog's month, say) is fitted almost exactly, so its misfit
+   * is scaled by its leverage (HC3).
+   */
+  function sandwichSd(ks: readonly FitKey[], p: Partial<LabParams>, start: number): number[] {
+    const r = residuals(p, start);
+    const Jac = ks.map((k) => {
+      const x = xAt(p, k);
+      const h = k === 'backlog' || k === 'tbYr' ? Math.max(1e-6, Math.abs(x) * 1e-4) : 1e-4;
+      const at = (xx: number) => residuals({ ...p, [k]: k === 'objKB' ? Math.exp(xx) : xx }, start);
+      const up = at(x + h),
+        dn = at(x - h);
+      return up.map((u, i) => (u - (dn[i] as number)) / (2 * h));
+    });
+    const outer = (wt: readonly number[] | null) => ks.map((_, i) => ks.map((__, j) => (Jac[i] as number[]).reduce((t, x, m) => t + x * ((Jac[j] as number[])[m] as number) * (wt ? (wt[m] as number) : 1), 0)));
+    const inv = invert(outer(null));
+    if (!inv) return ks.map(() => Infinity);
+    const lev = r.map((_, m) => ks.reduce((t, __, i) => t + ks.reduce((u, ___, j) => u + ((Jac[i] as number[])[m] as number) * ((inv[i] as number[])[j] as number) * ((Jac[j] as number[])[m] as number), 0), 0));
+    const w = r.map((v, m) => Math.max((v / (1 - Math.min(lev[m] as number, 0.99))) ** 2, 1e-4));
+    const meat = outer(w);
+    const mul = (x: number[][], y: number[][]) => x.map((row) => ks.map((_, j) => row.reduce((t, v, m) => t + v * ((y[m] as number[])[j] as number), 0)));
+    const cov = mul(mul(inv, meat), inv);
+    return ks.map((_, i) => Math.sqrt(Math.max(0, (cov[i] as number[])[i] as number)));
+  }
 
   // Replay: the inputs as the page will hold them, at list price, against the bill's cost
   // of the same kinds of line. Lines of kinds this approach does not bill count as other.
@@ -449,18 +532,21 @@ export function fitBill(rows: readonly BillRowIn[], rates: S3Rates, file: Pick<R
   const replay: ReplayMonth[] = obs.months.map((month, j) => ({
     month,
     observed: series.reduce((t, s) => t + (obs.profile.cost[s][j] as number), 0),
-    modelled: series.reduce((t, s) => t + (view.cost[s][b.start - 1 + j] ?? 0), 0),
+    modelled: series.reduce((t, s) => t + (view.cost[s][b0.start - 1 + j] ?? 0), 0),
     other: unpriced.reduce((t, s) => t + (obs.profile.cost[s][j] as number), 0),
   }));
   const worst = replay.reduce((w, m) => Math.max(w, m.observed > 0 ? Math.abs(m.modelled - m.observed) / m.observed : m.modelled > 0 ? Infinity : 0), 0);
 
-  if (J < GROWTH_MONTHS) notes.push(`${J} months is too few to see growth, which steps once a year: it stays at the preset’s value.`);
+  if (fittedInputs.some((x) => x.key === 'ws')) notes.push(`The working set is fitted with its full reads a year at ${of} ${o.base.wsReads}: a bill shows the share kept warm or read, not how often each byte is.`);
+  if (fittedInputs.some((x) => x.key === 'derived')) notes.push(`Derived data is fitted with its expiry age at ${of} ${o.base.expire} months: a bill shows data leaving, not why.`);
+  if (a === 'cs') notes.push(`CargoShip archives are stored compressed, so the data sizes are read at ${of} compression of ${+o.base.ratio.toFixed(2)} : 1.`);
+  if (J < GROWTH_MONTHS) notes.push(`${J} months is too few to see growth, which steps once a year: it stays at ${of} value.`);
   if (obs.home !== '') notes.push(`The bill’s storage is mostly in ${obs.home}; the explorer prices US East (N. Virginia), so the replay is at those rates.`);
   if (obs.fromCost) notes.push(`${obs.fromCost} lines had a cost and no quantity (a Cost Explorer cost download); their quantities are the cost at list price.`);
   if (obs.dropped.length) notes.push(`Left out as still in progress: ${obs.dropped.join(', ')}.`);
   const determined = new Set<keyof LabParams>([...fittedInputs.map((f) => f.key), 'replica']);
   const notDetermined = (Object.keys(o.base) as (keyof LabParams)[]).filter((k) => !determined.has(k) && k !== 'edp' && k !== 'ppa' && k !== 'enterprise');
-  return { approach: a, start: b.start, months: obs.months, params, fitted: fittedInputs, notDetermined, replay, worst, misfit: Math.sqrt(b.f / Math.max(1, nObs)), observed: obs, notes };
+  return { approach: a, start: b0.start, months: obs.months, params, fitted: fittedInputs, notDetermined, replay, worst, misfit: Math.sqrt(b0.f / Math.max(1, nObs)), observed: obs, notes };
 }
 
 const fromOf = (key: FitKey): string => DETERMINES.find((d) => d.inputs.includes(key))?.from ?? '';

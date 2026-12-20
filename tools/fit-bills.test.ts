@@ -40,7 +40,13 @@ describe('the billing fixtures, read and fitted (#52)', () => {
       expect(f.params.edp).toBe(0.1);
       for (const k of ['backlog', 'tbYr'] as const) expect(Math.abs(f.params[k] - truth[k]) / truth[k], k).toBeLessThan(0.02);
       expect(Math.abs(f.params.growth - truth.growth)).toBeLessThan(0.01);
-      expect(Math.abs(f.params.reread - truth.reread)).toBeLessThan(Math.max(0.005, 0.2 * truth.reread));
+      expect(Math.abs(f.params.derived - truth.derived)).toBeLessThan(0.02);
+      // Re-reads and the working set both show as re-warmed bytes; from this base the bill
+      // cannot tell them apart, so one stays at the base and the other takes up its share.
+      const right = (k: 'reread' | 'ws') => Math.abs(f.params[k] - truth[k]) <= Math.max(0.005, 0.2 * truth[k]);
+      expect(right('reread') || f.notDetermined.includes('reread')).toBe(true);
+      expect(right('ws') || f.notDetermined.includes('ws')).toBe(true);
+      if (f.notDetermined.includes('reread')) expect(f.notes.join(' ')).toMatch(/the share re-read anywhere/);
       expect(f.params.objKB).toBe(truth.objKB);
       expect(f.worst).toBeLessThan(0.01);
       // The EC2 line and the bill's discount and tax are not S3 usage.

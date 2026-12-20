@@ -17,7 +17,7 @@ import { LAB_GROUPS, RC_GROUPS, onPremRangeInputs, onPremValues, usesOnPrem } fr
 import { FIXED_GROUPS, FIXED_RESULTS_HTML, mcOptions, redrawFixed, renderFixed, type FixedInputs } from './fixed.ts';
 import { ACROSS_GROUPS, ACROSS_RAIL_EXTRA, ACROSS_RESULTS_HTML, defaultRows, portfolioOf, readRows, redrawAcross, renderAcross, rowsHtml, type AcrossRow, type SavedScenario } from './across.ts';
 import { labScenario, onPremGiven, rcScenario } from './scenario.ts';
-import { LAB, LAB_RESULTS_HTML, redrawLab, renderLab, renderTier } from './lab.ts';
+import { LAB, LAB_RESULTS_HTML, labParams, redrawLab, renderLab, renderTier } from './lab.ts';
 import { FIRST_PRESET, PRESET_FIELD_IDS, labValuesFrom, rcValuesFrom } from './presetvalues.ts';
 import { RC_RESULTS_HTML, rcPage, redrawRc, renderRc } from './recompute.ts';
 import { fromParams, toParams, type UrlState } from './url.ts';
@@ -27,7 +27,9 @@ import { EXPORT_GROUPS, EXPORT_RESULTS_HTML, exportDownload, printSheet, renderE
 import { calcLinksHtml } from './calclinks.ts';
 import { billByYearCsv, billCsv, billInputs, billJson, type BillMeta } from './bill.ts';
 import { SETTINGS_HTML, reportHtml } from './settingsview.ts';
-import { BILL_RAIL_HTML, BILL_RESULTS_HTML, billFilesHtml, billMonthsHtml, billSummary, readBills } from './frombill.ts';
+import { BILL_RAIL_HTML, BILL_RESULTS_HTML, baseName, billFilesHtml, billMonthsHtml, billSummary, fitBills, fitSummary, fitTableHtml, fitValues, monthInProgress, notDeterminedText, pageGrid, readBills, replayHtml, replaySummary } from './frombill.ts';
+import type { BillSeries } from '@lading/billing';
+import type { FitResult } from '@lading/model';
 
 /**
  * Everything on the page that a person can set. `preset` is what the picker shows;
@@ -256,24 +258,92 @@ function onFile(input: HTMLInputElement, use: (text: string) => void): void {
   });
 }
 
-/** Billing files (#51): read in the billing worker; the series stays in this page. */
+/** How long something took, as the status line says it. */
+const took = (ms: number) => (ms < 1000 ? `${Math.max(1, Math.round(ms))} ms` : `${(ms / 1000).toFixed(1)} s`);
+
+/**
+ * Billing files (#51) and the fit (#52): read and fitted in the billing worker. The
+ * series and the fit stay in this page; only "Use these inputs" passes anything on, as
+ * values on the storage rail.
+ */
 function wireBill(): void {
   const input = $<HTMLInputElement>('fb-file');
+  let series: BillSeries | null = null;
+  let fit: { result: FitResult; base: string } | null = null;
+  let fitSeq = 0;
+  const show = (id: string, on: boolean) => ($(id).hidden = !on);
+  /** The inputs a fit fills the rest from, in model units, with the page's discounts unless a preset is chosen. */
+  const baseParams = (id: string) => {
+    const d = PRESETS.find((x) => x.id === id);
+    return d ? labParams({ ...state.lab, ...labValuesFrom(d.lab) }) : labParams(state.lab);
+  };
+  const runFit = (readMs?: number) => {
+    if (!series || !series.months.length) return;
+    const n = ++fitSeq;
+    const base = $<HTMLSelectElement>('fb-base').value;
+    const read = readMs === undefined ? '' : `Read in ${took(readMs)}; `;
+    $('fb-status').textContent = `${read}fitting the storage model…`;
+    $('fb-use-note').textContent = '';
+    const drop = series.months.includes(monthInProgress()) ? [monthInProgress()] : [];
+    fitBills(series.rows, { base: baseParams(base), drop, grid: pageGrid(), baseName: baseName(base) }).then(
+      ({ fit: result, ms }) => {
+        if (n !== fitSeq) return;
+        fit = { result, base };
+        $('fb-fit-summary').innerHTML = fitSummary(result);
+        $('fb-fit').innerHTML = fitTableHtml(result);
+        $('fb-nd').innerHTML = notDeterminedText(result, baseName(base));
+        $('fb-notes').innerHTML = result.notes.map((t) => `<li>${esc(t)}</li>`).join('');
+        $('fb-replay-summary').textContent = replaySummary(result);
+        $('fb-replay').innerHTML = replayHtml(result);
+        show('fb-fit-block', true);
+        show('fb-replay-block', true);
+        $('fb-status').textContent = `${read}fitted in ${took(ms)}, in this page.`;
+      },
+      (err: unknown) => {
+        if (n !== fitSeq) return;
+        fit = null;
+        show('fb-fit-block', false);
+        show('fb-replay-block', false);
+        $('fb-status').textContent = `${read}could not fit the storage model: ${err instanceof Error ? err.message : String(err)}`;
+      },
+    );
+  };
   $('fb-load').addEventListener('click', () => input.click());
   $('form-bill').addEventListener('submit', (e) => e.preventDefault());
+  $('fb-base').addEventListener('change', () => runFit());
+  $('fb-use').addEventListener('click', () => {
+    if (!fit) return;
+    const d = PRESETS.find((x) => x.id === fit?.base);
+    // A preset base puts its own values on the rail first, as picking it would.
+    if (d) {
+      writeValues(LAB_GROUPS, labValuesFrom(d.lab));
+      state.basePreset = d.id;
+    }
+    writeValues(LAB_GROUPS, fitValues(fit.result));
+    markCustom();
+    render();
+    const n = fit.result.fitted.length;
+    $('fb-use-note').innerHTML = `${n} input${n === 1 ? '' : 's'} from the bill${fit.result.params.replica ? ' and the second copy' : ''} are on the <a href="#storage">storage rail</a>${d ? `, the rest from ${esc(d.name)}` : ''}. The bands there still use the default ranges.`;
+  });
   input.addEventListener('change', () => {
     const files = [...(input.files ?? [])];
     input.value = '';
     if (!files.length) return;
+    fitSeq++;
     $('fb-status').textContent = `Reading ${files.length === 1 ? 'the file' : `${files.length} files`}…`;
     readBills(files).then(
-      ({ series, ms }) => {
-        $('fb-summary').textContent = billSummary(series);
-        $('fb-files').innerHTML = billFilesHtml(series.files);
-        $('fb-months').innerHTML = billMonthsHtml(series);
-        $('fb-files-block').hidden = false;
-        $('fb-months-block').hidden = series.months.length === 0;
-        $('fb-status').textContent = `Read in ${ms < 1000 ? `${Math.max(1, Math.round(ms))} ms` : `${(ms / 1000).toFixed(1)} s`}, in this page.`;
+      ({ series: s, ms }) => {
+        series = s;
+        fit = null;
+        $('fb-summary').textContent = billSummary(s);
+        $('fb-files').innerHTML = billFilesHtml(s.files);
+        $('fb-months').innerHTML = billMonthsHtml(s);
+        show('fb-files-block', true);
+        show('fb-months-block', s.months.length > 0);
+        show('fb-fit-block', false);
+        show('fb-replay-block', false);
+        $('fb-status').textContent = `Read in ${took(ms)}, in this page.`;
+        runFit(ms);
       },
       (err: unknown) => {
         $('fb-status').textContent = `Could not read the files: ${err instanceof Error ? err.message : String(err)}`;
@@ -410,7 +480,7 @@ export function mountStorage(app: HTMLElement): void {
         'frombill',
         'form-bill',
         'From your bill',
-        'What an account has actually paid for S3, month by month, read from its own billing files. This is where fitting the explorer’s inputs to a real bill starts.',
+        'What an account has actually paid for S3, month by month, read from its own billing files, and the explorer’s inputs fitted to it: how much data there is, how fast it arrives and grows, how cold it is and how often it comes back, and the same months replayed through the model to show how close the fit is.',
         BILL_RAIL_HTML,
         BILL_RESULTS_HTML,
       ),

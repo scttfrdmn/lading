@@ -61,7 +61,7 @@ config, fixtures and data (`rates/`, `presets/`, `results/`).
 ## Layout
 
 ```
-packages/model/     pure TS storage + recompute model (no DOM, no network)
+packages/model/     pure TS storage + recompute model, and its fit to a bill (#52) (no DOM, no network)
 packages/calc/      pure TS calculator export: form map, lading-estimate.json, what calculator.aws will show
 packages/billing/   pure TS billing-file parser: Cost Explorer CSV, Data Exports (CSV, Parquet), eCSV → monthly series, identifiers dropped (#51)
 site/               Vite app for GitHub Pages (base /lading/); e2e in site/e2e

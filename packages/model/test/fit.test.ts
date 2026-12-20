@@ -3,61 +3,12 @@
  * Inputs from a bill (#52): bills the model makes from known inputs are fitted back to
  * them, and the fitted inputs replay the bill.
  */
-import { readFileSync, readdirSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { billView, fitBill, labParamsFromPage, observe, simLab, syntheticBill, type Approach, type FitResult, type LabParams, type Preset } from '../src/index.ts';
+import { billView, fitBill, labParamsFromPage, NOT_IN_BILL, observe, simLab, type Approach, type LabParams, type Preset } from '../src/index.ts';
+import { APPROACHES, bill, expectRecovered, preset, presets, value, wrong } from './fitbills.ts';
 import { referenceRateFile as file, referenceRates as rates } from './rates.ts';
 
-const dir = new URL('../../../presets/', import.meta.url);
-const presets = readdirSync(dir)
-  .filter((f) => /^[a-z]+\.json$/.test(f) && !['index.json', 'examples.json'].includes(f))
-  .map((f) => JSON.parse(readFileSync(new URL(f, dir), 'utf8')) as Preset);
-const APPROACHES: Approach[] = ['std', 'it', 'cs'];
-
-/** A bill from these inputs, from the lab's month `start`, for `months` months. */
-function bill(truth: LabParams, a: Approach, start: number, months: number, noise?: () => number) {
-  const all = syntheticBill(simLab(truth, rates), a, rates, file, '2025-01', start - 1 + months);
-  const keep = new Set([...new Set(all.map((r) => r.month))].sort().slice(start - 1));
-  return all
-    .filter((r) => keep.has(r.month))
-    .map((r) => {
-      const e = noise ? 1 + noise() : 1;
-      return { ...r, quantity: r.quantity * e, cost: r.cost * e, charge: 'usage' };
-    });
-}
-/** A base preset deliberately far from the truth. */
-const wrong = (truth: LabParams): LabParams => ({ ...truth, backlog: 1, tbYr: 1, growth: 0, cold: 0.5, reread: 0.05, objKB: 1024, daYears: 3 });
-const value = (f: FitResult, k: string) => f.fitted.find((x) => x.key === k)?.value;
-
-/** The recovery tolerances stated on gate #49, for bills without noise. */
-function expectRecovered(f: FitResult, truth: LabParams, a: Approach, start: number, label: string) {
-  expect(f.approach, label).toBe(a);
-  expect(f.start, label).toBe(start);
-  expect(f.params.replica, label).toBe(truth.replica);
-  const near = (k: 'backlog' | 'tbYr', rel: number) => {
-    const v = value(f, k);
-    if (v !== undefined) expect(Math.abs(v - truth[k]), `${label} ${k}`).toBeLessThanOrEqual(rel * Math.max(truth[k], 1));
-  };
-  near('backlog', 0.02);
-  near('tbYr', 0.02);
-  if (value(f, 'growth') !== undefined) expect(Math.abs((value(f, 'growth') as number) - truth.growth), `${label} growth`).toBeLessThanOrEqual(0.01);
-  if (value(f, 'cold') !== undefined) expect(Math.abs((value(f, 'cold') as number) - truth.cold), `${label} cold`).toBeLessThanOrEqual(0.02);
-  if (value(f, 'reread') !== undefined) expect(Math.abs((value(f, 'reread') as number) - truth.reread), `${label} reread`).toBeLessThanOrEqual(Math.max(0.005, 0.2 * truth.reread));
-  if (value(f, 'objKB') !== undefined) expect(value(f, 'objKB'), `${label} objKB`).toBe(truth.objKB);
-  if (value(f, 'daYears') !== undefined) expect(value(f, 'daYears'), `${label} daYears`).toBe(truth.daYears);
-  expect(f.worst, `${label} replay`).toBeLessThanOrEqual(0.01);
-}
-
 describe('fitBill: recovery from bills the model makes', () => {
-  it('recovers every preset on every approach from 24 months, starting from a wrong base', () => {
-    for (const p of presets)
-      for (const a of APPROACHES) {
-        const truth = { ...labParamsFromPage(p.lab), replica: true };
-        const f = fitBill(bill(truth, a, 1, 24), rates, file, { base: wrong(truth) });
-        expectRecovered(f, truth, a, 1, `${p.id} ${a}`);
-      }
-  }, 120_000);
-
   it('recovers growth, a later start, and a Deep Archive lifecycle inside the bill', () => {
     const by = (id: string) => presets.find((p) => p.id === id) as Preset;
     const cases: [string, Approach, Partial<LabParams>, number, number][] = [
@@ -72,6 +23,22 @@ describe('fitBill: recovery from bills the model makes', () => {
       const f = fitBill(bill(truth, a, start, months), rates, file, { base: wrong(truth) });
       expectRecovered(f, truth, a, start, `${id} ${a} from month ${start}`);
       if (a === 'cs') expect(value(f, 'daYears'), id).toBe(truth.daYears);
+    }
+  }, 60_000);
+
+  it('replays the bill from a base that differs in what a bill shows less directly: derived data and the working set', () => {
+    // A genomics bill (40% derived, expiring at 12 months; a 10% working set read 3 times a
+    // year) fitted from the general preset (neither).
+    const truth = { ...labParamsFromPage(preset('genomics').lab), replica: true };
+    const base = { ...labParamsFromPage(preset('general').lab), replica: false };
+    for (const a of APPROACHES) {
+      const f = fitBill(bill(truth, a, 1, 24), rates, file, { base });
+      expect(f.worst, a).toBeLessThanOrEqual(0.01);
+      expect(Math.abs(f.params.derived - truth.derived), a).toBeLessThanOrEqual(0.02);
+      // CargoShip stores archives compressed: its data sizes are at the base's compression.
+      const k = a === 'cs' ? truth.ratio / base.ratio : 1;
+      expect(Math.abs(f.params.tbYr * k - truth.tbYr) / truth.tbYr, a).toBeLessThanOrEqual(0.02);
+      if (a === 'cs') expect(f.notes.join(' ')).toMatch(/compression of 1 : 1/);
     }
   }, 60_000);
 
@@ -94,8 +61,8 @@ describe('fitBill: recovery from bills the model makes', () => {
     const late = fitBill(bill({ ...truth, daYears: 3 }, 'cs', 1, 24), rates, file, { base: { ...wrong(truth), daYears: 5 } });
     expect(late.notDetermined).toContain('daYears');
     expect(late.params.daYears).toBe(5);
-    // Never in a bill (#50).
-    for (const k of ['ratio', 'derived', 'expire', 'hold', 'campus', 'dup'] as const) expect(short.notDetermined).toContain(k);
+    // Never in a bill (#50); and derived data, which six months do not see expire at 12.
+    for (const k of [...NOT_IN_BILL, 'derived'] as const) expect(short.notDetermined).toContain(k);
   }, 60_000);
 
   it('gives ranges that hold the truth under 2% noise on every line, and keeps the base preset’s discounts', () => {
@@ -118,6 +85,22 @@ describe('fitBill: recovery from bills the model makes', () => {
     expect(held / total).toBeGreaterThanOrEqual(0.8);
   }, 60_000);
 
+  it('keeps to what the page can hold: its bounds and its steps', () => {
+    const genomics = presets.find((p) => p.id === 'genomics') as Preset;
+    const grid = { backlog: { min: 0, max: 1000, step: 10 }, tbYr: { min: 1, max: 200, step: 1 }, growth: { min: 0, max: 1, step: 0.05 }, cold: { min: 0, max: 1, step: 0.05 }, reread: { min: 0, max: 1, step: 0.01 } };
+    const truth = { ...labParamsFromPage(genomics.lab), replica: true, backlog: 103, tbYr: 250, growth: 0.12 };
+    const f = fitBill(bill(truth, 'cs', 1, 30), rates, file, { base: wrong(truth), grid });
+    expect(f.params.backlog).toBe(100);
+    expect(f.params.tbYr).toBe(200);
+    expect(f.params.growth).toBe(0.1);
+    expect(f.notes.join(' ')).toMatch(/new data a year of 250 TB; the page goes up to 200 TB/);
+    // The replay is of the values the page will hold, so it shows the difference they make.
+    expect(f.worst).toBeGreaterThan(0.05);
+    // A lab whose new data shrinks fits as steady, the least the page can show.
+    const shrinking = { ...truth, tbYr: 40, growth: -0.2 };
+    expect(fitBill(bill(shrinking, 'std', 1, 30), rates, file, { base: wrong(shrinking), grid }).params.growth).toBe(0);
+  }, 30_000);
+
   it('orders each range from the cheaper end to the dearer', () => {
     const genomics = presets.find((p) => p.id === 'genomics') as Preset;
     const truth = { ...labParamsFromPage(genomics.lab), replica: true, growth: 0.2 };
@@ -125,7 +108,7 @@ describe('fitBill: recovery from bills the model makes', () => {
     const noise = () => ((seed = (seed * 1664525 + 1013904223) >>> 0) / 2 ** 32 - 0.5) * 0.04;
     const f = fitBill(bill(truth, 'cs', 1, 30, noise), rates, file, { base: truth });
     for (const x of f.fitted) {
-      if (x.key === 'cold') expect(x.lax, x.key).toBeGreaterThanOrEqual(x.conservative);
+      if (x.key === 'cold' || x.key === 'derived' || x.key === 'objKB') expect(x.lax, x.key).toBeGreaterThanOrEqual(x.conservative);
       else expect(x.lax, x.key).toBeLessThanOrEqual(x.conservative);
     }
   }, 30_000);

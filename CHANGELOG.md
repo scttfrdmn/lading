@@ -336,6 +336,23 @@ All notable changes to this project are documented here. The format follows
   masked. Parsing runs in a worker. The page's new "From your bill" section
   shows the files read, what was left out, and S3 by month. The synthetic
   fixtures in `fixtures/billing/` come from a model run (`npm run bills`).
+- The storage model's inputs fitted to a bill, and replayed against it
+  (#52). `packages/model` gains `billView` (a run as a bill shows it, with
+  Intelligent-Tiering re-warming booked as storage), `observe` (the bill's
+  home Region, second copy and approach) and `fitBill`. Backlog and new data
+  a year are solved directly for each choice of the other inputs; growth,
+  cold share, reread, working set, derived share and file size are searched
+  within the storage rail's bounds and snapped to its steps; start month and
+  Deep Archive lifecycle are searched as a grid. 90% ranges come from an HC3
+  sandwich covariance. What a bill does not determine stays at the base's
+  values and is listed. Where two inputs cannot be told apart (re-reads and a
+  working set in Intelligent-Tiering), one stays and the other takes up its
+  share. In "From your bill" the fit runs in the billing worker after the
+  files are read, leaving out the month in progress, and shows the inputs,
+  their ranges, what set them, and every month replayed at list price. "Use
+  these inputs" puts them on the storage rail. `make-bills` now bills
+  re-warming as storage (`syntheticBill`). `NOT_IN_BILL` no longer lists
+  derived data: a bill shows data arriving and leaving at its expiry age.
 
 ### Changed
 
