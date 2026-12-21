@@ -353,6 +353,17 @@ All notable changes to this project are documented here. The format follows
   these inputs" puts them on the storage rail. `make-bills` now bills
   re-warming as storage (`syntheticBill`). `NOT_IN_BILL` no longer lists
   derived data: a bill shows data arriving and leaving at its expiry age.
+- A fit to a bill in the bands, the URL and the settings file (#120). "Use
+  these inputs" now also gives the storage section's bands the fit's 90%
+  ranges, sourced "measured: 90% range of the fit to an S3 bill, <months>",
+  for each input while it stays at its fitted value; inputs the bill did not
+  determine keep the preset's ranges or the default rules. "Add as a
+  portfolio row" saves the fit as a "Bill N" scenario with its ranges. The
+  page keeps only the bill's first and last month, its month count, and each
+  fitted input's value and range: the URL carries them as `fit` and in `sv`,
+  and the settings file, now version 2 (version 1 files migrate), as `fit`
+  and `saved[].fit`. Loading checks every month and value against the rail,
+  and reports what it could not keep. A preset or an example clears the fit.
 
 ### Changed
 

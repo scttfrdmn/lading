@@ -143,3 +143,49 @@ test('a bill fitted in the page: the inputs it was made from, the months replaye
   for (const t of [h.html, h.url, h.storage]) expect(t).not.toContain('fixture-');
   expect(off).toEqual([]);
 });
+
+// #120: the fit's ranges in the bands, in the URL, after a reload, and as a "Bill N" row.
+test('the fit’s ranges reach the bands, survive a reload, and go into the portfolio as Bill 1', async ({ page, baseURL }) => {
+  const off = watch(page, new URL(baseURL ?? '').origin);
+  await page.clock.setFixedTime(new Date('2026-12-15T12:00:00Z'));
+  await page.goto('./');
+  await page.selectOption('#fb-base', 'genomics');
+  await load(page, [fixture('cur2-2025-00001.csv.gz'), fixture('cur2-2026-00001.csv.gz')]);
+  await expect(page.locator('#fb-status')).toContainText('fitted in', { timeout: 60_000 });
+  await page.click('#fb-use');
+  await expect(page.locator('#fb-use-note')).toContainText('The bands use the fit’s ranges');
+  const source = 'measured: 90% range of the fit to an S3 bill, Jan 2025 to Nov 2026 (23 months)';
+  const fx = page.locator('[data-math="fx"]');
+  const rangeRow = (label: string) => fx.locator('table.ranges tr', { hasText: label });
+  const check = async () => {
+    await expect(page.locator('#fixed')).toHaveAttribute('data-bands', 'ready', { timeout: 30_000 });
+    if (!(await fx.evaluate((d) => (d as HTMLDetailsElement).open))) await fx.locator('summary').click();
+    await expect(rangeRow('Existing data migrated')).toContainText(source);
+    await expect(rangeRow('New data per year')).toContainText(source);
+    // What the bill does not show keeps the preset's ranges.
+    await expect(rangeRow('CargoShip compression')).not.toContainText('S3 bill');
+  };
+  await check();
+  expect(page.url()).toContain('fit=');
+
+  await page.click('#fb-save');
+  await expect(page.locator('#pf-rows')).toContainText('Bill 1');
+  await expect(page.locator('#fb-use-note')).toContainText('Added Bill 1 to the portfolio');
+
+  // The URL carries both; a reload brings them back with no billing file loaded.
+  await page.reload();
+  await expect(page.locator('#fb-summary')).toHaveText('No billing file loaded.');
+  await expect(page.locator('#pf-rows')).toContainText('Bill 1');
+  await check();
+
+  // An input moved off its fitted value takes the default rules; a preset clears the fit.
+  await page.locator('#backlog').fill('300');
+  await expect(rangeRow('Existing data migrated')).not.toContainText('S3 bill');
+  await expect(rangeRow('New data per year')).toContainText(source);
+  await page.selectOption('#domain', 'climate');
+  await expect.poll(() => page.url()).not.toContain('fit=');
+
+  const h = await held(page);
+  for (const t of [h.html, h.url, h.storage]) expect(t).not.toContain('fixture-');
+  expect(off).toEqual([]);
+});

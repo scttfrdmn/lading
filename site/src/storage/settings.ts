@@ -11,7 +11,10 @@
  * silently. Older versions are migrated step by step to this one.
  *
  * The file holds no account ID, profile name or credential: only rail values, preset and
- * resource ids, scenario names of the form "Custom N", offer dates and totals.
+ * resource ids, scenario names of the form "Custom N" or "Bill N", offer dates, totals,
+ * and for a fit to a bill (#120) its first and last month and its ranges.
+ *
+ * Version 2 (#120) adds `fit` and `saved[].fit`; a version 1 file has neither.
  */
 import { groupFields, type Group, type Value, type Values } from '../shell/fields.ts';
 import { fmtValue, packJson } from '../shell/url.ts';
@@ -22,9 +25,10 @@ import { EXPORT_GROUPS } from './export.ts';
 import { FIXED_GROUPS } from './fixed.ts';
 import { PRESET_FIELD_IDS } from './presetvalues.ts';
 import { fromParams, type UrlState } from './url.ts';
+import type { BillFit } from './billfit.ts';
 
 export const SETTINGS_FORMAT = 'lading-settings';
-export const SETTINGS_VERSION = 1;
+export const SETTINGS_VERSION = 2;
 
 type FileValue = number | boolean | string | null;
 type FileValues = Record<string, FileValue>;
@@ -42,7 +46,9 @@ export type SettingsFile = {
   values: { lab: FileValues; fixed: FileValues; across: FileValues; rc: FileValues; exp: FileValues };
   open: string[];
   rows: { id: string; labs: number }[];
-  saved: { name: string; base: string; values: FileValues; rc: SavedScenario['rc'] }[];
+  saved: { name: string; base: string; values: FileValues; rc: SavedScenario['rc']; fit?: BillFit }[];
+  /** The fit to a bill whose ranges the storage section's bands use, or null. */
+  fit: BillFit | null;
   tiers: { view: string; measure: string };
   /** Each approach's total over the horizon when the file was made. */
   totals: Record<string, number>;
@@ -76,7 +82,8 @@ export function toSettings(u: UrlState, totals: Record<string, number>, today = 
     values,
     open: [...u.open],
     rows: u.rows.map((r) => ({ id: r.id, labs: r.labs })),
-    saved: u.saved.map((x) => ({ name: x.name, base: x.base, values: fileValues(x.values, PRESET_FIELD_IDS), rc: { ...x.rc } })),
+    saved: u.saved.map((x) => ({ name: x.name, base: x.base, values: fileValues(x.values, PRESET_FIELD_IDS), rc: { ...x.rc }, ...(x.fit ? { fit: x.fit } : {}) })),
+    fit: u.fit,
     tiers: { view: u.tierView, measure: u.tierMeasure },
     // To the cent: a float's long fraction could read as a 12-digit account ID (CLAUDE.md rule 1).
     totals: Object.fromEntries(Object.entries(totals).map(([k, v]) => [k, Math.round(v * 100) / 100])),
@@ -86,9 +93,12 @@ export function toSettings(u: UrlState, totals: Record<string, number>, today = 
 export const settingsJson = (f: SettingsFile): string => JSON.stringify(f, null, 2) + '\n';
 
 type Json = Record<string, unknown>;
-/** Steps from version n to n + 1. Version 1 is the first; the next change to the file format adds MIGRATIONS[1]. */
+/** Steps from version n to n + 1. Version 1 is the first; each change to the file format adds the next step. */
 export type Migration = (f: Json) => Json;
-export const MIGRATIONS: Readonly<Record<number, Migration>> = {};
+export const MIGRATIONS: Readonly<Record<number, Migration>> = {
+  // 1 → 2 (#120): fits to a bill. A version 1 file has none.
+  1: (f) => ({ ...f, fit: null }),
+};
 
 /** Brings a file of an older version up to `to`, one step at a time. */
 export function migrate(f: Json, from: number, to = SETTINGS_VERSION, steps: Readonly<Record<number, Migration>> = MIGRATIONS): Json {
@@ -126,7 +136,7 @@ function extra(o: Json, known: readonly string[], at: string): string[] {
     .map((k) => (at ? `${at}.${k}` : k));
 }
 
-const TOP = ['format', 'version', 'model', 'made', 'rates', 'preset', 'values', 'open', 'rows', 'saved', 'tiers', 'totals'] as const;
+const TOP = ['format', 'version', 'model', 'made', 'rates', 'preset', 'values', 'open', 'rows', 'saved', 'fit', 'tiers', 'totals'] as const;
 const SAVED_RC = ['res', 'count', 'hours', 'gb', 'p1', 'decay', 'horizon', 'spot'] as const;
 
 const asParam = (v: unknown): string | null => {
@@ -136,6 +146,14 @@ const asParam = (v: unknown): string | null => {
   if (typeof v === 'string') return v;
   return null;
 };
+/** What a fit to a bill lost on the way in, if anything. */
+function fitIssue(raw: unknown, kept: BillFit | null | undefined): string | null {
+  if (raw === null || raw === undefined) return null;
+  if (!kept) return 'not a well-formed fit to a bill; the default ranges are used instead';
+  const given = isObj(raw) && isObj(raw['ranges']) ? Object.keys(raw['ranges']).length : 0;
+  const n = Object.keys(kept.ranges).length;
+  return n < given ? `kept ${n} of its ${given} ranges; the others name an input without a range, or a value its field does not accept` : null;
+}
 const shown = (v: unknown) => (v === null ? 'blank' : typeof v === 'string' ? `"${v}"` : String(v));
 
 /** Reads a settings file: the state it describes and what had to be reported. */
@@ -190,11 +208,12 @@ export function fromSettings(text: string): ImportResult {
   const saved = Array.isArray(f['saved']) ? f['saved'] : [];
   saved.forEach((x, i) => {
     if (!isObj(x)) return;
-    unknown.push(...extra(x, ['name', 'base', 'values', 'rc'], `saved[${i}]`));
+    unknown.push(...extra(x, ['name', 'base', 'values', 'rc', 'fit'], `saved[${i}]`));
     if (isObj(x['values'])) unknown.push(...extra(x['values'], PRESET_FIELD_IDS, `saved[${i}].values`));
     if (isObj(x['rc'])) unknown.push(...extra(x['rc'], SAVED_RC, `saved[${i}].rc`));
   });
-  if (saved.length) q.set('sv', packJson(saved.filter(isObj).map((x) => ({ n: x['name'], b: x['base'], v: x['values'], rc: x['rc'] }))));
+  if (saved.length) q.set('sv', packJson(saved.filter(isObj).map((x) => ({ n: x['name'], b: x['base'], v: x['values'], rc: x['rc'], ...(x['fit'] !== undefined ? { f: x['fit'] } : {}) }))));
+  if (f['fit'] !== null && f['fit'] !== undefined) q.set('fit', packJson(f['fit']));
   const rows = Array.isArray(f['rows']) ? f['rows'] : [];
   rows.forEach((r, i) => isObj(r) && unknown.push(...extra(r, ['id', 'labs'], `rows[${i}]`)));
   if (rows.length) q.set('rows', rows.map((r) => (isObj(r) ? `${String(r['id'])}:${String(r['labs'])}` : '')).join(','));
@@ -218,7 +237,13 @@ export function fromSettings(text: string): ImportResult {
   const savedOk = new Set(state.saved.map((x) => x.name));
   saved.forEach((x, i) => {
     if (!isObj(x) || !savedOk.has(String(x['name']))) rejected.push(`saved[${i}]: not a well-formed saved scenario; left out`);
+    else {
+      const issue = fitIssue(x['fit'], state.saved.find((y) => y.name === x['name'])?.fit);
+      if (issue) rejected.push(`saved[${i}].fit: ${issue}`);
+    }
   });
+  const issue = fitIssue(f['fit'], state.fit);
+  if (issue) rejected.push(`fit: ${issue}`);
   const rowsKept = state.rows.map((r) => `${r.id}:${r.labs}`).join(',');
   if (rows.length && rowsKept !== q.get('rows')) rejected.push(`rows: kept ${rowsKept}; rows naming an unknown domain or scenario, or a lab count outside 1–10,000, were left out`);
   if (Array.isArray(f['open'])) for (const g of f['open']) if (typeof g !== 'string' || !state.open.includes(g)) rejected.push(`open: "${String(g)}" is not a group here; left out`);

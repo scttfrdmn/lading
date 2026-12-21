@@ -16,7 +16,7 @@ The name comes from the bill of lading, which lists a cargo and its charges, as 
   - `lading-calc` enters the estimate into calculator.aws;
   - a manual entry sheet lists every value to type;
   - a bill of lading gives every line item by month, as CSV or JSON.
-- Reads a lab's own S3 billing files in the browser: Cost Explorer downloads, Data Exports (CUR 2.0) files and eCSV monthly reports. It shows what the account paid month by month, and it drops identifiers as it reads. Nothing is uploaded. It then fits the explorer's inputs to the bill (how much data, how fast it arrives and grows, how cold it is, how often it comes back, what expires) and replays the same months through the model to show how close the fit is. It lists what the bill could not determine, and the fitted inputs can be put on the storage rail.
+- Reads a lab's own S3 billing files in the browser: Cost Explorer downloads, Data Exports (CUR 2.0) files and eCSV monthly reports. It shows what the account paid month by month, and it drops identifiers as it reads. Nothing is uploaded. It then fits the explorer's inputs to the bill (how much data, how fast it arrives and grows, how cold it is, how often it comes back, what expires) and replays the same months through the model to show how close the fit is. It lists what the bill could not determine. The fitted inputs can be put on the storage rail, where the bands use the fit's ranges, or saved as a portfolio row; the URL and the settings file keep only the bill's months and the fitted ranges.
 - Planned (0.7.0): fitting the explorer's inputs to that series.
 
 ## Run it

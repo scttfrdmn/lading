@@ -29,7 +29,7 @@ for (const seed of [11, 2026, 90210]) {
     const url = page.url();
     const text = await download(page);
     expect(text).not.toMatch(/\b\d{12}\b/);
-    expect(JSON.parse(text)).toMatchObject({ format: 'lading-settings', version: 1, model: 'storage' });
+    expect(JSON.parse(text)).toMatchObject({ format: 'lading-settings', version: 2, model: 'storage' });
 
     const fresh = await page.context().newPage();
     await fresh.goto('./');

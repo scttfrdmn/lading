@@ -17,7 +17,7 @@ import { LAB_GROUPS, RC_GROUPS, onPremRangeInputs, onPremValues, usesOnPrem } fr
 import { FIXED_GROUPS, FIXED_RESULTS_HTML, mcOptions, redrawFixed, renderFixed, type FixedInputs } from './fixed.ts';
 import { ACROSS_GROUPS, ACROSS_RAIL_EXTRA, ACROSS_RESULTS_HTML, defaultRows, portfolioOf, readRows, redrawAcross, renderAcross, rowsHtml, type AcrossRow, type SavedScenario } from './across.ts';
 import { labScenario, onPremGiven, rcScenario } from './scenario.ts';
-import { LAB, LAB_RESULTS_HTML, labParams, redrawLab, renderLab, renderTier } from './lab.ts';
+import { LAB, LAB_RESULTS_HTML, labPage, labParams, redrawLab, renderLab, renderTier } from './lab.ts';
 import { FIRST_PRESET, PRESET_FIELD_IDS, labValuesFrom, rcValuesFrom } from './presetvalues.ts';
 import { RC_RESULTS_HTML, rcPage, redrawRc, renderRc } from './recompute.ts';
 import { fromParams, toParams, type UrlState } from './url.ts';
@@ -30,6 +30,7 @@ import { SETTINGS_HTML, reportHtml } from './settingsview.ts';
 import { BILL_RAIL_HTML, BILL_RESULTS_HTML, baseName, billFilesHtml, billMonthsHtml, billSummary, fitBills, fitSummary, fitTableHtml, fitValues, monthInProgress, notDeterminedText, pageGrid, readBills, replayHtml, replaySummary } from './frombill.ts';
 import type { BillSeries } from '@lading/billing';
 import type { FitResult } from '@lading/model';
+import { billFitOf, billFitOverrides, type BillFit } from './billfit.ts';
 
 /**
  * Everything on the page that a person can set. `preset` is what the picker shows;
@@ -44,6 +45,8 @@ export type StorageState = {
   across: Values;
   rows: AcrossRow[];
   saved: SavedScenario[];
+  /** The fit to a bill the storage rail's inputs came from, whose ranges the bands use while they stay (#120). */
+  fit: BillFit | null;
   rc: Values;
   exp: Values;
 };
@@ -56,6 +59,7 @@ export const state: StorageState = {
   across: defaults(ACROSS_GROUPS),
   rows: defaultRows(),
   saved: [],
+  fit: null,
   rc: defaults(RC_GROUPS),
   exp: defaults(EXPORT_GROUPS),
 };
@@ -191,7 +195,7 @@ function render(): void {
   const opv = usesOnPrem(state.lab) ? onPremValues(state.lab) : null;
   const opr = opv ? onPremRangeInputs(state.lab, opv) : { given: {}, notes: [] };
   $('op-ranges-note').textContent = opv ? opr.notes.join(' ') : 'The ranges apply once all eight figures are entered.';
-  const s = labScenario(state.lab, state.basePreset, opv, opv ? onPremGiven(opr.given, opv, lab.o.stored) : {});
+  const s = labScenario(state.lab, state.basePreset, opv, opv ? onPremGiven(opr.given, opv, lab.o.stored) : {}, state.fit);
   const r = mcOptions(state.fixed).discountRate ?? 0;
   const oat = oneAtATime(s, rates, r);
   current = { ...lab, s, oat, env: envelope(s, rates, r, oat) };
@@ -226,6 +230,7 @@ function restore(u: UrlState): void {
   state.preset = u.preset;
   state.basePreset = u.basePreset;
   state.saved = u.saved;
+  state.fit = u.fit;
   state.rows = u.rows;
   writeValues(LAB_GROUPS, u.lab);
   writeValues(FIXED_GROUPS, u.fixed);
@@ -256,6 +261,13 @@ function onFile(input: HTMLInputElement, use: (text: string) => void): void {
     input.value = '';
     if (f) void f.text().then(use);
   });
+}
+
+/** The first free "Custom N" or "Bill N". */
+function freshName(prefix: 'Custom' | 'Bill', saved: readonly { name: string }[]): string {
+  let n = 1;
+  while (saved.some((x) => x.name === `${prefix} ${n}`)) n++;
+  return `${prefix} ${n}`;
 }
 
 /** How long something took, as the status line says it. */
@@ -311,19 +323,34 @@ function wireBill(): void {
   $('fb-load').addEventListener('click', () => input.click());
   $('form-bill').addEventListener('submit', (e) => e.preventDefault());
   $('fb-base').addEventListener('change', () => runFit());
+  /** The rail values and base a fit gives: the base preset's (or the page's), then the fitted inputs. */
+  const fitted = (f: NonNullable<typeof fit>) => {
+    const d = PRESETS.find((x) => x.id === f.base);
+    const values = { ...state.lab, ...(d ? labValuesFrom(d.lab) : {}), ...fitValues(f.result) };
+    return { d, values, base: d ? d.id : state.basePreset, rc: d ? rcValuesFrom(d, state.rc) : state.rc };
+  };
   $('fb-use').addEventListener('click', () => {
     if (!fit) return;
-    const d = PRESETS.find((x) => x.id === fit?.base);
-    // A preset base puts its own values on the rail first, as picking it would.
-    if (d) {
-      writeValues(LAB_GROUPS, labValuesFrom(d.lab));
-      state.basePreset = d.id;
-    }
-    writeValues(LAB_GROUPS, fitValues(fit.result));
+    const { d, values, base } = fitted(fit);
+    writeValues(LAB_GROUPS, values);
+    state.basePreset = base;
+    state.fit = billFitOf(fit.result);
     markCustom();
     render();
     const n = fit.result.fitted.length;
-    $('fb-use-note').innerHTML = `${n} input${n === 1 ? '' : 's'} from the bill${fit.result.params.replica ? ' and the second copy' : ''} are on the <a href="#storage">storage rail</a>${d ? `, the rest from ${esc(d.name)}` : ''}. The bands there still use the default ranges.`;
+    $('fb-use-note').innerHTML = `${n} input${n === 1 ? '' : 's'} from the bill${fit.result.params.replica ? ' and the second copy' : ''} are on the <a href="#storage">storage rail</a>${d ? `, the rest from ${esc(d.name)}` : ''}. The bands use the fit’s ranges for each of them while it stays at the fitted value.`;
+  });
+  $('fb-save').addEventListener('click', () => {
+    if (!fit) return;
+    const { values, base, rc } = fitted(fit);
+    const billFit = billFitOf(fit.result);
+    const name = freshName('Bill', state.saved);
+    const kept = Object.fromEntries(PRESET_FIELD_IDS.map((k) => [k, values[k] as Value]));
+    state.saved = [...state.saved, { name, base, values: kept, scenario: labScenario(kept, base, null, {}, billFit), rc: rcPage(rc), fit: billFit }];
+    state.rows = [...readRows(), { id: name, labs: 1 }];
+    drawRows();
+    render();
+    $('fb-use-note').innerHTML = `Added <a href="#across">${esc(name)}</a> to the portfolio, with the fit’s ranges.`;
   });
   input.addEventListener('change', () => {
     const files = [...(input.files ?? [])];
@@ -376,19 +403,19 @@ function wireSettings(): void {
       return;
     }
     const u = r.state;
-    const names = new Set(state.saved.map((x) => x.name));
-    const fresh = () => {
-      let n = 1;
-      while (names.has(`Custom ${n}`)) n++;
-      names.add(`Custom ${n}`);
-      return `Custom ${n}`;
+    const taken: SavedScenario[] = [...state.saved];
+    const fresh = (prefix: 'Custom' | 'Bill') => {
+      const name = freshName(prefix, taken);
+      taken.push({ name } as SavedScenario);
+      return name;
     };
     // The file's own inputs, then each scenario it had saved, with its lab count there.
     const values = Object.fromEntries(PRESET_FIELD_IDS.map((k) => [k, u.lab[k] as Value]));
-    const added: SavedScenario[] = [{ name: fresh(), base: u.basePreset, values, scenario: labScenario(values, u.basePreset, null), rc: rcPage(u.rc) }];
+    const fit = u.fit && Object.keys(billFitOverrides(u.fit, labPage(values))).length ? u.fit : null;
+    const added: SavedScenario[] = [{ name: fresh(fit ? 'Bill' : 'Custom'), base: u.basePreset, values, scenario: labScenario(values, u.basePreset, null, {}, fit), rc: rcPage(u.rc), ...(fit ? { fit } : {}) }];
     const labs = [1];
     for (const x of u.saved) {
-      added.push({ ...x, name: fresh() });
+      added.push({ ...x, name: fresh(x.fit ? 'Bill' : 'Custom') });
       labs.push(u.rows.find((row) => row.id === x.name)?.labs ?? 1);
     }
     state.saved = [...state.saved, ...added];
@@ -408,6 +435,7 @@ function applyPreset(id: string): void {
   }
   state.preset = d.id;
   state.basePreset = d.id;
+  state.fit = null;
   $<HTMLSelectElement>('domain').value = d.id;
   writeValues(LAB_GROUPS, labValuesFrom(d.lab));
   writeValues(RC_GROUPS, rcValuesFrom(d, readValues(RC_GROUPS)));
@@ -538,11 +566,11 @@ export function mountStorage(app: HTMLElement): void {
     render();
   });
   $('pf-save').addEventListener('click', () => {
-    let n = state.saved.length + 1;
-    while (state.saved.some((x) => x.name === `Custom ${n}`)) n++;
-    const name = `Custom ${n}`;
+    // Inputs from a bill keep the fit's ranges, for those still at their fitted values.
     const values = Object.fromEntries(PRESET_FIELD_IDS.map((k) => [k, state.lab[k] as Values[string]]));
-    state.saved = [...state.saved, { name, base: state.basePreset, values, scenario: labScenario(values, state.basePreset, null), rc: rcPage(state.rc) }];
+    const fit = state.fit && Object.keys(billFitOverrides(state.fit, labPage(values))).length ? state.fit : null;
+    const name = freshName(fit ? 'Bill' : 'Custom', state.saved);
+    state.saved = [...state.saved, { name, base: state.basePreset, values, scenario: labScenario(values, state.basePreset, null, {}, fit), rc: rcPage(state.rc), ...(fit ? { fit } : {}) }];
     state.rows = [...readRows(), { id: name, labs: 1 }];
     drawRows();
     render();
@@ -562,6 +590,7 @@ export function mountStorage(app: HTMLElement): void {
       const ex = examples.lab.find((e) => e.id === b.dataset['lab']);
       if (!ex) return;
       writeValues(LAB_GROUPS, labValuesFrom(ex.lab));
+      state.fit = null;
       markCustom();
       render();
     }),
