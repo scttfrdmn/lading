@@ -10,7 +10,7 @@
       "monthly": 2304.09,
       "expected": 2304.09,
       "made": "2026-12-17",
-      "checked": "2026-12-17"
+      "checked": "2026-12-21"
     },
     {
       "preset": "general",
@@ -20,7 +20,7 @@
       "monthly": 486.04,
       "expected": 486.04,
       "made": "2026-12-17",
-      "checked": "2026-12-17"
+      "checked": "2026-12-21"
     },
     {
       "preset": "general",
@@ -30,7 +30,7 @@
       "monthly": 421.93,
       "expected": 421.93,
       "made": "2026-12-17",
-      "checked": "2026-12-17"
+      "checked": "2026-12-21"
     },
     {
       "preset": "genomics",
@@ -40,7 +40,7 @@
       "monthly": 5367.83,
       "expected": 5367.83,
       "made": "2026-12-17",
-      "checked": "2026-12-17"
+      "checked": "2026-12-21"
     },
     {
       "preset": "genomics",
@@ -50,7 +50,7 @@
       "monthly": 1381.73,
       "expected": 1381.73,
       "made": "2026-12-17",
-      "checked": "2026-12-17"
+      "checked": "2026-12-21"
     },
     {
       "preset": "genomics",
@@ -60,7 +60,7 @@
       "monthly": 481.25,
       "expected": 481.25,
       "made": "2026-12-17",
-      "checked": "2026-12-17"
+      "checked": "2026-12-21"
     },
     {
       "preset": "cryoem",
@@ -70,7 +70,7 @@
       "monthly": 12713,
       "expected": 12713,
       "made": "2026-12-17",
-      "checked": "2026-12-17"
+      "checked": "2026-12-21"
     },
     {
       "preset": "cryoem",
@@ -80,7 +80,7 @@
       "monthly": 2732.29,
       "expected": 2732.29,
       "made": "2026-12-17",
-      "checked": "2026-12-17"
+      "checked": "2026-12-21"
     },
     {
       "preset": "cryoem",
@@ -90,7 +90,7 @@
       "monthly": 589.86,
       "expected": 589.86,
       "made": "2026-12-17",
-      "checked": "2026-12-17"
+      "checked": "2026-12-21"
     },
     {
       "preset": "imaging",
@@ -100,7 +100,7 @@
       "monthly": 4578.65,
       "expected": 4578.65,
       "made": "2026-12-17",
-      "checked": "2026-12-17"
+      "checked": "2026-12-21"
     },
     {
       "preset": "imaging",
@@ -110,7 +110,7 @@
       "monthly": 1586.52,
       "expected": 1586.52,
       "made": "2026-12-17",
-      "checked": "2026-12-17"
+      "checked": "2026-12-21"
     },
     {
       "preset": "imaging",
@@ -120,7 +120,7 @@
       "monthly": 314.55,
       "expected": 314.55,
       "made": "2026-12-17",
-      "checked": "2026-12-17"
+      "checked": "2026-12-21"
     },
     {
       "preset": "climate",
@@ -130,7 +130,7 @@
       "monthly": 7755.8,
       "expected": 7755.8,
       "made": "2026-12-17",
-      "checked": "2026-12-17"
+      "checked": "2026-12-21"
     },
     {
       "preset": "climate",
@@ -140,7 +140,7 @@
       "monthly": 3040.71,
       "expected": 3040.71,
       "made": "2026-12-17",
-      "checked": "2026-12-17"
+      "checked": "2026-12-21"
     },
     {
       "preset": "climate",
@@ -150,7 +150,7 @@
       "monthly": 1139.41,
       "expected": 1139.41,
       "made": "2026-12-17",
-      "checked": "2026-12-17"
+      "checked": "2026-12-21"
     },
     {
       "preset": "md",
@@ -160,7 +160,7 @@
       "monthly": 2213.95,
       "expected": 2213.95,
       "made": "2026-12-17",
-      "checked": "2026-12-17"
+      "checked": "2026-12-21"
     },
     {
       "preset": "md",
@@ -170,7 +170,7 @@
       "monthly": 458.22,
       "expected": 458.22,
       "made": "2026-12-17",
-      "checked": "2026-12-17"
+      "checked": "2026-12-21"
     },
     {
       "preset": "md",
@@ -180,7 +180,7 @@
       "monthly": 153.06,
       "expected": 153.06,
       "made": "2026-12-17",
-      "checked": "2026-12-17"
+      "checked": "2026-12-21"
     },
     {
       "preset": "ml",
@@ -190,7 +190,7 @@
       "monthly": 2570.04,
       "expected": 2570.04,
       "made": "2026-12-17",
-      "checked": "2026-12-17"
+      "checked": "2026-12-21"
     },
     {
       "preset": "ml",
@@ -200,7 +200,7 @@
       "monthly": 2570.04,
       "expected": 2570.04,
       "made": "2026-12-17",
-      "checked": "2026-12-17"
+      "checked": "2026-12-21"
     },
     {
       "preset": "ml",
@@ -210,7 +210,7 @@
       "monthly": 2401.02,
       "expected": 2401.02,
       "made": "2026-12-17",
-      "checked": "2026-12-17"
+      "checked": "2026-12-21"
     },
     {
       "preset": "sensor",
@@ -220,7 +220,7 @@
       "monthly": 953.48,
       "expected": 953.48,
       "made": "2026-12-17",
-      "checked": "2026-12-17"
+      "checked": "2026-12-21"
     },
     {
       "preset": "sensor",
@@ -230,7 +230,7 @@
       "monthly": 953.48,
       "expected": 953.48,
       "made": "2026-12-17",
-      "checked": "2026-12-17"
+      "checked": "2026-12-21"
     },
     {
       "preset": "sensor",
@@ -240,7 +240,7 @@
       "monthly": 19.47,
       "expected": 19.47,
       "made": "2026-12-17",
-      "checked": "2026-12-17"
+      "checked": "2026-12-21"
     }
   ]
 }

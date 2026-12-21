@@ -6,9 +6,9 @@
     {
       "serviceCode": "AmazonEC2",
       "region": "us-east-1",
-      "version": "20261216174247",
-      "publicationDate": "2026-12-16T17:42:47Z",
-      "url": "/offers/v1.0/aws/AmazonEC2/20261216174247/us-east-1/index.csv"
+      "version": "20261219005551",
+      "publicationDate": "2026-12-19T00:55:51Z",
+      "url": "/offers/v1.0/aws/AmazonEC2/20261219005551/us-east-1/index.csv"
     },
     {
       "serviceCode": "AmazonS3",
@@ -669,8 +669,8 @@
       "operation": "RunInstances",
       "unit": "Hrs",
       "price": 2.55232,
-      "publicationDate": "2026-12-16T17:42:47Z",
-      "version": "20261216174247"
+      "publicationDate": "2026-12-19T00:55:51Z",
+      "version": "20261219005551"
     },
     {
       "id": "c7g",
@@ -686,8 +686,8 @@
       "operation": "RunInstances",
       "unit": "Hrs",
       "price": 2.32,
-      "publicationDate": "2026-12-16T17:42:47Z",
-      "version": "20261216174247"
+      "publicationDate": "2026-12-19T00:55:51Z",
+      "version": "20261219005551"
     },
     {
       "id": "hpc7g",
@@ -703,8 +703,8 @@
       "operation": "RunInstances",
       "unit": "Hrs",
       "price": 1.6832,
-      "publicationDate": "2026-12-16T17:42:47Z",
-      "version": "20261216174247"
+      "publicationDate": "2026-12-19T00:55:51Z",
+      "version": "20261219005551"
     },
     {
       "id": "m9g",
@@ -720,8 +720,8 @@
       "operation": "RunInstances",
       "unit": "Hrs",
       "price": 3.13088,
-      "publicationDate": "2026-12-16T17:42:47Z",
-      "version": "20261216174247"
+      "publicationDate": "2026-12-19T00:55:51Z",
+      "version": "20261219005551"
     },
     {
       "id": "c8i",
@@ -737,8 +737,8 @@
       "operation": "RunInstances",
       "unit": "Hrs",
       "price": 2.99872,
-      "publicationDate": "2026-12-16T17:42:47Z",
-      "version": "20261216174247"
+      "publicationDate": "2026-12-19T00:55:51Z",
+      "version": "20261219005551"
     },
     {
       "id": "c8a",
@@ -754,8 +754,8 @@
       "operation": "RunInstances",
       "unit": "Hrs",
       "price": 3.44864,
-      "publicationDate": "2026-12-16T17:42:47Z",
-      "version": "20261216174247"
+      "publicationDate": "2026-12-19T00:55:51Z",
+      "version": "20261219005551"
     },
     {
       "id": "l4",
@@ -771,8 +771,8 @@
       "operation": "RunInstances",
       "unit": "Hrs",
       "price": 0.8048,
-      "publicationDate": "2026-12-16T17:42:47Z",
-      "version": "20261216174247"
+      "publicationDate": "2026-12-19T00:55:51Z",
+      "version": "20261219005551"
     },
     {
       "id": "l40s",
@@ -788,8 +788,8 @@
       "operation": "RunInstances",
       "unit": "Hrs",
       "price": 1.861,
-      "publicationDate": "2026-12-16T17:42:47Z",
-      "version": "20261216174247"
+      "publicationDate": "2026-12-19T00:55:51Z",
+      "version": "20261219005551"
     },
     {
       "id": "rtx",
@@ -805,8 +805,8 @@
       "operation": "RunInstances",
       "unit": "Hrs",
       "price": 3.36312,
-      "publicationDate": "2026-12-16T17:42:47Z",
-      "version": "20261216174247"
+      "publicationDate": "2026-12-19T00:55:51Z",
+      "version": "20261219005551"
     },
     {
       "id": "h100",
@@ -822,8 +822,8 @@
       "operation": "RunInstances",
       "unit": "Hrs",
       "price": 55.04,
-      "publicationDate": "2026-12-16T17:42:47Z",
-      "version": "20261216174247"
+      "publicationDate": "2026-12-19T00:55:51Z",
+      "version": "20261219005551"
     },
     {
       "id": "h200",
@@ -839,8 +839,8 @@
       "operation": "RunInstances",
       "unit": "Hrs",
       "price": 63.296,
-      "publicationDate": "2026-12-16T17:42:47Z",
-      "version": "20261216174247"
+      "publicationDate": "2026-12-19T00:55:51Z",
+      "version": "20261219005551"
     },
     {
       "id": "b200",
@@ -856,8 +856,8 @@
       "operation": "RunInstances",
       "unit": "Hrs",
       "price": 113.9328,
-      "publicationDate": "2026-12-16T17:42:47Z",
-      "version": "20261216174247"
+      "publicationDate": "2026-12-19T00:55:51Z",
+      "version": "20261219005551"
     }
   ]
 }
