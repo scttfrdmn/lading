@@ -3,7 +3,8 @@
  * The page's inputs → the uncertainty model's scenarios (SPEC §4.5). Ranges are the
  * preset's explicit ones, with their sources, for inputs still at the preset's value;
  * any input moved off it takes the default range rules around the new value, since a
- * preset's range describes its own value and not the one typed in.
+ * preset's range describes its own value and not the one typed in. A fit to a bill does
+ * the same for the inputs it determined.
  */
 import {
   labRanges,
@@ -24,6 +25,7 @@ import {
   type UncertainRcKey,
 } from '@lading/model';
 import type { Values } from '../shell/fields.ts';
+import { billFitOverrides, type BillFit } from './billfit.ts';
 import { PRESETS, presetIndex } from './data.ts';
 import type { OnPremRangeInput } from './fields.ts';
 import { labPage } from './lab.ts';
@@ -49,7 +51,11 @@ export function onPremGiven(given: Partial<Record<OnPremKey, OnPremRangeInput>>,
   return out;
 }
 
-export function labScenario(v: Values, presetId: string, op: OnPremValues | null, opRanges: OnPremGiven = {}): LabScenario {
+/**
+ * A fit to a bill (#120) sets the ranges of the inputs it determined, for as long as each
+ * stays at its fitted value; a preset's explicit ranges hold for the rest at its values.
+ */
+export function labScenario(v: Values, presetId: string, op: OnPremValues | null, opRanges: OnPremGiven = {}, fit: BillFit | null = null): LabScenario {
   const lab = labPage(v);
   const preset = presetOf(presetId);
   const overrides: RangeOverrides = {};
@@ -57,6 +63,7 @@ export function labScenario(v: Values, presetId: string, op: OnPremValues | null
     const at = (x: typeof lab) => x[k] ?? PAGE_DEFAULTS[k] ?? 0;
     if (preset && at(lab) === at(preset.lab)) overrides[k] = o;
   }
+  Object.assign(overrides, billFitOverrides(fit, lab));
   return {
     lab,
     enterprise: Boolean(v['enterprise']),

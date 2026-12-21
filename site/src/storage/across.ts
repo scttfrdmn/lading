@@ -7,6 +7,7 @@
  * recompute count. The bands come from the worker pool; nothing shows a figure before
  * they arrive, since every figure here is a portfolio run.
  */
+import type { BillFit } from './billfit.ts';
 import {
   rcPageValues,
   rcParamsFromPage,
@@ -35,7 +36,8 @@ export type AcrossRow = { id: string; labs: number };
  * A scenario saved from the page's current inputs: the storage rail's lab values and the
  * preset they started from (which together give its ranges), and its recompute job.
  */
-export type SavedScenario = { name: string; base: string; values: Values; scenario: LabScenario; rc: RcPageValues };
+/** A scenario saved as a portfolio row: "Custom N", or "Bill N" when it carries a fit to a bill (#120). */
+export type SavedScenario = { name: string; base: string; values: Values; scenario: LabScenario; rc: RcPageValues; fit?: BillFit };
 
 export const ACROSS_GROUPS: Group[] = [
   {

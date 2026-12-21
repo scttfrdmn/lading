@@ -15,6 +15,7 @@ import { money, num } from '../shell/format.ts';
 import { PRESETS, rateFile, rates } from './data.ts';
 import { FILE_SIZES, LAB_GROUPS } from './fields.ts';
 import { LAB } from './lab.ts';
+import { monthName } from './billfit.ts';
 
 /** S3's products. A Data Exports file bills S3's transfer under S3; the eCSV bills it as Data Transfer, which is left out. */
 export const BILL_PRODUCTS = ['AmazonS3', 'AmazonS3GlacierDeepArchive'] as const;
@@ -117,7 +118,7 @@ export const BILL_RESULTS_HTML = `
     <div class="scroll"><table id="fb-fit"></table></div>
     <p class="cap" id="fb-nd"></p>
     <ul class="cap" id="fb-notes"></ul>
-    <div class="chips"><button type="button" class="chip" id="fb-use">Use these inputs</button></div>
+    <div class="chips"><button type="button" class="chip" id="fb-use">Use these inputs</button><button type="button" class="chip" id="fb-save">Add as a portfolio row</button></div>
     <p class="cap" id="fb-use-note" role="status" aria-live="polite"></p>
   </div>
   <div class="block" id="fb-replay-block" hidden>
@@ -135,7 +136,6 @@ export const BILL_RESULTS_HTML = `
 
 /** money(), with a minus sign ahead of the dollar sign. */
 const cash = (v: number) => (v < 0 ? `−${money(-v)}` : money(v));
-const monthName = (m: string) => new Date(`${m}-01T00:00:00Z`).toLocaleString('en-US', { month: 'short', year: 'numeric', timeZone: 'UTC' });
 
 export function billFilesHtml(files: readonly FileReport[]): string {
   const left = (f: FileReport) =>
