@@ -162,7 +162,7 @@ export const LAB_GROUPS: Group[] = [
       `${n(v, 'tbYr')} TB a year for ${yrs(n(v, 'years'))}, ${fileLabel(n(v, 'objKB'))}` +
       (n(v, 'ratio') > 1 ? `, ${n(v, 'ratio').toFixed(1)} : 1` : ''),
     items: [
-      range('backlog', 'Existing data migrated at the start', 0, 1000, 10, 0, (v) => (v >= 1000 ? '1 PB' : v + ' TB')),
+      range('backlog', 'Existing data migrated at the start', 0, 1000, 1, 0, (v) => (v >= 1000 ? '1 PB' : v + ' TB')),
       range(
         'cold',
         'Share of it untouched for 6+ months',

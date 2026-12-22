@@ -254,6 +254,11 @@ export function replaySummary(fit: FitResult): string {
   const model = fit.replay.reduce((t, m) => t + m.modelled, 0);
   const d = bill > 0 ? (model - bill) / bill : 0;
   const total = `Over the ${num(fit.months.length)} months the model comes to ${cash(model)} against the bill’s ${cash(bill)} (${d >= 0 ? '+' : '−'}${num(Math.abs(d) * 100, 1)}%)`;
+  if (fit.firstPartial) {
+    const first = fit.replay[0] as FitResult['replay'][number];
+    const d1 = first.observed > 0 ? (first.modelled - first.observed) / first.observed : 0;
+    return `${total}. It is within ${num(fit.worstAfterFirst * 100, 1)}% of it in every month after the first; the first, billed for only part of the month, reads ${d1 >= 0 ? '+' : '−'}${num(Math.abs(d1) * 100, 0)}%.`;
+  }
   return `${total}, and within ${num(fit.worst * 100, 1)}% of it in every month.`;
 }
 
