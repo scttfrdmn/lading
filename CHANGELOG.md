@@ -402,3 +402,13 @@ All notable changes to this project are documented here. The format follows
   in whole GB. calculator.aws now refuses a decimal amount ("Data Transfer
   cannot be in decimal"), which stopped the nightly smoke run; the form map
   records it as `transfer-whole`, and the rounding is itemized (#116).
+- The fit to a bill holds up on a real Data Exports file (#123). PUT
+  requests only bound the model: a real bill has PUTs that no new data stands
+  behind. The first month's storage only bounds it from below, since data
+  that arrived during that month is billed for part of it. Where that bound
+  holds, the backlog is taken to arrive in the bill's first month, and
+  `firstPartial` and `worstAfterFirst` say so. Another Region's storage is
+  the second copy only if it is mostly Deep Archive and about the home
+  Region's size; otherwise it is listed in `observed.elsewhere` and counted
+  as not modelled. Inputs are probed both ways before one is left at the
+  base. Existing data steps by 1 TB on the page.

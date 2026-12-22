@@ -34,7 +34,10 @@ export type Observed = {
   profile: BillProfile;
   /** Region prefixes: '' is us-east-1. */
   home: string;
+  /** The Region holding the second copy, if the bill shows one. */
   second?: string;
+  /** Other Regions' storage that is not a second copy, with its share of all storage: not modelled. */
+  elsewhere: { region: string; share: number }[];
   approach: FitApproach;
   /** Storage GB-months by group over the whole bill, for the page. */
   share: { std: number; it: number; cs: number; other: number };
@@ -84,7 +87,16 @@ export function observe(rows: readonly BillRowIn[], file: Pick<RateFile, 's3'>, 
   const top = (m: Map<string, number>) => [...m.entries()].sort((x, y) => y[1] - x[1])[0]?.[0];
   const home = top(out) ?? top(warm) ?? top(all) ?? '';
   const total = [...all.values()].reduce((t, v) => t + v, 0);
-  const second = [...all.entries()].filter(([p, v]) => p !== home && v > 0.001 * total).sort((x, y) => y[1] - x[1])[0]?.[0];
+  // The explorer's second copy is the whole of the data again, in Deep Archive, in another
+  // Region (#52). Storage elsewhere that is not that (data of its own in Oregon, say) is
+  // not modelled: it is reported, not fitted.
+  const homeStore = all.get(home) ?? 0;
+  const isCopy = (p: string, v: number) => v - (warm.get(p) ?? 0) >= 0.5 * v && v >= 0.5 * homeStore && v <= 2 * homeStore;
+  const second = [...all.entries()].filter(([p, v]) => p !== home && v > 0.001 * total && isCopy(p, v)).sort((x, y) => y[1] - x[1])[0]?.[0];
+  const elsewhere = [...all.entries()]
+    .filter(([p, v]) => p !== home && p !== second && v > 0.001 * total)
+    .sort((x, y) => y[1] - x[1])
+    .map(([region, v]) => ({ region, share: v / total }));
   const profile = emptyProfile(months.length);
   for (const r of kept) {
     const i = at.get(r.month) as number;
@@ -97,7 +109,7 @@ export function observe(rows: readonly BillRowIn[], file: Pick<RateFile, 's3'>, 
   // Storage in classes the explorer does not model, by GB-months, from the home Region's other lines.
   share.other = kept.filter((r) => prefixOf(r.usageType) === home && seriesOf(r, file, home, second) === 'other' && r.unit === 'GB-Mo').reduce((t, r) => t + r.quantity, 0);
   const approach: FitApproach = share.it >= share.std && share.it >= share.cs ? 'it' : share.cs > share.std ? 'cs' : 'std';
-  return { months, profile, home, ...(second !== undefined ? { second } : {}), approach, share, fromCost, dropped };
+  return { months, profile, home, ...(second !== undefined ? { second } : {}), elsewhere, approach, share, fromCost, dropped };
 }
 
 const PREFIX = /^([A-Z]{2,4}\d)-/;
@@ -145,6 +157,12 @@ export type FitResult = {
   replay: ReplayMonth[];
   /** Largest |modelled − observed| / observed over the months. */
   worst: number;
+  /**
+   * Whether the first month holds less storage than the fit gives it (data that arrived
+   * during it is billed for part of the month), and the largest difference after it.
+   */
+  firstPartial: boolean;
+  worstAfterFirst: number;
   /** Root-mean-square misfit of the quantities, as a share of each series' level. */
   misfit: number;
   observed: Observed;
@@ -160,6 +178,8 @@ export const FIT_SERIES: Record<FitApproach, readonly SeriesId[]> = {
 
 /** Months of the lab a bill can start at. */
 const STARTS = Array.from({ length: 13 }, (_, i) => i + 1);
+/** How much worse start 1 may fit, where the first month is partial, and still be taken. */
+const START_TIE = 0.05;
 /** Growth steps once a year: it takes this many months to see a step and what follows. */
 const GROWTH_MONTHS = 15;
 
@@ -305,6 +325,15 @@ export function fitBill(rows: readonly BillRowIn[], rates: S3Rates, file: Pick<R
   const used = series.filter((s) => (scale[s] ?? 0) > 0);
   const target: number[] = [];
   for (const s of used) for (let j = 0; j < J; j++) target.push((q[s][j] as number) / (scale[s] as number));
+  // Two kinds of figure only bound the model. PUT requests (#50): a real bill adds PUTs for
+  // copies, multipart parts, overwrites and temporary files that no new data stands
+  // behind, so the model is held to no more PUTs than the bill shows (+1). The first
+  // month's storage: data that arrived during it is billed for part of the month, so the
+  // model is held to no less than the bill shows (−1).
+  const bound = used.flatMap((s) => Array.from({ length: J }, (_, j) => (s === 'put' ? 1 : j === 0 && (STORAGE.includes(s) || s === 'second') ? -1 : 0)));
+  const side = (r: number, i: number) => (bound[i] === 1 ? Math.max(0, r) : bound[i] === -1 ? Math.min(0, r) : r);
+  const twoSided = (xs: readonly number[]) => xs.filter((_, i) => bound[i] === 0);
+  const targetTwo = twoSided(target);
 
   // The lab's active years must cover the latest start plus the bill. The fit runs only
   // the months it compares, with no hold period, at list price.
@@ -318,7 +347,8 @@ export function fitBill(rows: readonly BillRowIn[], rates: S3Rates, file: Pick<R
     return v;
   };
   const vector = (p: Partial<LabParams>, start: number): number[] => sliceAt(run(p), start);
-  const residuals = (p: Partial<LabParams>, start: number) => vector(p, start).map((v, i) => v - (target[i] as number));
+  const residuals = (p: Partial<LabParams>, start: number) =>
+    vector(p, start).map((v, i) => side(v - (target[i] as number), i));
 
   // Backlog and new data a year enter every quantity in proportion, so for any choice of
   // the other inputs they are solved for directly: one run with only a backlog, one with
@@ -331,9 +361,9 @@ export function fitBill(rows: readonly BillRowIn[], rates: S3Rates, file: Pick<R
     return p;
   };
   const mix = (u: readonly number[], v: readonly number[]) => {
-    const [b, t] = nnls2(u, v, target);
+    const [b, t] = nnls2(twoSided(u), twoSided(v), targetTwo);
     const f = u.reduce((s, ui, i) => {
-      const r = b * ui + t * (v[i] as number) - (target[i] as number);
+      const r = side(b * ui + t * (v[i] as number) - (target[i] as number), i);
       return s + r * r;
     }, 0);
     return { f, b, t };
@@ -399,6 +429,21 @@ export function fitBill(rows: readonly BillRowIn[], rates: S3Rates, file: Pick<R
   }
   let best = b as Best;
   const daYears = best.p.daYears ?? base.daYears;
+  // Storage that rises during the first month is data arriving in it (#123). Where the
+  // floor on the first month holds the model above the bill, a later start with a smaller
+  // backlog keeps the same data from the second month on and fits no better: the bill's
+  // first month is taken as the backlog's wherever start 1 fits as well.
+  const storeAt = used.flatMap((s, i) => (STORAGE.includes(s) ? [i * J] : []));
+  const firstAbove = (p: Partial<LabParams>, start: number) => {
+    const v = vector(p, start);
+    return storeAt.reduce((t, i) => t + (v[i] as number), 0) > 1.05 * storeAt.reduce((t, i) => t + (target[i] as number), 0);
+  };
+  if (J > 1 && best.start > 1 && firstAbove(best.p, best.start)) {
+    const q1 = quick.find((t) => t.start === 1 && t.daYears === daYears);
+    const tries = [finish(keys.map((k) => xAt(best.p, k)), 1, daYears, keys, {}), ...(q1 ? [finish(q1.x, 1, daYears, keys, {})] : [])];
+    const one = tries.reduce((m, n) => (n.f < m.f ? n : m));
+    if (one.f <= best.f * (1 + START_TIE) + 1e-12 * target.length) best = one;
+  }
 
   // What the bill determines. An input it does not respond to stays at the preset's
   // value. A share it leaves almost anywhere in its range (two inputs it cannot tell
@@ -415,9 +460,12 @@ export function fitBill(rows: readonly BillRowIn[], rates: S3Rates, file: Pick<R
     kept = [];
     for (const k of ['backlog', 'tbYr', ...free] as FitKey[]) {
       const v = best.p[k] as number;
-      const probe = k === 'backlog' || k === 'tbYr' ? Math.max(v, (sStore / GB_PER_TB) * 1e-3) * PROBE[k] : k === 'objKB' ? v * PROBE[k] : PROBE[k];
-      const moved = residuals({ ...best.p, [k]: v + probe }, best.start);
-      if (sq(moved.map((m, i) => m - (r0[i] as number))) > 1e-10 * r0.length || k === 'backlog' || k === 'tbYr') kept.push(k);
+      // Both ways: a bound (PUTs, the first month) answers to a move one way only.
+      const at = k === 'backlog' || k === 'tbYr' ? [v * (1 - PROBE[k]), v * (1 + PROBE[k]) + (sStore / GB_PER_TB) * 1e-4] : k === 'objKB' ? [v * PROBE[k], v / PROBE[k]] : [v - PROBE[k], v + PROBE[k]].map((x) => clamp(x, ...lim(k)));
+      const moves = (x: number) => sq(residuals({ ...best.p, [k]: x }, best.start).map((m, i) => m - (r0[i] as number))) > 1e-10 * r0.length;
+      // The base's value is kept only where it fits as well: else the fit's stays, as what the bill bounds.
+      const atBase = sq(residuals({ ...best.p, [k]: base[k] as number }, best.start)) <= sq(r0) * (1 + 1e-6) + 1e-12 * r0.length;
+      if (k === 'backlog' || k === 'tbYr' || at.some((x) => x !== v && moves(x)) || !atBase) kept.push(k);
       else {
         fixed[k] = base[k] as number;
         best = { ...best, p: { ...best.p, [k]: base[k] as number } };
@@ -543,10 +591,20 @@ export function fitBill(rows: readonly BillRowIn[], rates: S3Rates, file: Pick<R
   if (J < GROWTH_MONTHS) notes.push(`${J} months is too few to see growth, which steps once a year: it stays at ${of} value.`);
   if (obs.home !== '') notes.push(`The bill’s storage is mostly in ${obs.home}; the explorer prices US East (N. Virginia), so the replay is at those rates.`);
   if (obs.fromCost) notes.push(`${obs.fromCost} lines had a cost and no quantity (a Cost Explorer cost download); their quantities are the cost at list price.`);
+  const firstModel = STORAGE.reduce((t, sr) => t + (view.quantity[sr][b0.start - 1] ?? 0), 0);
+  const firstPartial = J > 1 && firstModel > 1.05 * (storage[0] as number);
+  const off = (m: ReplayMonth) => (m.observed > 0 ? Math.abs(m.modelled - m.observed) / m.observed : m.modelled > 0 ? Infinity : 0);
+  const worstAfterFirst = replay.slice(1).reduce((w, m) => Math.max(w, off(m)), 0);
+  if (firstPartial)
+    notes.push(`The first month holds ${Math.round((100 * (storage[0] as number)) / firstModel)}% of the storage the fit gives it: data that arrived during that month is billed for part of it, so the fit holds the first month to no less than the bill, and its replay reads high.`);
+  if (obs.elsewhere.length)
+    notes.push(
+      `Storage in ${obs.elsewhere.map((e) => `${e.region || 'US East (N. Virginia)'} (${Math.round(e.share * 100)}% of all storage)`).join(', ')} is not a second copy of the home Region’s data (the explorer’s copy is all of it again, in Deep Archive): it is left out of the fit and counted as not modelled.`,
+    );
   if (obs.dropped.length) notes.push(`Left out as still in progress: ${obs.dropped.join(', ')}.`);
   const determined = new Set<keyof LabParams>([...fittedInputs.map((f) => f.key), 'replica']);
   const notDetermined = (Object.keys(o.base) as (keyof LabParams)[]).filter((k) => !determined.has(k) && k !== 'edp' && k !== 'ppa' && k !== 'enterprise');
-  return { approach: a, start: b0.start, months: obs.months, params, fitted: fittedInputs, notDetermined, replay, worst, misfit: Math.sqrt(b0.f / Math.max(1, nObs)), observed: obs, notes };
+  return { approach: a, start: b0.start, months: obs.months, params, fitted: fittedInputs, notDetermined, replay, worst, firstPartial, worstAfterFirst, misfit: Math.sqrt(b0.f / Math.max(1, nObs)), observed: obs, notes };
 }
 
 const fromOf = (key: FitKey): string => DETERMINES.find((d) => d.inputs.includes(key))?.from ?? '';

@@ -3,7 +3,7 @@
 import { describe, expect, it } from 'vitest';
 import { fitBill, labParamsFromPage, simLab, syntheticBill } from '@lading/model';
 import { PRESETS, rateFile, rates } from './data.ts';
-import { fitSummary, fitValues, inputText, notDeterminedText, pageGrid, rangeText, replayHtml } from './frombill.ts';
+import { fitSummary, fitValues, inputText, notDeterminedText, pageGrid, rangeText, replayHtml, replaySummary } from './frombill.ts';
 
 const genomics = PRESETS.find((p) => p.id === 'genomics');
 if (!genomics) throw new Error('no genomics preset');
@@ -11,7 +11,7 @@ if (!genomics) throw new Error('no genomics preset');
 describe('the fit in the rail’s terms', () => {
   it('takes its bounds and steps from the storage rail, in model units', () => {
     const g = pageGrid();
-    expect(g.backlog).toEqual({ min: 0, max: 1000, step: 10 });
+    expect(g.backlog).toEqual({ min: 0, max: 1000, step: 1 });
     expect(g.tbYr).toEqual({ min: 1, max: 200, step: 1 });
     expect(g.growth).toEqual({ min: 0, max: 1, step: 0.05 });
     expect(g.reread).toEqual({ min: 0, max: 1, step: 0.01 });
@@ -52,4 +52,18 @@ describe('the fit in the rail’s terms', () => {
     expect(fitSummary(fit)).toMatch(/^Measured from the bill, Jan 2025 to Dec 2026 \(24 months\), mostly in Glacier Instant Retrieval and Deep Archive/);
     expect(replayHtml(fit).match(/<tr>/g)).toHaveLength(25);
   });
+
+  it('says the first month is billed for part of it where the data arrived during it (#123)', () => {
+    const general = PRESETS.find((p) => p.id === 'general');
+    if (!general) throw new Error('no general preset');
+    const truth = { ...labParamsFromPage(general.lab), replica: false, backlog: 8, tbYr: 8 };
+    const rows = syntheticBill(simLab(truth, rates), 'std', rates, rateFile, '2025-01', 12).map((r) => ({
+      ...r,
+      charge: 'usage',
+      ...(r.month === '2025-01' && r.unit === 'GB-Mo' ? { quantity: r.quantity / 2, cost: r.cost / 2 } : {}),
+    }));
+    const fit = fitBill(rows, rates, rateFile, { base: { ...truth, backlog: 50, tbYr: 20 }, grid: pageGrid() });
+    expect(fitValues(fit)['backlog']).toBe(8);
+    expect(replaySummary(fit)).toMatch(/It is within 0\.\d% of it in every month after the first; the first, billed for only part of the month, reads \+\d+%\.$/);
+  }, 30_000);
 });
